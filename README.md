@@ -1,2 +1,512 @@
-# meteor-graves
-Automatic radio meteor echo detector using the GRAVES radar, Airspy HF+ Discovery and Raspberry Pi. Developed by EA6AJT.
+# Meteor GRAVES — EA6AJT
+
+Automatic radio meteor echo detection and monitoring using the French GRAVES radar at **143.050 MHz**.
+
+![Status](https://img.shields.io/badge/status-experimental-orange)
+![Language](https://img.shields.io/badge/Python-3-blue)
+![Platform](https://img.shields.io/badge/platform-Linux%20ARM-green)
+
+## Overview
+
+Meteor GRAVES is an open-source experimental radio meteor monitoring system developed by **EA6AJT** in Palma de Mallorca, Spain (Maidenhead locator **JM19HN**).
+
+The project aims to provide an affordable, reproducible instrument for amateur radio astronomy and citizen science, using commercially available amateur radio equipment and open-source software.
+
+The receiver monitors the GRAVES radar frequency in order to detect transient radio signals compatible with meteor trail scattering. It is an entirely passive receiving station and does not transmit.
+
+The system preserves continuous spectral data, not just automatically detected events, so observations can be independently reviewed after acquisition.
+
+## Features
+
+- Automatic detection of radio meteor echo candidates.
+- Direct Airspy HF+ acquisition through the native `libairspyhf` library.
+- Continuous FFT spectrum acquisition with adaptive per-bin noise baseline estimation.
+- UTC event timestamps and exposure monitoring.
+- Echo detection duration, peak spectral signal-to-noise ratio and apparent Doppler measurements.
+- Continuous spectral data preservation and event spectrograms.
+- CSV event export, hourly statistics and manual classification templates.
+- Acquisition health, reported sample loss and available storage monitoring.
+- Reproducible tests using synthetic IQ signals.
+- Unattended operation on Raspberry Pi using systemd.
+
+## Reference receiving station
+
+| Component | Equipment |
+|---|---|
+| Callsign | EA6AJT |
+| Location | Palma de Mallorca, Spain |
+| Maidenhead locator | JM19HN |
+| Receiver | Airspy HF+ Discovery |
+| Antenna | Diamond X-30 |
+| Computer | Raspberry Pi 4 |
+| Operating system | Raspberry Pi OS / Debian Bookworm, ARM64 |
+| Reference frequency | 143.050 MHz |
+| Feed line | Approximately 10 m of RG-213 |
+
+## Scientific objectives
+
+- Monitor meteor activity through radio forward scatter.
+- Investigate temporal variations in detected echo candidates.
+- Characterize their duration, spectral intensity and apparent Doppler.
+- Evaluate the capabilities and limitations of affordable amateur radio equipment.
+- Compare observations with other stations when suitable data are available.
+- Provide reproducible data and software for amateur radio and scientific studies.
+
+## Observation campaigns
+
+| Campaign | Date | Status |
+|---|---|---|
+| Ursids | 21–29 December 2026 | Initial experimental campaign |
+| Quadrantids | January 2027 | Planned |
+
+## Project status
+
+**Experimental software — detector version 1.0.0.**
+
+End-to-end software tests using synthetic IQ signals have been completed on Linux x86_64. On 21 December 2026, the initial hardware probe was also successfully completed on the reference Raspberry Pi 4 with the Airspy HF+ Discovery:
+
+- Airspy HF+ library version: 1.6.8.
+- Receiver firmware: R6.0.0-CD.
+- Supported sample rates successfully enumerated.
+- Receiver configuration commands accepted.
+
+Continuous acquisition stability, effective VHF gain behavior, real-world detection efficiency and false-positive rates are still being evaluated. Passing the hardware probe does not establish that the detector has been validated against real meteor echoes.
+
+Detected events are **candidates**, not independently confirmed meteors. Radio detection counts cannot be directly converted into optical Zenithal Hourly Rates (ZHR).
+
+## Table of contents
+
+- [Installation and quick start](#1-installation-and-quick-start)
+- [Acquisition configuration](#2-acquisition-configuration)
+- [Calibration and initial validation](#3-calibration-and-initial-validation)
+- [Data output and measurement definitions](#4-data-output-and-measurement-definitions)
+- [Storage and processing requirements](#5-storage-and-processing-requirements)
+- [Review and export](#6-review-and-export)
+- [Scientific methodology](#7-scientific-methodology)
+- [Software verification](#8-software-verification)
+- [Development and reproducibility](#9-development-and-reproducibility)
+- [License](#license)
+- [References](#references)
+
+## 1. Installation and quick start
+
+### Installation
+
+Clone this repository or download and extract the source archive. If you have downloaded it to a Windows PC, you can copy the extracted directory to a Raspberry Pi from PowerShell:
+
+```powershell
+scp -r .\meteor-graves pi@raspberrypi.local:/home/pi/
+```
+
+Replace the username, hostname or IP address as appropriate for your installation. On the Raspberry Pi:
+
+```bash
+ssh pi@raspberrypi.local
+cd ~/meteor-graves
+cp config.example.json config.json
+bash install.sh
+df -h .
+timedatectl
+airspyhf_info
+/usr/bin/python3 detector.py --probe
+/usr/bin/python3 test_detector.py
+```
+
+Use the system Python interpreter to take advantage of the Debian APT packages for armhf and arm64. The installation script installs the Airspy HF+ library and tools, NumPy, SciPy and Matplotlib.
+
+The Airspy USB device must not be in use by another application. Stop any software using that receiver, but there is no need to stop other radio services, such as dump1090, PiAware or radiosonde_auto_rx, if they use separate receivers and antennas and the Pi has sufficient USB power.
+
+If the USB power budget is insufficient, stop the relevant service and remove the unused receiver before connecting the Airspy. On Raspberry Pi, check the power and throttling status with:
+
+```bash
+vcgencmd get_throttled
+```
+
+A result of `throttled=0x0` means that no current or historical throttling flags have been recorded since boot. This does not guarantee that the USB power budget is sufficient under every load condition.
+
+If the receiver cannot be opened after installation, reconnect it and check `lsusb` and `airspyhf_info`. If necessary, inspect the installed udev rules and user/group permissions. Do not run the detector as root as a permanent workaround.
+
+Use `airspyhf_info`, not `airspy_info`, which is intended for the Airspy R2 and Mini.
+
+> [!IMPORTANT]
+> Connect the receiving antenna directly to the Airspy using a suitable adapter. Never transmit through an antenna connected to the SDR, and avoid transmitting through nearby antennas if the RF power could overload or damage the receiver. Disconnect or adequately protect the receiver before nearby transmissions and log the resulting interruption. Avoid connecting or disconnecting antennas during thunderstorms.
+
+### Initial five-minute acquisition
+
+```bash
+/usr/bin/python3 detector.py --out data --seconds 300
+```
+
+The program prints the available sample rates, firmware version and return codes for the requested receiver controls. A summary is displayed approximately every 30 seconds, with candidate events reported as they close.
+
+Detecting zero candidates in five minutes does not, by itself, indicate a receiver or software failure.
+
+To review the most recent session:
+
+```bash
+S=$(ls -dt data/* | head -1)
+/usr/bin/python3 review.py "$S" --plots --archive S000001.npz
+ls -lh "$S/review"
+```
+
+Copy the review directory to your PC or open the PNG images. If you selected another output directory, replace `data` accordingly. Do not mix simulated sessions, which have a `_SIM` suffix, with real observations.
+
+### Continuous operation
+
+Choose **one** of the following methods. Do not run a manual capture and the systemd service simultaneously.
+
+#### Option A: Persistent terminal session
+
+If GNU Screen is not installed, install it with `sudo apt install screen`.
+
+```bash
+screen -S meteor
+/usr/bin/python3 detector.py --out data
+```
+
+Detach using Ctrl+A followed by D. Reattach with:
+
+```bash
+screen -r meteor
+```
+
+Press Ctrl+C to stop the detector cleanly.
+
+#### Option B: Automatic systemd service
+
+Check that the service file uses the correct username and installation path. The example assumes user `pi` and directory `/home/pi/meteor-graves`.
+
+```bash
+sudo cp meteor-graves.service.example /etc/systemd/system/meteor-graves.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now meteor-graves.service
+sudo systemctl status meteor-graves.service --no-pager
+journalctl -u meteor-graves.service -f
+```
+
+Stop or resume acquisition with:
+
+```bash
+sudo systemctl stop meteor-graves
+sudo systemctl start meteor-graves
+```
+
+Each launch creates a new session and never overwrites previous observations. If your username or installation directory differs, edit `User`, `WorkingDirectory` and `ExecStart` in the service file before enabling it.
+
+The service restarts the detector after failures. If a persistent USB or disk-space problem occurs, stop the service and resolve the underlying issue. Data are never deleted automatically.
+
+## 2. Acquisition configuration
+
+The repository includes `config.json`, containing the initial acquisition parameters and reference station details. Review and adapt the station callsign, locator and antenna description before deploying at another station.
+
+| Parameter | Initial value |
+|---|---|
+| Nominal GRAVES carrier | 143.050 MHz |
+| SDR center frequency | 143.040 MHz (carrier at +10 kHz, away from IQ DC) |
+| IQ sample rate | Lowest supported rate ≥96 kS/s (normally 192 kS/s); configurable |
+| Archived bandwidth | ±2500 Hz around the reference |
+| FFT size | 16384 at 192 kS/s; selected for an approximately 85 ms window |
+| Window | Hann, 75% overlap |
+| FFT bin spacing | 11.71875 Hz at 192 kS/s |
+| Equivalent noise bandwidth (ENBW) | 17.58 Hz at 192 kS/s |
+| Time hop | 21.33 ms at 192 kS/s |
+| Initial detection threshold | 13 dB of spectral excess in one bin |
+| Trigger | 2 consecutive frames above threshold |
+| Event closing | 0.25 s without a new trigger |
+| Continuous archive | Compressed NPZ approximately every 30 s |
+| Detector warm-up | 8 s after start or reported sample loss |
+| Gain controls | Fixed-mode request via legacy API; attenuation step 0, preamp 0 |
+
+The Airspy applies its internal DSP for IQ processing and tuning. The legacy gain controls have "HF" in their names: acceptance of these commands does not establish their actual effect in VHF.
+
+The software records requested control values and return codes. It does not claim calibrated absolute gain. Verify gain stability and absence of compression experimentally.
+
+If the gain control commands fail, the detector continues with a warning to avoid losing the observation campaign. Document this limitation. The persistent firmware calibration is not modified.
+
+## 3. Calibration and initial validation
+
+Complete the following checks before freezing the acquisition configuration for a campaign, whenever possible.
+
+1. **Synchronize the Raspberry Pi clock.** Run `timedatectl`, check that the system clock is synchronized and that the NTP service is active. Correct the clock before acquisition if necessary. Record the synchronization status and, when using Chrony, save the output of `chronyc tracking`.
+
+   Python callback arrival times are not high-precision absolute timestamps. The detector anchors timestamps to the host clock at the first callback, subtracting the block duration, and interpolates subsequent timestamps by sample count. The `callback_offset_s` field approximates drift and latency between the calculated time and callback arrival. It does not correct USB delays and is not a substitute for GPS/PPS timing.
+
+2. **Allow the receiver to stabilize for 15–30 minutes**, preferably while collecting test data. Record the time, equipment, actual antenna and feed line, installation height, location and observing conditions.
+
+3. **Run the five-minute test** and review the continuous spectrogram. Look for a stable noise floor, persistent signals, spurious emissions, transient signals, computer interference and local transmissions. Check CPU usage with `top`, temperature with `vcgencmd measure_temp` where available, disk space and logs. Do not assume that any observed spectral line belongs to GRAVES.
+
+4. **Calibrate frequency if a reliable reference is available.** Prefer a known, stable RF source close to 143 MHz, such as a suitably attenuated laboratory reference. Record the true and measured frequencies.
+
+   Set `correction_hz` in `config.json` to the measured frequency minus the true frequency.
+
+   Example:
+
+   Nominal reference: 143050000 Hz  
+   Measured reference: 143050080 Hz  
+   Correction: +80 Hz
+
+   The correction adjusts the frequency axis and center of the analyzed bandwidth, not the physical receiver calibration. Without a reliable reference, leave the correction at zero and report measured offsets as apparent Doppler with unknown oscillator error. Do not use a meteor echo as a frequency reference or assume that the strongest peak corresponds to zero Doppler.
+
+5. **Validate the frequency axis** by checking that a reference tone, when used, appears on the expected side of zero. Ensure that the receiver is not overloaded. Never connect a transmitter directly to the SDR.
+
+6. **Evaluate the detection threshold.** If the initial test produces excessive false positives, inspect the spectra before increasing the threshold (for example, to 15 dB). If plausible echoes are weak, consider testing 11–12 dB in a separate trial session.
+
+   Do not tune the threshold to produce an anticipated shower-related increase. Once the configuration has been selected, freeze it before the predicted maximum. Document changes as separate sessions and do not combine rates without accounting for these differences.
+
+   If full calibration is not possible before the campaign, start with the defaults and label the observations as provisional.
+
+## 4. Data output and measurement definitions
+
+Each execution creates a new directory under `data/YYYYMMDDTHHMMSSZ_UUID/`. Synthetic sessions are explicitly identified by a `_SIM` suffix.
+
+| File | Contents |
+|---|---|
+| `session.json` | Configuration, software versions, receiver frequency and sample rate, requested controls, FFT window, resolution and timestamp method |
+| `events.csv` | Candidate ID, UTC start/end, detection duration, peak spectral SNR, peak/minimum/maximum apparent Doppler, trigger frame count, quality flags and numerical spectrogram path |
+| `events/E000001.npz` | Event spectral matrix, with approximately 2 s of preceding context when available, the event itself and approximately 0.25 s of closing context |
+| `spectra/S000001.npz` | Every spectral frame within the analyzed band, including frames without triggers and frames recorded during warm-up |
+| `health.jsonl` | Acquisition status, exposure, free space, reported sample gaps, errors and shutdown information |
+
+Interrupted events may have no closing context. PNG spectrograms can be generated later using the review script.
+
+### Continuous spectral archive format
+
+Compressed NumPy NPZ files contain the following arrays:
+
+| Array | Meaning |
+|---|---|
+| `utc_unix` | POSIX UTC timestamps in seconds |
+| `doppler_axis_hz` | Apparent Doppler frequency axis, in Hz |
+| `power_db_x10` | Quantized int16 spectral power matrix; divide by 10 to obtain dB values |
+| `valid` | Detector initialized and data available for evaluation |
+| `peak_bin_snr_db` | Peak-bin spectral excess relative to the detector reference, in dB |
+| `peak_doppler_hz` | Apparent Doppler of the peak bin |
+| `broadband` | Broadband interference veto flag |
+| `segment` | Contiguous acquisition segment identifier |
+| `noise_dbfs` | Estimated contemporaneous spectral noise level |
+
+### Measurement definitions and limitations
+
+- **Spectral power:** 10 log10 of normalized FFT bin power. Values are not calibrated dBm, 2.5 kHz bandwidth SNR or S-meter readings.
+- **Spectral SNR:** excess in the strongest detected FFT bin relative to the detector's noise/reference baseline. It is not a conventional communications receiver SNR measured across a specified audio bandwidth.
+- **Detection duration:** time between detected frames, extended nominally by half a hop at each end. Short echoes may appear longer due to the approximately 85 ms Hann window. The bin spacing and time hop are sampling intervals, not independent guarantees of physical measurement accuracy.
+- **Apparent Doppler:** frequency displacement of the strongest bin from the chosen reference, subject to frequency calibration uncertainty. It does not uniquely determine radial velocity in this bistatic geometry.
+- **Archived data:** continuous quantized spectra, not raw complex IQ samples. They support retrospective review at the stored resolution, but cannot recover signal phase, change the original FFT/window, reconstruct the full RF spectrum or recover events outside the archived band.
+
+Spectral files are written atomically. A power failure may lose the current block (up to approximately 30 s), an open event and/or a CSV entry.
+
+The detector stops if the acquisition queue overflows, a USB error occurs or available storage falls below the configured limit. systemd can restart it, creating a separate session. Reported sample losses create a new acquisition segment and trigger reinitialization. Unreported sample losses may not be detected.
+
+## 5. Storage and processing requirements
+
+The 30-second synthetic test produced a continuous spectral archive of approximately 760 KiB, corresponding to around 2.1 GiB per day. Actual storage consumption depends on signal levels and compression efficiency.
+
+The estimated uncompressed data volume is approximately 3.5–4 GB per day, plus event data. Allow 20–30 GiB of free space for a week of monitoring, preferably on an external USB SSD, with additional headroom if the observed consumption is unusually high.
+
+The default free-space reserve is 2 GiB. No files are automatically deleted.
+
+When using an SSD, update the output directory in both the command and service configuration. Confirm that the drive is mounted and that the service user has write access. For a drive mounted at `/mnt/meteor`, add the following under the `[Unit]` section of the service file:
+
+```ini
+RequiresMountsFor=/mnt/meteor
+```
+
+Verify that concurrent radio services on the Pi do not lose samples. The synthetic benchmark on the development machine is not a Raspberry Pi 4 performance measurement.
+
+## 6. Review and export
+
+```bash
+S=$(ls -dt data/* | head -1)
+
+# Inspect completed records while acquisition is still running:
+tail -n 10 "$S/events.csv"
+tail -n 5 "$S/health.jsonl"
+
+# After the session ends:
+python3 review.py "$S" --plots --archive S000001.npz
+```
+
+The `review/` directory contains:
+
+- A PNG spectrogram for each candidate, with turquoise markers identifying its detection interval.
+- The selected continuous archive spectrogram.
+- `hourly.csv`: recorded time, valid exposure, broadband veto time, candidate counts and exposure-normalized raw event rates by UTC hour.
+- `manual_review.csv`: template for manual classification.
+
+Existing manual review rows are not overwritten. If the review script is run during acquisition, manually append later candidates or generate the template after the session finishes.
+
+Spectrogram colors show spectral bin power above the contemporaneous median noise estimate. The detector additionally uses a per-bin baseline, so the plotted and detection scales may differ.
+
+Raw hourly CSV counts include flagged events. Exclude or classify them explicitly when analyzing results. Do not add hourly rates from different sessions. Instead, sum counts and valid exposure, then calculate:
+
+```
+rate_per_hour = 3600 × total_candidates / total_valid_seconds
+```
+
+Hours with no archived data are missing observations, not zero detections.
+
+### Manual classification
+
+Suggested labels:
+
+| Label | Interpretation |
+|---|---|
+| `meteor_probable` | Signal morphology compatible with a meteor echo |
+| `aircraft` | Probable aircraft-related reflection |
+| `carrier` | Persistent carrier or other narrowband emission |
+| `broadband_rfi` | Broadband radio-frequency interference |
+| `unknown` | Insufficient evidence for a reliable classification |
+
+Long and interrupted events are flagged for review. Signals lasting more than 120 s can be fragmented into several candidates; do not treat each fragment as a separate meteor. Overlapping echoes can be merged, and echoes with rapidly changing frequency may be less readily detected.
+
+A radio observation alone does not establish a meteoric origin.
+
+## 7. Scientific methodology
+
+### Research question
+
+Does the rate of transient signals compatible with GRAVES meteor echoes observed by an amateur radio receiving station increase during the Ursid meteor shower relative to the background, under comparable instrumental settings?
+
+The initial campaign is intended to support a reproducible experimental report for *Radioaficionados*, the magazine of the Spanish amateur radio association URE.
+
+### Observation plan
+
+| Period | Purpose |
+|---|---|
+| 21 December 2026 | Installation, initial calibration and pre-maximum observations |
+| 22 December 2026 | Predicted maximum observation period |
+| 23–26 December 2026 | Post-maximum evolution |
+| 27–29 December 2026 | Subsequent reference period |
+| January 2027 | Planned comparative Quadrantid campaign |
+
+Dates are campaign planning windows, not confirmed detections of shower maximum activity.
+
+### Observing and analysis protocol
+
+1. **Preserve all sessions** between 21 and 29 December, or longer where possible, including hours without candidate events. Consult IMO and IGN forecasts and their uncertainties. The predicted shower maximum is not a confirmed observation.
+
+2. **Predefine comparison windows in UTC** before reviewing the data, including equivalent UTC hours on preceding and subsequent days. Do not interpret every daily peak as a shower signature. The radiant and bistatic path geometry, sporadic meteors, interference and transmitter availability all influence detections. Record suspected transmitter outages. The subsequent 27–29 December reference period is not necessarily free of meteors from other sources.
+
+3. **Keep the receiving station configuration fixed.** Do not change antenna position, feed line, receiver, gain, detection threshold or location during the campaign. Record local transmissions, configuration changes, interruptions and overload. Compare equivalent UTC hours and valid exposure, and publish the percentages of time covered and vetoed.
+
+   Avoid extrapolating rates from extremely short intervals. As a predefined criterion, require at least 45 minutes of valid exposure per hourly interval and report exceptions. Repeat the analysis by also excluding broadband-vetoed time, or report both exposure denominators, applying the same rule across periods.
+
+4. **Validate candidates and non-detections.** Review all detected candidates, or a random sample stratified by UTC hour and SNR if event numbers are too large. Review a sample of windows without triggers using the archived spectra before comparing periods. Where possible, blind the reviewer to the observation period. Record classifications and reasons, applying the same criteria throughout.
+
+   Compare results with external radio meteor stations when suitable observations are available. Temporal coincidences without GPS/PPS have timing uncertainty, and different stations observe different path geometries and volumes.
+
+5. **Present results transparently.** Plot event counts and exposure by UTC hour, distributions of duration, spectral SNR and apparent Doppler, and representative positive and contaminated spectrograms.
+
+   Exact Poisson confidence intervals may be appropriate for small counts under suitable assumptions. If independent Poisson arrivals are not a reasonable assumption because of overdispersion or autocorrelation, consider hourly aggregation or block bootstrap methods. Avoid claims of statistical significance without sufficient observations and a justified statistical model.
+
+6. **Respect instrumental limitations.** A Diamond X-30 vertical antenna has a different radiation pattern and polarization response from a directional Yagi. The effective observed volume, individual meteor detection efficiency and actual GRAVES availability or illumination duty cycle are not known.
+
+   Do not convert counts into optical ZHR, attribute individual echoes to the Ursid shower, or infer meteor mass, altitude or velocity from these single-receiver observations.
+
+### Detection algorithm
+
+The detector identifies transient narrowband spectral increases relative to the local noise estimate and a per-bin baseline.
+
+- The baseline is initialized using the median of the first 8 seconds of data.
+- It is updated slowly using non-triggered, non-vetoed frames with clipped updates.
+- The broadband veto is triggered if more than 20% of analyzed frequency bins exceed 6 dB of excess, or if the frame's median noise estimate increases by more than 6 dB relative to the baseline.
+- The initial 13 dB threshold with two consecutive trigger frames is heuristic, not a calibrated false-alarm probability.
+- This algorithm is not a trained meteor classifier.
+
+Study sensitivity retrospectively by reviewing archived spectra and applying alternative criteria without altering the original observations. An independent offline redetection executable and a definitive automatic classifier are not yet included.
+
+## 8. Software verification
+
+### Running the tests
+
+```bash
+python3 test_detector.py
+```
+
+The test generates three synthetic echoes with frequency offsets and a persistent interfering carrier. It verifies the detected events, their duration and apparent Doppler, the saved spectra, detector warm-up and handling of an artificial acquisition gap.
+
+To run a separate demonstration:
+
+```bash
+python3 detector.py --simulate --out data
+S=$(ls -dt data/*_SIM | head -1)
+python3 review.py "$S" --plots --archive S000001.npz
+```
+
+### Synthetic test results
+
+Three injected echoes were recovered in the development environment.
+
+| Echo | Injected duration | Detected duration | Detected peak apparent Doppler |
+|---|---:|---:|---:|
+| 1 | 0.350 s | 0.4053 s | +300.78 Hz |
+| 2 | 1.100 s | 1.152 s | −496.09 Hz |
+| 3 | 0.120 s | 0.192 s | +933.59 Hz |
+
+No additional candidates were reported in this specific synthetic test, which also contained a persistent narrowband interferer. This does not establish the real-world false-positive rate.
+
+### Example spectrogram
+
+![Simulated meteor echo showing changing Doppler frequency and a persistent interfering carrier](examples/simulacion_eco_doppler.png)
+
+*Example generated from synthetic IQ data. This is not a real meteor observation or an Ursid shower measurement. The plotted example is explicitly marked as a simulation.*
+
+The simulator generates relatively strong echoes. These tests do not establish receiver sensitivity, real-world meteor detection efficiency or the sustained acquisition performance of the Raspberry Pi.
+
+## 9. Development and reproducibility
+
+### Repository structure
+
+```text
+meteor-graves/
+├── README.md
+├── LICENSE
+├── .gitignore
+├── config.json
+├── detector.py
+├── review.py
+├── test_detector.py
+├── install.sh
+├── meteor-graves.service.example
+└── examples/
+    ├── simulacion_eco_doppler.png
+    └── simulacion_events.csv
+```
+
+The reference configuration is included in this experimental version to support reproducibility. Future versions may separate the distributed example configuration from each station's local settings.
+
+Do not commit large live observation datasets to the source repository. Use `.gitignore` to exclude the generated `data/` directory, NPZ files, temporary files, Python caches and virtual environments.
+
+For reproducible scientific results, preserve the original source archive or exact Git commit, acquisition configuration, original session metadata, raw spectral archives, health logs, manual classifications and analysis parameters. Record any deviation from the original protocol.
+
+### Planned improvements
+
+- Longer real-world acquisition and stability testing on Raspberry Pi.
+- Frequency and gain validation under VHF observing conditions.
+- Independent offline redetection with configurable thresholds.
+- Improved interference rejection and candidate classification.
+- Automated generation of observing campaign summaries.
+- Comparison with other radio meteor monitoring stations.
+
+### Contributing
+
+Issues, feedback, test results and observations from other receiving stations are welcome. When reporting detections or operational issues, include software version or Git commit, SDR model, antenna, locator, sample rate, configuration, UTC observation interval and relevant logs when possible.
+
+Never include credentials or other sensitive station information in public reports.
+
+## License
+
+See the [LICENSE](LICENSE) file for the project's license terms.
+
+## References
+
+- [Airspy HF+ Discovery — manufacturer specifications](https://airspy.com/airspy-hf-discovery/)
+- [Airspy HF+ — libairspyhf API](https://github.com/airspy/airspyhf/blob/master/libairspyhf/src/airspyhf.h)
+- [Debian Bookworm — libairspyhf1](https://packages.debian.org/bookworm/libairspyhf1)
+- [International Meteor Organization — Radio Observations](https://www.imo.net/observations/methods/radio-observation/)
+- [International Meteor Organization — Handbook for Meteor Observers, section 6.3](https://www.imo.net/files/books/Handbook_for_meteors_observers.pdf)
+- [Unión de Radioaficionados Españoles (URE)](https://www.ure.es/)
+
+---
+
+Developed by **EA6AJT — Palma de Mallorca, Balearic Islands, Spain (JM19HN)**.

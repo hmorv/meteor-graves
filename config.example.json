@@ -1,0 +1,20 @@
+{
+  "station": "YOUR_CALLSIGN",
+  "locator": "YOUR_LOCATOR",
+  "antenna": "Describe your antenna and feed line",
+  "center_hz": 143040000,
+  "sample_rate": 0,
+  "half_band_hz": 2500,
+  "correction_hz": 0,
+  "threshold_db": 13,
+  "min_hits": 2,
+  "release_s": 0.25,
+  "warmup_s": 8,
+  "baseline_s": 60,
+  "archive_s": 30,
+  "min_free_gib": 2,
+  "max_event_s": 120,
+  "gain_mode": "fixed",
+  "attenuation_step": 0,
+  "preamp": 0
+}

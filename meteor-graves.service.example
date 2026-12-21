@@ -1,0 +1,18 @@
+[Unit]
+Description=EA6AJT GRAVES meteor candidate monitor
+After=network-online.target time-sync.target
+Wants=network-online.target time-sync.target
+[Service]
+Type=simple
+# Cambiar si tu usuario o ruta son distintos:
+User=pi
+WorkingDirectory=/home/pi/meteor-graves
+ExecStart=/usr/bin/python3 /home/pi/meteor-graves/detector.py --out /home/pi/meteor-graves/data
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=45
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=1
+Nice=5
+[Install]
+WantedBy=multi-user.target

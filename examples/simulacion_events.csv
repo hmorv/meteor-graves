@@ -1,0 +1,4 @@
+id,utc_start,utc_end,duration_s,peak_bin_snr_db,doppler_peak_hz,doppler_min_hz,doppler_max_hz,hits,quality,segment,spectrogram
+E000001,2026-12-21T16:59:36.120Z,2026-12-21T16:59:36.525Z,0.4053,37.5,300.78,300.78,312.5,19,candidate,0,events/E000001.npz
+E000002,2026-12-21T16:59:41.112Z,2026-12-21T16:59:42.264Z,1.152,37.81,-496.09,-542.97,-402.34,54,candidate,0,events/E000002.npz
+E000003,2026-12-21T16:59:47.106Z,2026-12-21T16:59:47.298Z,0.192,40.13,933.59,921.88,945.31,9,candidate,0,events/E000003.npz
