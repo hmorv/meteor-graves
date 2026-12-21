@@ -3,5 +3,6 @@ data/
 __pycache__/
 *.pyc
 *.npz
+!tests/fixtures/detector_v1_0_reference.npz
 *.tmp
 .venv/

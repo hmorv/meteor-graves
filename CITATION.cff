@@ -1,0 +1,16 @@
+
+cff-version: 1.2.0
+message: "If you use Meteor GRAVES in your research, please cite this software."
+title: "Meteor GRAVES"
+type: software
+authors:
+  - given-names: "Hugo"
+    family-names: "Moragues Valencia"
+repository-code: "https://github.com/hmorv/meteor-graves"
+license: MIT
+keywords:
+  - radio astronomy
+  - meteor scatter
+  - amateur radio
+  - digital signal processing
+  - citizen science

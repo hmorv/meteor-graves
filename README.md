@@ -56,23 +56,33 @@ The system preserves continuous spectral data, not just automatically detected e
 
 | Campaign | Date | Status |
 |---|---|---|
-| Ursids | 21–29 December 2026 | Initial experimental campaign |
+| Ursids | 21–29 December 2026 | In progress with detector 1.0.0 |
 | Quadrantids | January 2027 | Planned |
 
 ## Project status
 
-**Experimental software — detector version 1.0.0.**
+**Current development version: detector 1.1.0. Hardware validation is pending.**
 
-End-to-end software tests using synthetic IQ signals have been completed on Linux x86_64. On 21 December 2026, the initial hardware probe was also successfully completed on the reference Raspberry Pi 4 with the Airspy HF+ Discovery:
+### Historical field acquisition with detector 1.0.0
 
-- Airspy HF+ library version: 1.6.8.
-- Receiver firmware: R6.0.0-CD.
-- Supported sample rates successfully enumerated.
-- Receiver configuration commands accepted.
+The current Ursids observation campaign and the five-minute acquisition below used detector 1.0.0. These observations describe that installation only; they are not validation of development version 1.1.0.
 
-Continuous acquisition stability, effective VHF gain behavior, real-world detection efficiency and false-positive rates are still being evaluated. Passing the hardware probe does not establish that the detector has been validated against real meteor echoes.
+On 21 December 2026, an initial five-minute acquisition was completed with the reference Raspberry Pi 4 and Airspy HF+ Discovery. Independent review of the spectral archives and health records reported:
 
-Detected events are **candidates**, not independently confirmed meteors. Radio detection counts cannot be directly converted into optical Zenithal Hourly Rates (ZHR).
+| Measure | Result |
+|---|---:|
+| Spectral frames | 14,056 |
+| Valid frames | 13,681 |
+| Frequency bins per frame | 427 |
+| Recorded time | 299.861 s |
+| Valid exposure | 291.861 s |
+| Controller-reported sample losses or interruptions | 0 |
+| Candidates | 1 |
+| Estimated spectral storage rate | 2.09 GiB/day |
+
+The candidate had a maximum spectral-bin SNR of 15.39 dB, apparent Doppler of -343.75 Hz, and a recorded detection duration of 42.7 ms. Two consecutive frames exceeded the 13 dB threshold. The spectral maxima in seven consecutive frames were reported as approximately coherent in frequency, but frequency coherence is not part of the current detector. This candidate is not a scientifically confirmed meteor.
+
+The acquisition and software tests are separate evidence. A five-minute run with no reported losses does not establish long-term acquisition stability, effective VHF gain behavior, detection efficiency, or false-positive rates. Detected events remain **candidates**, not independently confirmed meteors. Radio detection counts cannot be directly converted into optical Zenithal Hourly Rates (ZHR).
 
 ## Table of contents
 
@@ -109,7 +119,7 @@ df -h .
 timedatectl
 airspyhf_info
 /usr/bin/python3 detector.py --probe
-/usr/bin/python3 test_detector.py
+/usr/bin/python3 -m unittest discover -v
 ```
 
 Use the system Python interpreter to take advantage of the Debian APT packages for armhf and arm64. The installation script installs the Airspy HF+ library and tools, NumPy, SciPy and Matplotlib.
@@ -197,7 +207,7 @@ The service restarts the detector after failures. If a persistent USB or disk-sp
 
 ## 2. Acquisition configuration
 
-The repository includes `config.json`, containing the initial acquisition parameters and reference station details. Review and adapt the station callsign, locator and antenna description before deploying at another station.
+Copy `config.example.json` to a local `config.json` and adapt the station callsign, locator and antenna description. Local `config.json` files are ignored by Git. If no file is present, the detector uses generic station metadata and the scientific defaults below. Existing partial `config.json` files remain supported; supplied values override defaults.
 
 | Parameter | Initial value |
 |---|---|
@@ -261,11 +271,11 @@ Each execution creates a new directory under `data/YYYYMMDDTHHMMSSZ_UUID/`. Synt
 
 | File | Contents |
 |---|---|
-| `session.json` | Configuration, software versions, receiver frequency and sample rate, requested controls, FFT window, resolution and timestamp method |
+| `session.json` | Configuration, software versions, receiver and native library versions, sample rate, requested controls, FFT window, resolution and timestamp method |
 | `events.csv` | Candidate ID, UTC start/end, detection duration, peak spectral SNR, peak/minimum/maximum apparent Doppler, trigger frame count, quality flags and numerical spectrogram path |
 | `events/E000001.npz` | Event spectral matrix, with approximately 2 s of preceding context when available, the event itself and approximately 0.25 s of closing context |
 | `spectra/S000001.npz` | Every spectral frame within the analyzed band, including frames without triggers and frames recorded during warm-up |
-| `health.jsonl` | Acquisition status, exposure, free space, reported sample gaps, errors and shutdown information |
+| `health.jsonl` | Acquisition status, exposure, free space, reported and internally discarded samples, queue occupancy, write/processing timings, clock-step warnings, errors and shutdown reason |
 
 Interrupted events may have no closing context. PNG spectrograms can be generated later using the review script.
 
@@ -295,11 +305,13 @@ Compressed NumPy NPZ files contain the following arrays:
 
 Spectral files are written atomically. A power failure may lose the current block (up to approximately 30 s), an open event and/or a CSV entry.
 
-The detector stops if the acquisition queue overflows, a USB error occurs or available storage falls below the configured limit. systemd can restart it, creating a separate session. Reported sample losses create a new acquisition segment and trigger reinitialization. Unreported sample losses may not be detected.
+The detector stops if the acquisition queue overflows, a USB error occurs or available storage falls below the configured limit. On queue overflow it records the controller-reported loss separately from the exact callback block rejected by the application queue, and drains already queued blocks before shutdown. If processing fails before queued blocks can be drained, the exact remaining count is recorded separately as pending samples discarded during shutdown; it is not added to the callback-discard total. A stream timeout or an unquantified driver failure is marked as an unknown loss; the software does not invent an estimated sample count. systemd can restart the detector, creating a separate session. Reported sample losses create a new acquisition segment and trigger reinitialization. Unreported sample losses may not be detected.
+
+Health records also include peak queue occupancy, spectral archive write duration, processing elapsed time relative to represented sample time, free space before and after archive writes, and the native Airspy library version when available. The `dropped_samples` value in the libairspyhf callback is reported per delivered transfer, not cumulatively; callback reports are accumulated once. Callback wall-clock versus monotonic-clock offset changes of at least one second are logged as possible clock discontinuities. This diagnostic does not change timestamps or measurement values.
 
 ## 5. Storage and processing requirements
 
-The 30-second synthetic test produced a continuous spectral archive of approximately 760 KiB, corresponding to around 2.1 GiB per day. Actual storage consumption depends on signal levels and compression efficiency.
+The first five-minute field acquisition corresponds to an estimated spectral storage rate of 2.09 GiB per day. This is an extrapolation, not a full-day measurement. The earlier 30-second synthetic test produced an archive of approximately 760 KiB; actual storage use varies with signal levels and compression efficiency.
 
 The estimated uncompressed data volume is approximately 3.5–4 GB per day, plus event data. Allow 20–30 GiB of free space for a week of monitoring, preferably on an external USB SSD, with additional headroom if the observed consumption is unusually high.
 
@@ -333,7 +345,9 @@ The `review/` directory contains:
 - `hourly.csv`: recorded time, valid exposure, broadband veto time, candidate counts and exposure-normalized raw event rates by UTC hour.
 - `manual_review.csv`: template for manual classification.
 
-Existing manual review rows are not overwritten. If the review script is run during acquisition, manually append later candidates or generate the template after the session finishes.
+`manual_review.csv` is updated incrementally. Existing classifications, notes, and additional columns are preserved; only candidate IDs not already present are appended. The update is written atomically. Incomplete trailing rows in `events.csv` are reported and skipped, and incomplete or missing spectral archives are skipped with a warning. Original observation files are not changed.
+
+The atomic replacement prevents a partially written review file, but the read-modify-replace sequence is not protected by an inter-process lock. Concurrent review runs or edits to `manual_review.csv` during a review run can overwrite one another; use one review process per session and avoid editing the file while it is being updated.
 
 Spectrogram colors show spectral bin power above the contemporaneous median noise estimate. The detector additionally uses a per-bin baseline, so the plotted and detection scales may differ.
 
@@ -420,10 +434,10 @@ Study sensitivity retrospectively by reviewing archived spectra and applying alt
 ### Running the tests
 
 ```bash
-python3 test_detector.py
+python3 -m unittest discover -v
 ```
 
-The test generates three synthetic echoes with frequency offsets and a persistent interfering carrier. It verifies the detected events, their duration and apparent Doppler, the saved spectra, detector warm-up and handling of an artificial acquisition gap.
+The regression suite runs without RF hardware. It checks the fixed-seed synthetic echoes and their numerical measurements, exact repeatability of archived spectral values, CSV/JSON/JSONL/NPZ fields and dtypes, detector warm-up, reported-gap segmentation, configuration validation, queue accounting, shutdown cleanup, clock-step diagnostics, and interrupted-session/manual-review behavior.
 
 To run a separate demonstration:
 
@@ -435,7 +449,7 @@ python3 review.py "$S" --plots --archive S000001.npz
 
 ### Synthetic test results
 
-Three injected echoes were recovered in the development environment.
+Three injected echoes were recovered in the baseline synthetic regression run. The same seeded spectra and reported event measurements are checked for repeatability.
 
 | Echo | Injected duration | Detected duration | Detected peak apparent Doppler |
 |---|---:|---:|---:|
@@ -451,7 +465,7 @@ No additional candidates were reported in this specific synthetic test, which al
 
 *Example generated from synthetic IQ data. This is not a real meteor observation or an Ursid shower measurement. The plotted example is explicitly marked as a simulation.*
 
-The simulator generates relatively strong echoes. These tests do not establish receiver sensitivity, real-world meteor detection efficiency or the sustained acquisition performance of the Raspberry Pi.
+The simulator generates relatively strong echoes. These tests do not establish receiver sensitivity, real-world meteor detection efficiency or the sustained acquisition performance of the Raspberry Pi. The five-minute field acquisition described above is a separate hardware observation, not a software test.
 
 ## 9. Development and reproducibility
 
@@ -461,32 +475,66 @@ The simulator generates relatively strong echoes. These tests do not establish r
 meteor-graves/
 ├── README.md
 ├── LICENSE
+├── CITATION.cff
 ├── .gitignore
-├── config.json
+├── config.example.json
 ├── detector.py
 ├── review.py
 ├── test_detector.py
+├── test_operations.py
+├── test_review.py
+├── tests/
+│   └── fixtures/
+│       ├── detector_v1_0_reference.json
+│       └── detector_v1_0_reference.npz
+├── requirements-dev.txt
+├── CHANGELOG.md
 ├── install.sh
 ├── meteor-graves.service.example
+├── .github/
+│   └── workflows/
+│       └── tests.yml
+├── docs/
+│   └── multi-sdr-architecture.md
 └── examples/
     ├── simulacion_eco_doppler.png
     └── simulacion_events.csv
 ```
 
-The reference configuration is included in this experimental version to support reproducibility. Future versions may separate the distributed example configuration from each station's local settings.
+The distributed example configuration is generic. Keep each station's `config.json` local and preserve a copy alongside its observation session for reproducibility.
 
 Do not commit large live observation datasets to the source repository. Use `.gitignore` to exclude the generated `data/` directory, NPZ files, temporary files, Python caches and virtual environments.
+
+### Development environment
+
+Python 3.11 is the supported development and CI version and matches Debian Bookworm's system Python. The pinned development dependencies are NumPy 1.24.4, SciPy 1.10.1 and Matplotlib 3.7.5. The tests use the Python standard-library `unittest` runner.
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m unittest discover -v
+```
+
+On Windows, activate the environment with `.venv\Scripts\Activate.ps1`. Raspberry Pi installations should continue to use Debian APT packages as described in the installation section. GitHub Actions runs the pinned Python 3.11 software tests on Ubuntu and Windows x86_64, without RF hardware; this does not certify ARM64, ARMHF, Raspberry Pi performance, or receiver operation.
+
+The numerical reference fixture in `tests/fixtures/` was generated with detector 1.0.0 from the initial baseline commit. It checks full spectral and event matrices, dimensions, candidate count, hit counts, and file schemas. Quantized spectral values allow at most one stored unit (0.1 dB); rounded event fields allow only their CSV precision. Exact repeatability is checked separately within each test environment. The `segment` array is required to remain signed integer data, while its width may be `int32` or `int64` across platforms.
 
 For reproducible scientific results, preserve the original source archive or exact Git commit, acquisition configuration, original session metadata, raw spectral archives, health logs, manual classifications and analysis parameters. Record any deviation from the original protocol.
 
 ### Planned improvements
 
 - Longer real-world acquisition and stability testing on Raspberry Pi.
+- Hardware validation of detector 1.1.0; the existing field record is from 1.0.0.
 - Frequency and gain validation under VHF observing conditions.
+- Multi-seed noise-only false-positive tests and weak/short-echo sensitivity tests.
 - Independent offline redetection with configurable thresholds.
 - Improved interference rejection and candidate classification.
 - Automated generation of observing campaign summaries.
 - Comparison with other radio meteor monitoring stations.
+- Multi-SDR acquisition; see the [proposed architecture](docs/multi-sdr-architecture.md). No RTL-SDR backend is implemented.
+
+The current simulator uses relatively strong synthetic echoes and does not establish real-world detection efficiency or false-positive rates. Archived NPZ files contain quantized spectra rather than raw IQ, so they cannot restore phase or support arbitrary changes to acquisition-time FFT processing. Apparent Doppler remains frequency displacement, not a calibrated radial velocity. No Raspberry Pi, ARM64/ARMHF, or SDR validation has been performed for version 1.1.0.
 
 ### Contributing
 
