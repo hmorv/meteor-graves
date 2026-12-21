@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 (development hotfix; not released)
 
 - Preserve the detector's FFT, window, overlap, frequency correction, noise
   baseline, broadband veto, event segmentation, and default threshold.
@@ -25,7 +25,16 @@
   read-modify-replace race between concurrent review processes.
 - Run the pinned Python 3.11 test suite on Ubuntu and Windows x86_64.
 - Distinguish the historical detector 1.0.0 field acquisition from the
-  unvalidated detector 1.1.0 development version.
+  detector 1.1.0 queue measurements and the unvalidated detector 1.1.1
+  development version.
+- Increase the default bounded acquisition queue from 64 to 512 blocks, allow
+  a validated `queue_capacity_blocks` override from 1 to 4,096, and record the
+  effective queue capacity in session metadata. Stop-on-overflow and existing
+  loss accounting are unchanged.
+- Document the Raspberry Pi 4 queue and NPZ write-latency observations from
+  detector 1.1.0. The larger queue is intended to absorb temporary latency
+  peaks, not sustained throughput deficits. A decoupled bounded archive writer
+  is documented as a future proposal only.
 - Document remaining scientific limits, operational validation needs, and the
   CITATION.cff metadata.
 - Document a future multi-SDR acquisition architecture; no additional SDR
@@ -35,7 +44,7 @@
 
 - CI on x86_64 is not ARM64/ARMHF, Raspberry Pi, or SDR validation.
 - Weak/short echo sensitivity, multi-seed false-positive rates, long-duration
-  acquisition stability, and detector 1.1.0 field behavior remain unvalidated.
+  acquisition stability, and detector 1.1.1 field behavior remain unvalidated.
 - Archived spectra are quantized and do not contain raw IQ; offline redetection
   and algorithm changes require separately versioned outputs and validation.
 - Concurrent `manual_review.csv` read-modify-replace operations are not locked.

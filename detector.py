@@ -8,14 +8,14 @@ import numpy as np
 from scipy import fft
 import scipy
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 RADAR = 143050000
 DEFAULTS = dict(center_hz=143040000, half_band_hz=2500, correction_hz=0,
                 threshold_db=13, min_hits=2, release_s=0.25, warmup_s=8,
                 baseline_s=60, archive_s=30, min_free_gib=2, max_event_s=120,
                 gain_mode="fixed", attenuation_step=0, preamp=0,
                 station="unspecified", locator="unspecified", antenna="unspecified",
-                sample_rate=0)
+                sample_rate=0, queue_capacity_blocks=512)
 def utc(t=None):
     return dt.datetime.fromtimestamp(time.time() if t is None else t, dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
 def log(s):
@@ -119,7 +119,7 @@ class Airspy:
         name = ctypes.util.find_library("airspyhf")
         if not name: raise RuntimeError("Install airspyhf and libairspyhf1.")
         self.lib = C.CDLL(name); self.dev = C.c_void_p()
-        self.q = BoundedSampleQueue(maxsize=64); self.error = None
+        self.q = BoundedSampleQueue(maxsize=cfg["queue_capacity_blocks"]); self.error = None
         self.started = False
         self.bind("open",[C.POINTER(C.c_void_p)])
         for name, args in [
@@ -304,6 +304,11 @@ class Recorder:
         self.meta=dict(version=VERSION,config=cfg,source=source_meta,simulation=simulation,
                        utc_created=utc(),python=sys.version,platform=platform.platform(),
                        numpy=np.__version__,scipy=scipy.__version__,sample_rate=fs,
+                       queue_capacity_blocks=(
+                           source_meta.get("queue_capacity_blocks")
+                           if isinstance(source_meta,dict)
+                           else None
+                       ),
                        fft_size=self.n,hop_samples=self.hop,bin_hz=fs/self.n,
                        hop_s=self.step,window="Hann",enbw_hz=float(fs*np.sum(self.win**2)/(self.win.sum()**2)),
                        power="10 log10(abs(FFT(window*x)/sum(window))**2); quantized 0.1 dBFS/bin",
@@ -612,6 +617,7 @@ def validate_config(config):
         "min_hits": (1, None),
         "attenuation_step": (0, 8),
         "preamp": (0, 1),
+        "queue_capacity_blocks": (1, 4096),
     }
     for key, (minimum, maximum) in integer_ranges.items():
         value = config[key]
@@ -723,7 +729,8 @@ def main():
         else:
             rx=Airspy(cfg); fs=rx.fs
             source=dict(type="airspyhf",rates=rx.rates,firmware=rx.firmware,
-                        library_version=rx.library_version,controls=rx.settings)
+                        library_version=rx.library_version,controls=rx.settings,
+                        queue_capacity_blocks=rx.q.maxsize)
             log(json.dumps(source))
             if not a.probe:
                 blocks=rx.blocks(lambda: stop or duration_reached)

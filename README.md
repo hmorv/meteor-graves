@@ -61,11 +61,11 @@ The system preserves continuous spectral data, not just automatically detected e
 
 ## Project status
 
-**Current development version: detector 1.1.0. Hardware validation is pending.**
+**Current development version: detector 1.1.1. Hardware validation is pending.**
 
 ### Historical field acquisition with detector 1.0.0
 
-The current Ursids observation campaign and the five-minute acquisition below used detector 1.0.0. These observations describe that installation only; they are not validation of development version 1.1.0.
+The current Ursids observation campaign and the five-minute acquisition below used detector 1.0.0. These observations describe that installation only; they are not validation of development version 1.1.1.
 
 On 21 December 2026, an initial five-minute acquisition was completed with the reference Raspberry Pi 4 and Airspy HF+ Discovery. Independent review of the spectral archives and health records reported:
 
@@ -83,6 +83,20 @@ On 21 December 2026, an initial five-minute acquisition was completed with the r
 The candidate had a maximum spectral-bin SNR of 15.39 dB, apparent Doppler of -343.75 Hz, and a recorded detection duration of 42.7 ms. Two consecutive frames exceeded the 13 dB threshold. The spectral maxima in seven consecutive frames were reported as approximately coherent in frequency, but frequency coherence is not part of the current detector. This candidate is not a scientifically confirmed meteor.
 
 The acquisition and software tests are separate evidence. A five-minute run with no reported losses does not establish long-term acquisition stability, effective VHF gain behavior, detection efficiency, or false-positive rates. Detected events remain **candidates**, not independently confirmed meteors. Radio detection counts cannot be directly converted into optical Zenithal Hourly Rates (ZHR).
+
+### Early queue measurements with detector 1.1.0
+
+The first live queue measurements were reported from a Raspberry Pi 4 running detector 1.1.0 with an Airspy HF+ Discovery at 192,000 complex samples/s and 2,048-sample `complex64` blocks. The system had 3.1 GiB of available RAM, an ext4 microSD filesystem, and no reported throttling.
+
+| Measurement | Reported result |
+|---|---:|
+| Queue capacity in 1.1.0 | 64 blocks (about 683 ms of IQ) |
+| Peak queue occupancy | 60 / 64 blocks |
+| NPZ write latencies | 620.27 ms and 623.81 ms |
+| Processing time / represented real time | about 0.168 |
+| Queue overflows in the earlier 1.0.0 run | 7 |
+
+These are operational observations supplied for this hotfix, not validation of version 1.1.1. The default queue is now 512 blocks (about 5.46 seconds at the reported rate), configurable from 1 to 4,096 blocks. At 2,048 `complex64` samples per block, 512 full blocks contain about 8 MiB of IQ payload, excluding Python and queue overhead. The larger buffer is intended to absorb temporary write-latency peaks; it cannot remedy sustained processing or storage throughput below the incoming data rate. Stop-on-overflow and loss accounting remain in effect.
 
 ## Table of contents
 
@@ -271,7 +285,7 @@ Each execution creates a new directory under `data/YYYYMMDDTHHMMSSZ_UUID/`. Synt
 
 | File | Contents |
 |---|---|
-| `session.json` | Configuration, software versions, receiver and native library versions, sample rate, requested controls, FFT window, resolution and timestamp method |
+| `session.json` | Configuration, software versions, receiver and native library versions, effective queue capacity, sample rate, requested controls, FFT window, resolution and timestamp method |
 | `events.csv` | Candidate ID, UTC start/end, detection duration, peak spectral SNR, peak/minimum/maximum apparent Doppler, trigger frame count, quality flags and numerical spectrogram path |
 | `events/E000001.npz` | Event spectral matrix, with approximately 2 s of preceding context when available, the event itself and approximately 0.25 s of closing context |
 | `spectra/S000001.npz` | Every spectral frame within the analyzed band, including frames without triggers and frames recorded during warm-up |
@@ -305,7 +319,7 @@ Compressed NumPy NPZ files contain the following arrays:
 
 Spectral files are written atomically. A power failure may lose the current block (up to approximately 30 s), an open event and/or a CSV entry.
 
-The detector stops if the acquisition queue overflows, a USB error occurs or available storage falls below the configured limit. On queue overflow it records the controller-reported loss separately from the exact callback block rejected by the application queue, and drains already queued blocks before shutdown. If processing fails before queued blocks can be drained, the exact remaining count is recorded separately as pending samples discarded during shutdown; it is not added to the callback-discard total. A stream timeout or an unquantified driver failure is marked as an unknown loss; the software does not invent an estimated sample count. systemd can restart the detector, creating a separate session. Reported sample losses create a new acquisition segment and trigger reinitialization. Unreported sample losses may not be detected.
+The detector uses a configurable bounded acquisition queue (512 blocks by default) and stops if that queue overflows, a USB error occurs or available storage falls below the configured limit. On queue overflow it records the controller-reported loss separately from the exact callback block rejected by the application queue, and drains already queued blocks before shutdown. If processing fails before queued blocks can be drained, the exact remaining count is recorded separately as pending samples discarded during shutdown; it is not added to the callback-discard total. A stream timeout or an unquantified driver failure is marked as an unknown loss; the software does not invent an estimated sample count. systemd can restart the detector, creating a separate session. Reported sample losses create a new acquisition segment and trigger reinitialization. Unreported sample losses may not be detected.
 
 Health records also include peak queue occupancy, spectral archive write duration, processing elapsed time relative to represented sample time, free space before and after archive writes, and the native Airspy library version when available. The `dropped_samples` value in the libairspyhf callback is reported per delivered transfer, not cumulatively; callback reports are accumulated once. Callback wall-clock versus monotonic-clock offset changes of at least one second are logged as possible clock discontinuities. This diagnostic does not change timestamps or measurement values.
 
@@ -525,7 +539,7 @@ For reproducible scientific results, preserve the original source archive or exa
 ### Planned improvements
 
 - Longer real-world acquisition and stability testing on Raspberry Pi.
-- Hardware validation of detector 1.1.0; the existing field record is from 1.0.0.
+- Hardware validation of detector 1.1.1; the existing field record is from 1.0.0, and the queue measurements above are from 1.1.0.
 - Frequency and gain validation under VHF observing conditions.
 - Multi-seed noise-only false-positive tests and weak/short-echo sensitivity tests.
 - Independent offline redetection with configurable thresholds.
@@ -534,7 +548,11 @@ For reproducible scientific results, preserve the original source archive or exa
 - Comparison with other radio meteor monitoring stations.
 - Multi-SDR acquisition; see the [proposed architecture](docs/multi-sdr-architecture.md). No RTL-SDR backend is implemented.
 
-The current simulator uses relatively strong synthetic echoes and does not establish real-world detection efficiency or false-positive rates. Archived NPZ files contain quantized spectra rather than raw IQ, so they cannot restore phase or support arbitrary changes to acquisition-time FFT processing. Apparent Doppler remains frequency displacement, not a calibrated radial velocity. No Raspberry Pi, ARM64/ARMHF, or SDR validation has been performed for version 1.1.0.
+### Future archive-writer architecture (proposal only)
+
+A future implementation could move finalized archive payloads to a dedicated, single writer worker through a separate bounded queue. The DSP thread would enqueue immutable, time-ordered archive jobs; the writer would retain atomic NPZ replacement and report write latency, backlog, and failures. Shutdown would stop acquisition, drain the writer queue, and surface any write error. The writer queue must remain bounded and apply explicit backpressure or stop acquisition if it fills; an unbounded queue would only exchange lost samples for uncontrolled memory growth. This architecture is not implemented and must not change DSP results, timestamps, or file schemas.
+
+The current simulator uses relatively strong synthetic echoes and does not establish real-world detection efficiency or false-positive rates. Archived NPZ files contain quantized spectra rather than raw IQ, so they cannot restore phase or support arbitrary changes to acquisition-time FFT processing. Apparent Doppler remains frequency displacement, not a calibrated radial velocity. No Raspberry Pi, ARM64/ARMHF, or SDR validation has been performed for version 1.1.1.
 
 ### Contributing
 

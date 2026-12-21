@@ -44,6 +44,7 @@ class ConfigurationTests(unittest.TestCase):
             "archive_s": 30,
             "max_event_s": 120,
             "sample_rate": 0,
+            "queue_capacity_blocks": 512,
         }
         for key, value in expected.items():
             self.assertEqual(config[key], value)
@@ -69,6 +70,21 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(config["station"], "TEST")
         self.assertEqual(config["threshold_db"], 13)
         self.assertEqual(config["half_band_hz"], 2500)
+        self.assertEqual(config["queue_capacity_blocks"], 512)
+
+    def test_example_configuration_uses_default_queue_capacity(self):
+        config = load_config(Path(__file__).with_name("config.example.json"))
+        self.assertEqual(config["queue_capacity_blocks"], 512)
+
+    def test_queue_capacity_can_be_overridden_in_existing_config(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            path = Path(temporary_directory) / "config.json"
+            path.write_text(
+                json.dumps({"queue_capacity_blocks": 256}),
+                encoding="utf-8",
+            )
+            config = load_config(path)
+        self.assertEqual(config["queue_capacity_blocks"], 256)
 
     def test_invalid_configuration_values_are_rejected(self):
         invalid_values = [
@@ -78,6 +94,9 @@ class ConfigurationTests(unittest.TestCase):
             ("center_hz", True),
             ("min_free_gib", -1),
             ("sample_rate", 48000),
+            ("queue_capacity_blocks", 0),
+            ("queue_capacity_blocks", True),
+            ("queue_capacity_blocks", 4097),
             ("attenuation_step", 9),
             ("gain_mode", "unsupported"),
             ("station", ""),
@@ -294,6 +313,9 @@ class AcquisitionReliabilityTests(unittest.TestCase):
                 with self.assertRaises(OSError) as raised:
                     detector_module.main()
             recorder = recorder_instances[0]
+            session_metadata = json.loads(
+                (recorder.path / "session.json").read_text(encoding="utf-8")
+            )
             health_records = [
                 json.loads(line)
                 for line in (recorder.path / "health.jsonl")
@@ -302,6 +324,8 @@ class AcquisitionReliabilityTests(unittest.TestCase):
             ]
 
         self.assertIs(raised.exception, processing_error)
+        self.assertEqual(session_metadata["version"], "1.1.1")
+        self.assertEqual(session_metadata["queue_capacity_blocks"], 1)
         self.assertEqual(recorder.drop_total, 7)
         self.assertEqual(recorder.internal_discarded_samples, 5)
         self.assertEqual(recorder.pending_samples_discarded_at_shutdown, 11)
@@ -384,16 +408,24 @@ class AcquisitionReliabilityTests(unittest.TestCase):
             ),
         )
         log_messages = []
+        config = DEFAULTS.copy()
+        config["queue_capacity_blocks"] = 23
         with (
             patch("detector.ctypes.util.find_library", return_value="fake"),
             patch("detector.C.CDLL", return_value=native_library),
             patch("detector.log", side_effect=log_messages.append),
+            patch.object(
+                detector_module,
+                "BoundedSampleQueue",
+                wraps=BoundedSampleQueue,
+            ) as queue_factory,
         ):
             with self.assertRaisesRegex(
                 RuntimeError, "airspyhf_set_samplerate: 1"
             ) as raised:
-                Airspy(DEFAULTS.copy())
+                Airspy(config)
 
+        queue_factory.assert_called_once_with(maxsize=23)
         self.assertIsInstance(raised.exception.__cause__, CleanupError)
         self.assertIn(
             "airspyhf_close returned 19",

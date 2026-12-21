@@ -16,5 +16,6 @@
   "max_event_s": 120,
   "gain_mode": "fixed",
   "attenuation_step": 0,
-  "preamp": 0
+  "preamp": 0,
+  "queue_capacity_blocks": 512
 }
