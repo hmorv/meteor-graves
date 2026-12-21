@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Add opt-in candidate spectrogram packaging, a keyboard-accessible viewer,
+  separate CSV review drafts with conflict checks, and a static report index.
+  Add a temporary read-only local HTTP server restricted to report files.
+  These tools remain development software and are not Raspberry Pi validated.
+- Add a standalone interactive daily HTML presentation with report-wide
+  coverage, filtered event charts and candidate explorer, light/dark themes,
+  optional packaged spectrogram viewing and static no-JavaScript tables.
+  The existing JSON schema, CSV outputs, exposure and rate calculations remain
+  unchanged. Browser presentation is development software, not field-validated.
 - Add read-only observation status and UTC daily reporting tools. Reports
   union archived frame-centred exposure, disclose missing or incompatible
   data, withhold ambiguous rates, preserve manual classifications, and

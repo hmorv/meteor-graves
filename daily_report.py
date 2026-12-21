@@ -4,7 +4,6 @@ import argparse
 import csv
 import datetime as dt
 import hashlib
-import html
 import json
 import math
 import sys
@@ -18,6 +17,9 @@ from observation import (
     read_classifications, read_events, read_health, read_metadata,
     session_time_bounds,
 )
+from report_html import html_report
+from report_assets import contained_path, package_spectrograms
+from report_index import write_index
 
 
 REPORT_VERSION = "2"
@@ -228,6 +230,10 @@ def build_report(data_dir, day, now=None):
     events_without_coverage = set()
     excluded_simulations = []
     for session in discover_sessions(data_dir):
+        contained_path(data_dir, session.name)
+        for parts in (("session.json",), ("events.csv",), ("health.jsonl",),
+                      ("spectra",), ("review", "manual_review.csv")):
+            contained_path(session, *parts)
         local = []
         metadata = read_metadata(session, local)
         if is_simulation(session, metadata):
@@ -270,6 +276,7 @@ def build_report(data_dir, day, now=None):
             uncertain.append(potential)
         else:
             for path in archives:
+                contained_path(session, "spectra", path.name)
                 indexed = index.get(path.name)
                 if indexed is not None and (indexed[1] <= start or indexed[0] >= end):
                     continue
@@ -429,74 +436,12 @@ def build_report(data_dir, day, now=None):
     }
 
 
-def histogram(events, field, edges):
-    counts = [0] * (len(edges) + 1)
-    missing = 0
-    for event in events:
-        try:
-            value = float(event[field])
-            if not math.isfinite(value):
-                raise ValueError("nonfinite")
-        except (ValueError, TypeError, KeyError):
-            missing += 1
-            continue
-        index = 0
-        while index < len(edges) and value >= edges[index]:
-            index += 1
-        counts[index] += 1
-    labels = [f"< {edges[0]}"] + [
-        f"{left} to < {right}" for left, right in zip(edges, edges[1:])
-    ] + [f">= {edges[-1]}"]
-    return list(zip(labels, counts)) + [("missing or invalid", missing)]
-
-
-def html_report(report):
-    escape = lambda value: html.escape(str(value))
-    def table(headers, rows):
-        head = "".join(f"<th>{escape(value)}</th>" for value in headers)
-        body = "".join("<tr>" + "".join(f"<td>{escape('unknown' if value is None else value)}</td>" for value in row) + "</tr>" for row in rows)
-        return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
-    hourly = table(HOURLY_FIELDS, ([row.get(key) for key in HOURLY_FIELDS] for row in report["hourly"]))
-    sections = []
-    for title, field, edges in (
-        ("Duration distribution (seconds)", "duration_s", [0.1, 0.5, 1, 10]),
-        ("Peak spectral SNR distribution (dB)", "peak_bin_snr_db", [13, 20, 30, 40]),
-        ("Apparent Doppler distribution (Hz)", "doppler_peak_hz", [-1000, -250, 0, 250, 1000]),
-    ):
-        sections.append(f"<h2>{escape(title)}</h2>" + table(["Range", "Candidates"], histogram(report["events"], field, edges)))
-    health = table(
-        ["Session", "Version", "Health (whole session)"],
-        ((s["session_id"], s["detector_version"], json.dumps(s["health"], ensure_ascii=True)) for s in report["sessions"]),
-    )
-    configurations = table(
-        ["Session", "Version", "Sample rate", "Station configuration", "Receiver source"],
-        ((s["session_id"], s["detector_version"], s["sample_rate"],
-          json.dumps(s["configuration"], ensure_ascii=True),
-          json.dumps(s["source"], ensure_ascii=True)) for s in report["sessions"]),
-    )
-    warnings = "".join(f"<li>{escape(item)}</li>" for item in report["warnings"]) or "<li>None reported; absence of warnings does not prove complete coverage.</li>"
-    limitations = "".join(f"<li>{escape(item)}</li>" for item in report["limitations"])
-    return (
-        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
-        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-        "<title>Daily observation report</title><style>body{font-family:sans-serif;max-width:95rem;margin:auto;padding:1rem;line-height:1.4}table{border-collapse:collapse;display:block;overflow-x:auto}th,td{border:1px solid #aaa;padding:.3rem;text-align:left}th{background:#eee}td{overflow-wrap:anywhere}code{overflow-wrap:anywhere}</style></head><body>"
-        f"<h1>UTC observation report: {escape(report['date_utc'])}</h1>"
-        "<p>Raw candidates are not confirmed meteors. The 45-minute criterion is shown separately from raw counts; unavailable rates are not zero.</p>"
-        "<h2>Daily totals</h2><pre>" + escape(json.dumps(report["totals"], indent=2)) + "</pre>"
-        "<h2>Hourly candidates and coverage</h2>" + hourly + "".join(sections)
-        + "<h2>Operational health and interruptions</h2>" + health
-        + "<h2>Detector versions and station configurations</h2>" + configurations
-        + "<h2>Warnings and incomplete data</h2><ul>" + warnings + "</ul>"
-        + "<h2>Scientific limitations</h2><ul>" + limitations + "</ul>"
-        + "<h2>Analysis provenance</h2><pre>" + escape(json.dumps(report["provenance"], indent=2)) + "</pre>"
-        + "</body></html>"
-    )
-
-
-def write_report(report, data_dir, output_dir):
-    destination = (Path(output_dir) / report["date_utc"]).resolve()
+def write_report(report, data_dir, output_dir, with_spectrograms=False, operation_warnings=None):
+    if parse_date(report["date_utc"]).isoformat() != report["date_utc"]:
+        raise ValueError("Invalid report date.")
+    destination = contained_path(output_dir, report["date_utc"])
     data = Path(data_dir).resolve()
-    if destination == data or data in destination.parents:
+    if destination == data or data in destination.parents or destination in data.parents:
         raise ValueError("Report output must be outside the observation data directory.")
     destination.mkdir(parents=True, exist_ok=True)
     for filename in ("summary.json", "events.csv", "hourly.csv", "report.html"):
@@ -514,7 +459,14 @@ def write_report(report, data_dir, output_dir):
             writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
             writer.writeheader()
             writer.writerows(rows)
-    (destination / "report.html").write_text(html_report(report), encoding="utf-8")
+    presentation = package_spectrograms(report, data, destination) if with_spectrograms else None
+    (destination / "report.html").write_text(html_report(report, presentation), encoding="utf-8")
+    warnings = (presentation or {}).get("warnings", []) + write_index(output_dir)
+    if operation_warnings is not None:
+        operation_warnings.extend(warnings)
+    else:
+        for warning in warnings:
+            print(f"WARNING: {warning}", file=sys.stderr)
     return destination
 
 
@@ -523,15 +475,19 @@ def main():
     parser.add_argument("--date", required=True, help="UTC date: today, yesterday, or YYYY-MM-DD.")
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--output-dir", type=Path, default=Path("reports") / "daily")
+    parser.add_argument("--with-spectrograms", action="store_true",
+                        help="Generate candidate PNGs in the report package (reads event spectra).")
     args = parser.parse_args()
     try:
         day = parse_date(args.date)
         report = build_report(args.data_dir, day)
-        destination = write_report(report, args.data_dir, args.output_dir)
+        operation_warnings = []
+        destination = write_report(report, args.data_dir, args.output_dir,
+                                   args.with_spectrograms, operation_warnings)
     except (OSError, ValueError) as error:
         parser.exit(2, f"ERROR: {error}\n")
     print(f"Report written to {destination}")
-    for warning in report["warnings"]:
+    for warning in report["warnings"] + operation_warnings:
         print(f"WARNING: {warning}", file=sys.stderr)
 
 

@@ -82,9 +82,10 @@ and SHA-256 checksums of the acquired files. Verify the copy before relying
 on it. Do not treat files being actively written as a final snapshot.
 Keep source archives and derived outputs separate.
 
-The development daily reporter reads only the `utc_unix`, `valid`, and
+By default, the development daily reporter reads only the `utc_unix`, `valid`, and
 optional `broadband` arrays from each archive; it does not decompress the
-spectral power matrix. Its separate derived files and interpretation of
+spectral power matrix. With `--with-spectrograms`, it additionally reads the
+candidate event spectral matrices to produce separate PNGs. Its derived files and interpretation of
 overlaps and missing inputs are described in [offline reporting](offline-reporting.md).
 
 Proposed layout for future offline reprocessing (not implemented):

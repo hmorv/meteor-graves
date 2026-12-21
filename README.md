@@ -401,6 +401,8 @@ python3 status.py --data-dir data --json
 python3 daily_report.py --data-dir data --date today
 python3 daily_report.py --data-dir data --date yesterday
 python3 daily_report.py --data-dir data --date 2026-12-21 --output-dir reports/daily
+# Optional, more expensive: generate report-package candidate images.
+python3 daily_report.py --data-dir data --date 2026-12-21 --with-spectrograms
 ```
 
 Dates and hourly intervals are UTC. Status freshness refers to the latest
@@ -412,11 +414,30 @@ not zero.
 
 Each daily report writes `report.html`, `summary.json`, `events.csv` and
 `hourly.csv` under `reports/daily/YYYY-MM-DD/`, or under the specified output
-directory. The standalone HTML uses tables, including distributions; it does
-not generate plots. Review plots remain a separate operation. Output must be
+directory. The standalone HTML includes an offline interactive dashboard,
+with light/dark themes, candidate filters, sortable tables and SVG charts;
+without JavaScript its unfiltered tables and scientific warnings remain readable.
+Spectrogram generation is disabled unless `--with-spectrograms` is supplied.
+Output must be
 outside the data directory. `reports/` is Git-ignored. Synthetic sessions are
 excluded. Reports contain station configuration and paths; check them before
 sharing. Regenerating a date replaces that date's report files.
+
+Candidate filters affect only event counts, event-based charts, highlights and
+the candidate table, never report-wide exposure or normalized rates. Exporting
+filtered candidates creates a separate CSV in the browser. To view an existing
+candidate PNG, explicitly copy it into the report package as
+`spectrograms/<session-id>/<event-id>.png`; images are associated using both
+identifiers. The opt-in flag generates those images from event NPZ archives
+using the existing review plot; missing or unsafe inputs are reported.
+The candidate viewer supports separate, exportable review drafts. Drafts never
+modify original classifications or the report's validated totals.
+
+An index is generated at `reports/daily/index.html`, usable directly from
+disk. For temporary local-network access, see the restricted, read-only
+server procedure in [offline reporting](docs/offline-reporting.md). Reports
+contain station metadata and paths, so use only a trusted network; the server
+has no authentication or encryption and is not an internet service.
 
 Exposure is the union of archived frame-centred hop intervals, clipped at UTC
 hour/day boundaries. It does not interpolate gaps or infer missing archives.
@@ -545,10 +566,16 @@ meteor-graves/
 ├── observation.py
 ├── status.py
 ├── daily_report.py
+├── report_html.py
+├── report_assets.py
+├── report_index.py
+├── serve_reports.py
 ├── test_detector.py
 ├── test_operations.py
 ├── test_review.py
 ├── test_reporting.py
+├── test_report_html.py
+├── test_report_features.py
 ├── tests/
 │   └── fixtures/
 │       ├── detector_v1_0_reference.json

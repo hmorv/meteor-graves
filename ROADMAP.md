@@ -61,6 +61,10 @@ conditioning stage.
   sessions, source compatibility and archived-data performance. Independent
   testing on two detector 1.0.0 observation copies is reported in
   [offline reporting](docs/offline-reporting.md); Pi validation remains pending.
+- Review the standalone interactive HTML dashboard and its separation of
+  filtered candidate counts from unfiltered exposure and rates.
+- Review opt-in packaged spectrograms, independent review drafts and restricted
+  local report access before any deployment or scheduled report generation.
 - Prepare a reproducible Ursids report and plan a separate Quadrantids campaign.
 - Include equivalent UTC windows, valid exposure, flagged and reviewed counts,
   representative positive and contaminated spectra and explicit limitations.

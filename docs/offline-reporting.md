@@ -40,6 +40,10 @@ the four named output files are overwritten when regenerating that date.
 Never set the output directory inside the observation data tree. Synthetic
 sessions are excluded. Session IDs and event IDs jointly identify candidates,
 whose UTC start time determines their day and hour.
+The output root also contains a regenerated `index.html` listing available
+daily reports. It records report generation time and the latest available
+recorded hour, not a precise last-frame time or confirmed process status.
+The index is a snapshot and is not automatically refreshed.
 
 For each archived frame, the reporter represents coverage by the interval
 centred on `utc_unix` with width `hop_s`. It clips intervals to the requested
@@ -106,11 +110,112 @@ count or imply calibrated sensitivity. Hourly health interruptions and
 session counters must not be interpreted as separately measured daily losses:
 health summaries are explicitly whole-session values.
 
+## Interactive HTML presentation
+
+The presentation in `report_html.py` embeds report data, CSS and JavaScript in
+one offline HTML file. No web server or network resources are required. The
+light/dark toggle, SVG charts, filters, sorting and filtered CSV export operate
+in the browser. With JavaScript disabled, the unfiltered report-wide coverage,
+candidate and health tables, warnings and provenance remain available.
+
+The overview and hourly coverage/rates are report-wide and do not change with
+filters. Filtering is restricted to the event counts, event-based distributions,
+session candidate counts, descriptive highlights and candidate explorer; it never
+recalculates rates using filtered counts with unfiltered exposure. UTC time
+filters use an inclusive start and exclusive end within the report day; leave
+the end blank to include the rest of the day. Missing numeric values are excluded
+when their numeric filter is active. CSV export contains the filtered candidate
+list, not the original `events.csv`; spreadsheet-formula-like text is escaped.
+
+For compatible sessions, the Doppler plot groups recorded rounded peak values
+and states the recorded FFT spacing derived from sample rate and FFT size.
+Mixed, unknown or missing resolutions use broad display bins, never an assumed
+common FFT resolution. Duration and SNR bins are descriptive display categories.
+Session health counts and interruptions are whole-session records, not daily
+totals. An absent archive or incomplete event file means the displayed counts
+and exposure are only the available evidence, not proof of no events.
+
+By default the report does not create images. To include a pre-existing PNG, copy it
+explicitly into the report directory under
+`spectrograms/<session-id>/<event-id>.png`, preserving both identifiers.
+Only ASCII letters, digits, underscores, hyphens and dots are supported in
+these package path components, which must begin with a letter, digit,
+underscore or hyphen, must not end in a dot, and must not use a Windows
+reserved device name. The viewer reports absent or unsupported images. The
+report never writes images or other files into the original observation
+directory. Report regeneration leaves packaged images in place; users are
+responsible for verifying provenance and associating the correct image.
+
+With `--with-spectrograms`, the reporter instead attempts to generate each
+selected candidate's PNG using the existing `review.py` plot, without running
+review operations or writing to the session. It reads event spectral data,
+which can consume substantial CPU and I/O; run on a verified offline copy,
+not the active campaign installation. Expected input paths are exactly
+`events/<event-id>.npz` within the corresponding session. Missing, invalid,
+unsafe or corrupted event archives are reported, and a failed image is marked
+unavailable in that generated HTML even if an older PNG remains in the package.
+The default lightweight mode neither reads event spectra nor verifies any
+previously packaged images. Session and event IDs must meet the path rules
+above; symbolic links in input and report paths are refused.
+
+The candidate dialog follows the current filtered, sorted list. Previous and
+next buttons or the left and right arrow keys navigate; Escape closes it and
+returns focus to the initiating candidate. Images may be absent. The plot is
+spectral-bin power relative to the contemporaneous noise estimate, not the
+detector's per-bin baseline; archived spectra are quantized and are not IQ.
+
+### Review drafts
+
+The viewer can hold a classification and notes in browser memory. Changes do
+not modify `manual_review.csv`, `events.csv`, the source observations or the
+report-wide classification totals. Filters use the original report
+classifications. `meteor_probable` remains a human assessment, not confirmation.
+Drafts disappear on reload or browser closure; export them before leaving.
+After export, verify the downloaded file and explicitly confirm it was saved.
+The browser clock supplies `reviewed_utc`; it is not independently verified.
+
+The separate draft CSV has columns `session_id,event_id,candidate_id,
+classification,notes,reviewed_utc`. Only the six displayed labels are
+accepted. Import validates the complete CSV, candidate identities and UTC
+timestamps before applying any rows; duplicate or invalid entries reject the
+whole import. Conflicts with existing drafts or non-pending original
+classifications require explicit confirmation; rejecting a conflict leaves all
+drafts unchanged. The importer is for this draft format, not a direct update
+of a session review file. CSV text starting with formula-like characters is
+prefixed with an apostrophe to reduce spreadsheet injection risk; the draft
+importer reverses this encoding. Keep and back up exported files separately,
+and reconcile them with any authoritative review manually.
+
+### Temporary local access
+
+Opening `reports/daily/index.html` directly from disk requires no server.
+For temporary HTTP on a trusted LAN, after generating reports on a separate
+copy and reviewing their contents, run:
+
+```bash
+# Loopback only by default:
+python3 serve_reports.py --report-dir reports/daily --port 8000
+# Or explicitly bind to this computer's private LAN interface:
+python3 serve_reports.py --report-dir reports/daily --bind 192.168.1.50 --port 8000
+```
+
+Replace the example private address with the actual local interface and open
+`http://192.168.1.50:8000/` from a trusted device. Stop the foreground
+server with Ctrl+C. The server allows only the index, named daily report files
+and packaged PNG paths; it has no directory listing or write API and rejects
+symbolic links and linked files. Protect the publication directory from
+concurrent modification by untrusted local users. It has no authentication,
+TLS or protection against users on the same network: reports contain station
+configuration and input paths. Do not expose it to the internet, set up port
+forwarding, or serve credentials or raw observations. No permanent service,
+scheduled regeneration or automatic updates are configured.
+
 `summary.json` schema version 2 includes session versions, configuration,
 source metadata, possible incomplete intervals, input paths, code
 SHA-256 digests, generation time and limitations. Input content checksums are
 not calculated. Concurrent writes can still invalidate a report; paths and
-timestamps do not constitute a verified immutable snapshot. The standalone
-HTML contains tabulated distributions, not generated plots or external
-resources. Scientific, clock, quantization and calibration limitations remain
+timestamps do not constitute a verified immutable snapshot. Scientific,
+clock, quantization and calibration limitations remain
 as described in [scientific methodology](scientific-methodology.md).
+The HTML separately records the SHA-256 of `report_html.py` as presentation
+provenance; the existing scientific JSON provenance remains unchanged.
