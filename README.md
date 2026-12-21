@@ -57,16 +57,18 @@ The system preserves continuous spectral data, not just automatically detected e
 
 | Campaign | Date | Status |
 |---|---|---|
-| Ursids | 21–29 December 2026 | In progress with detector 1.0.0 |
+| Ursids | 21–29 December 2026 | In progress; maintainer reports detector 1.1.1 is acquiring |
 | Quadrantids | January 2027 | Planned |
 
 ## Project status
 
-**Current development version: detector 1.1.1. Hardware validation is pending.**
+**Current development version: detector 1.1.1. Long-duration hardware validation is pending.**
 
 ### Historical field acquisition with detector 1.0.0
 
-The current Ursids observation campaign and the five-minute acquisition below used detector 1.0.0. These observations describe that installation only; they are not validation of development version 1.1.1.
+The five-minute acquisition below used detector 1.0.0. The maintainer reports
+that detector 1.1.1 is now acquiring during the campaign; this has not been
+independently checked here and does not establish long-duration validation.
 
 On 21 December 2026, an initial five-minute acquisition was completed with the reference Raspberry Pi 4 and Airspy HF+ Discovery. Independent review of the spectral archives and health records reported:
 
@@ -403,6 +405,10 @@ python3 daily_report.py --data-dir data --date yesterday
 python3 daily_report.py --data-dir data --date 2026-12-21 --output-dir reports/daily
 # Optional, more expensive: generate report-package candidate images.
 python3 daily_report.py --data-dir data --date 2026-12-21 --with-spectrograms
+# Verify the actual detector data directory and effective min_free_gib first.
+# Substitute their real values; this reads only a verified closed-session copy:
+python3 update_reports.py --data-dir closed-copy --output-dir reports/daily \
+  --detector-data-dir /path/to/detector-data --detector-reserve-gib VERIFIED_VALUE
 ```
 
 Dates and hourly intervals are UTC. Status freshness refers to the latest
@@ -415,7 +421,8 @@ not zero.
 Each daily report writes `report.html`, `summary.json`, `events.csv` and
 `hourly.csv` under `reports/daily/YYYY-MM-DD/`, or under the specified output
 directory. The standalone HTML includes an offline interactive dashboard,
-with light/dark themes, candidate filters, sortable tables and SVG charts;
+with light/dark themes, responsive charts, mobile candidate cards, filters and
+sortable desktop tables;
 without JavaScript its unfiltered tables and scientific warnings remain readable.
 Spectrogram generation is disabled unless `--with-spectrograms` is supplied.
 Output must be
@@ -430,14 +437,33 @@ candidate PNG, explicitly copy it into the report package as
 `spectrograms/<session-id>/<event-id>.png`; images are associated using both
 identifiers. The opt-in flag generates those images from event NPZ archives
 using the existing review plot; missing or unsafe inputs are reported.
-The candidate viewer supports separate, exportable review drafts. Drafts never
-modify original classifications or the report's validated totals.
+The candidate viewer supports separate, exportable review drafts, with imported
+and unsaved decisions distinguished. Confirm a download only after verifying it.
+Drafts are temporarily recoverable across refreshes in the same browser tab;
+export them for durable storage. Drafts never modify original classifications or
+the report's validated totals.
 
 An index is generated at `reports/daily/index.html`, usable directly from
 disk. For temporary local-network access, see the restricted, read-only
 server procedure in [offline reporting](docs/offline-reporting.md). Reports
 contain station metadata and paths, so use only a trusted network; the server
 has no authentication or encryption and is not an internet service.
+The optional updater builds immutable snapshots, atomically selects a completed
+snapshot and publishes `status.json`. Its optional spectrogram mode reuses
+verified images with matching source provenance. The example timer proposes
+15-minute intervals but is not installed, and does not enable spectrograms.
+Snapshot retention is bounded, with a grace period for open pages; older daily
+packages are stored once in a separate, growing archive. A verified detector
+reserve, additional safety margin, total storage budget and separate per-run
+work budget govern the storage checks. To analyze late-arriving closed sessions,
+`--regenerate-date YYYY-MM-DD` creates a separately identified historical
+revision without replacing the archived or current report. These checks are
+best-effort, not a reservation against concurrent writers. Status distinguishes
+copied sessions, report generation and unchecked live acquisition. See
+[offline reporting](docs/offline-reporting.md)
+for limits and the proposed consistent-input design. Do not schedule reporting
+alongside a campaign until its resource impact and recovery have been separately
+validated.
 
 Exposure is the union of archived frame-centred hop intervals, clipped at UTC
 hour/day boundaries. It does not interpolate gaps or infer missing archives.
@@ -454,8 +480,11 @@ snapshot; missing/incomplete inputs and unknown coverage are disclosed rather
 than treated as proof of zero detections. Independent review reported successful
 offline analysis of two real detector 1.0.0 observation copies: seven candidates
 and 2,715.157 seconds of valid exposure, with all 108 original files unchanged
-according to SHA-256 verification. This is not validation of the reporting
-tools on Raspberry Pi or of detector 1.1.1 in the field.
+according to SHA-256 verification. The maintainer also reports that the
+previous interactive reporting implementation was tested on Raspberry Pi on
+21 December 2026 using two historical 1.0.0 sessions. The new mobile dashboard
+has not been validated on Raspberry Pi; this reporting evidence does not
+establish long-duration detector 1.1.1 field validation.
 See [offline reporting](docs/offline-reporting.md) for precise semantics.
 
 ## 7. Scientific methodology
@@ -619,12 +648,14 @@ For reproducible scientific results, preserve the original source archive or exa
 ### Planned improvements
 
 - Longer real-world acquisition and stability testing on Raspberry Pi.
-- Hardware validation of detector 1.1.1; the existing field record is from 1.0.0, and the queue measurements above are from 1.1.0.
+- Sustained hardware validation of detector 1.1.1; the detailed field record above is from 1.0.0 and the queue measurements are from 1.1.0.
 - Frequency and gain validation under VHF observing conditions.
 - Multi-seed noise-only false-positive tests and weak/short-echo sensitivity tests.
 - Independent offline redetection with configurable thresholds.
 - Improved interference rejection and candidate classification.
 - Further validation and development of observing campaign summaries.
+- Validate staged, locked report publication and status snapshots on the target
+  hardware before any scheduled use during acquisition.
 - Comparison with other radio meteor monitoring stations.
 - Multi-SDR acquisition; see the [proposed architecture](docs/multi-sdr-architecture.md). No RTL-SDR backend is implemented.
 
@@ -632,7 +663,7 @@ For reproducible scientific results, preserve the original source archive or exa
 
 A future implementation could move finalized archive payloads to a dedicated, single writer worker through a separate bounded queue. The DSP thread would enqueue immutable, time-ordered archive jobs; the writer would retain atomic NPZ replacement and report write latency, backlog, and failures. Shutdown would stop acquisition, drain the writer queue, and surface any write error. The writer queue must remain bounded and apply explicit backpressure or stop acquisition if it fills; an unbounded queue would only exchange lost samples for uncontrolled memory growth. This architecture is not implemented and must not change DSP results, timestamps, or file schemas.
 
-The current simulator uses relatively strong synthetic echoes and does not establish real-world detection efficiency or false-positive rates. Archived NPZ files contain quantized spectra rather than raw IQ, so they cannot restore phase or support arbitrary changes to acquisition-time FFT processing. Apparent Doppler remains frequency displacement, not a calibrated radial velocity. No Raspberry Pi, ARM64/ARMHF, or SDR validation has been performed for version 1.1.1.
+The current simulator uses relatively strong synthetic echoes and does not establish real-world detection efficiency or false-positive rates. Archived NPZ files contain quantized spectra rather than raw IQ, so they cannot restore phase or support arbitrary changes to acquisition-time FFT processing. Apparent Doppler remains frequency displacement, not a calibrated radial velocity. The reported current use of 1.1.1 does not establish sustained Raspberry Pi, ARM64/ARMHF, or SDR validation.
 
 ### Contributing
 

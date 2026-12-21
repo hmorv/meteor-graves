@@ -41,18 +41,25 @@ def report_entries(output_dir):
     return entries, warnings
 
 
-def write_index(output_dir):
+def write_index(output_dir, archived_entries=()):
     root = Path(output_dir).resolve()
     root.mkdir(parents=True, exist_ok=True)
     entries, warnings = report_entries(root)
+    combined = [(day, generated, latest, f"{day}/report.html")
+                for day, generated, latest in entries]
+    current_days = {day for day, _, _ in entries}
+    combined += [(day, generated, latest, f"../../archive/{day}/report.html")
+                 for day, generated, latest in archived_entries if day not in current_days]
+    combined.sort(reverse=True)
     rows = "".join(
-        f'<li><a href="{html.escape(day, quote=True)}/report.html">{html.escape(day)}</a>'
+        f'<li><a href="{html.escape(href, quote=True)}">{html.escape(day)}</a>'
         f' · generated {html.escape(generated)}'
         f' · latest recorded UTC hour {html.escape(latest or "unknown")}'
         f' <span class="freshness" data-latest="{html.escape(latest or "", quote=True)}"></span></li>'
-        for day, generated, latest in entries
+        for day, generated, latest, href in combined
     ) or "<li>No available daily reports.</li>"
-    options = "".join(f'<option value="{day}">{day}</option>' for day, _, _ in entries)
+    options = "".join(f'<option value="{html.escape(href, quote=True)}">{day}</option>'
+                      for day, _, _, href in combined)
     document = (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -66,7 +73,7 @@ def write_index(output_dir):
         f'<select id="date">{options}</select> <button type="submit">Open report</button></form>'
         f'<ul>{rows}</ul><script>document.getElementById("select-report").addEventListener("submit",'
         'function(e){e.preventDefault();const d=document.getElementById("date").value;'
-        'if(/^\\d{4}-\\d{2}-\\d{2}$/.test(d))location.href=d+"/report.html";});'
+        'if(/^(?:\\.\\.\\/\\.\\.\\/archive\\/)?\\d{4}-\\d{2}-\\d{2}\\/report\\.html$/.test(d))location.href=d;});'
         'document.querySelectorAll(".freshness").forEach(function(e){const t=Date.parse(e.dataset.latest);'
         'if(!Number.isFinite(t)){e.textContent="(freshness unknown)";return;}'
         'const age=Date.now()-t-3600000;'

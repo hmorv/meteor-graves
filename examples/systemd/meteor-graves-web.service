@@ -1,0 +1,22 @@
+[Unit]
+Description=Read-only Meteor GRAVES report server
+After=network.target
+
+[Service]
+Type=simple
+User=meteor
+Group=meteor
+WorkingDirectory=/opt/meteor-graves
+ExecStart=/opt/meteor-graves/.venv/bin/python /opt/meteor-graves/serve_reports.py --report-dir /var/lib/meteor-graves/reports/daily --bind 127.0.0.1 --port 8765
+Nice=15
+IOSchedulingClass=idle
+CPUWeight=20
+IOWeight=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

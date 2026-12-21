@@ -2,10 +2,32 @@
 
 ## Unreleased
 
+- Add a configurable total report storage budget including abandoned staging,
+  independent of the per-run work budget; default to a 3072 MiB safety margin
+  and a one-hour snapshot grace period. Add explicit historical report revisions
+  for late closed-session copies without replacing existing reports.
+- Bound report snapshot retention with an open-page grace period, archive older
+  daily packages once, check an explicitly supplied detector reserve and report
+  work budget, and distinguish copied-session, report-generation and unchecked
+  live status. Old HTTP pages can discover a newer snapshot without discarding
+  drafts. Storage checks are best-effort; active-session snapshots and Pi
+  resource safety remain unvalidated.
+- Add locked staged report snapshots, atomic snapshot selection, UTC rollover
+  checks, a status JSON snapshot and non-installed 15-minute systemd examples.
+  Add provenance-checked incremental PNG reuse and browser-tab draft recovery.
+  Publication and reporting load have not been validated on the campaign Pi.
+- Improve the standalone dashboard for mobile and desktop, including responsive
+  charts, candidate cards, compact durations and clearer review draft save state.
+  Scientific calculations, JSON v2 and scientific CSV formats are unchanged.
+- The maintainer reports testing the previous interactive reporting implementation
+  on Raspberry Pi on 21 December 2026 using two historical detector 1.0.0
+  sessions. The new mobile presentation and concurrent automated reporting load
+  remain unvalidated on Raspberry Pi; sustained detector 1.1.1 validation remains
+  pending.
 - Add opt-in candidate spectrogram packaging, a keyboard-accessible viewer,
   separate CSV review drafts with conflict checks, and a static report index.
   Add a temporary read-only local HTTP server restricted to report files.
-  These tools remain development software and are not Raspberry Pi validated.
+  These tools remain development software.
 - Add a standalone interactive daily HTML presentation with report-wide
   coverage, filtered event charts and candidate explorer, light/dark themes,
   optional packaged spectrogram viewing and static no-JavaScript tables.
@@ -18,7 +40,7 @@
 - Add reporting tests and document the reporting method and limitations.
   Independent review reported successful offline analysis of two real
   detector 1.0.0 session copies and verified 108 original files unchanged.
-  Raspberry Pi reporting and detector 1.1.1 field validation remain pending.
+  This independent review did not establish sustained detector 1.1.1 validation.
 - Preserve incomplete sessions when health/metadata indicate they may affect
   the day, and withhold affected rates. Compare receiver-source metadata and
   distinguish unknown compatibility from matching recorded settings.

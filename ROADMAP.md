@@ -60,11 +60,24 @@ conditioning stage.
 - Review the development status and daily report tools, including incomplete
   sessions, source compatibility and archived-data performance. Independent
   testing on two detector 1.0.0 observation copies is reported in
-  [offline reporting](docs/offline-reporting.md); Pi validation remains pending.
+  [offline reporting](docs/offline-reporting.md). The maintainer reports that
+  the previous interactive reports were also tested on Raspberry Pi using two
+  historical sessions; the new mobile presentation still needs Pi validation.
 - Review the standalone interactive HTML dashboard and its separation of
   filtered candidate counts from unfiltered exposure and rates.
 - Review opt-in packaged spectrograms, independent review drafts and restricted
   local report access before any deployment or scheduled report generation.
+- Review the development updater's locked, staged snapshots, conservative image
+  invalidation and read-only status JSON. Example units are not installed.
+  Validate CPU, storage, rollover and failure recovery independently before
+  concurrent reporting on the campaign Pi.
+- Review bounded snapshot retention, separately archived history, total storage
+  and per-run budgets, best-effort detector reserve checks and historical
+  revisions before any deployment.
+- **Proposed, not implemented:** design and validate consistent read-only
+  point-in-time inputs for active sessions, including resource isolation.
+- **Proposed, separate task:** design and validate live acquisition monitoring
+  with independently timestamped health and explicit stale/unknown states.
 - Prepare a reproducible Ursids report and plan a separate Quadrantids campaign.
 - Include equivalent UTC windows, valid exposure, flagged and reviewed counts,
   representative positive and contaminated spectra and explicit limitations.

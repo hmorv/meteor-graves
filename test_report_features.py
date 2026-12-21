@@ -79,6 +79,38 @@ class ReportAssetsTests(unittest.TestCase):
         self.assertIn('"unavailable":["a/E1","b/E1"]', document)
         self.assertEqual(snapshot(self.data), before)
 
+    def test_spectrogram_cache_checks_source_plot_and_image_integrity(self):
+        destination = self.output / "2026-12-21"
+        destination.mkdir(parents=True)
+        with patch("review.plot", wraps=__import__("review").plot) as plot:
+            package_spectrograms(self.report, self.data, destination)
+            self.assertEqual(plot.call_count, 2)
+            package_spectrograms(self.report, self.data, destination)
+            self.assertEqual(plot.call_count, 2)
+            image = destination / "spectrograms" / "a" / "E1.png"
+            image.write_bytes(b"corrupt")
+            package_spectrograms(self.report, self.data, destination)
+            self.assertEqual(plot.call_count, 3)
+            metadata = self.data / "b" / "session.json"
+            metadata.write_text(json.dumps({"hop_s": .03, "bin_hz": 10.0}), encoding="utf-8")
+            package_spectrograms(self.report, self.data, destination)
+            self.assertEqual(plot.call_count, 4)
+            source = self.data / "a" / "events" / "E1.npz"
+            np.savez_compressed(source, utc_unix=np.array([1797811200., 1797811200.02]),
+                                doppler_axis_hz=np.array([-5., 5.]),
+                                power_db_x10=np.ones((2, 2), dtype=np.int16),
+                                noise_dbfs=np.zeros(2))
+            package_spectrograms(self.report, self.data, destination)
+            self.assertEqual(plot.call_count, 5)
+            from report_assets import file_digest
+            with patch("report_assets.file_digest", side_effect=lambda path:
+                       "changed-plot-code" if path.name == "review.py" else file_digest(path)):
+                package_spectrograms(self.report, self.data, destination)
+            self.assertEqual(plot.call_count, 7)
+        manifest = json.loads((destination / "spectrograms" / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(manifest["images"]), {"a/E1", "b/E1"})
+        self.assertIn("event_archive_sha256", manifest["images"]["a/E1"])
+
     def test_cli_with_spectrograms_writes_only_derived_outputs(self):
         before = snapshot(self.data)
         result = subprocess.run(

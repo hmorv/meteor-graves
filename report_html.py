@@ -48,7 +48,7 @@ def elapsed(value):
         return "unavailable"
     hours, remainder = divmod(round(value, 3), 3600)
     minutes, seconds = divmod(remainder, 60)
-    return f"{int(hours)} h {int(minutes)} min {seconds:.3f} s (exact: {value} s)"
+    return f"{int(hours)} h {int(minutes)} min {seconds:.1f} s"
 
 
 def html_report(report, presentation=None):
@@ -93,8 +93,10 @@ def html_report(report, presentation=None):
         ("Sessions", len(sessions)),
     ]
     cards_html = "".join(
-        f'<article class="card"><span>{escape(label)}</span><strong>{escape(value)}</strong></article>'
-        for label, value in cards
+        f'<article class="card"><span>{escape(label)}</span><strong'
+        + (f' title="Exact: {escape(totals.get(key))} seconds"' if key and totals.get(key) is not None else '')
+        + f'>{escape(value)}</strong></article>'
+        for (label, value), key in zip(cards, ["recorded_s", "valid_s"] + [None] * (len(cards) - 2))
     )
     versions = sorted({str(s.get("detector_version") or "unknown") for s in sessions})
     warnings = "".join(f"<li>{escape(item)}</li>" for item in report.get("warnings", []))
@@ -140,19 +142,25 @@ def html_report(report, presentation=None):
         f'<h1>Observation dashboard</h1><p>{escape(report.get("date_utc"))} UTC · Generated {escape(provenance.get("generated_utc"))}</p>'
         f'<p>Station: {escape(station_field("station"))} · Locator: {escape(station_field("locator"))} · Detector versions: {escape(", ".join(versions) if versions else None)}</p></div>'
         '<button type="button" id="theme" class="js-only" aria-label="Toggle light and dark themes">Toggle theme</button></header>'
-        '<nav aria-label="Report sections"><a href="#overview">Overview</a><a href="#warnings">Warnings</a>'
-        '<a href="#hourly">Hourly activity</a><a href="#filters-section">Filters</a><a href="#distributions">Charts</a>'
-        '<a href="#explorer">Candidates</a><a href="#health">Health</a><a href="#provenance">Provenance</a></nav>'
+        '<nav aria-label="Report sections"><span class="nav-brand">METEOR GRAVES</span>'
+        '<a href="#overview">Overview</a><a href="#explorer">Candidates</a><a href="#distributions">Analysis</a>'
+        '<a href="#health">Sessions</a><a href="../index.html">Report index</a></nav>'
         '<p class="notice"><strong>Raw candidates are not confirmed meteors.</strong> Probable echoes are manual assessments. Counts and coverage use available records only and may be incomplete.</p>'
-        '<h2 id="overview">Report-wide overview</h2><p>Unfiltered totals; exposure percentages describe archived coverage, not sensitivity. Missing time is unknown.</p>'
+        '<h2 id="overview">Report-wide overview</h2><p>Historical snapshot · generated from available records, not live status.</p>'
+        '<section class="panel" aria-label="Independent operational status"><h2>Independent status</h2>'
+        '<p id="live-status">Live acquisition: not checked; freshness unknown.</p>'
+        '<p id="generation-status">Report generation: current publication status unavailable offline.</p>'
+        '<p id="copy-status">Copied-session status: unavailable offline; not live telemetry.</p>'
+        '<p id="latest-status">Latest publication check unavailable offline.</p></section>'
         f'<div class="cards">{cards_html}</div>'
-        '<section class="panel" id="warnings"><h2>Scientific warnings and incomplete data</h2>'
-        f'<ul>{warnings}</ul><h3>Limitations</h3><ul>{limitations}</ul></section>'
+        '<section class="panel" id="warnings"><details open><summary>Scientific warnings and incomplete data</summary>'
+        f'<ul>{warnings}</ul></details><details><summary>Scientific limitations</summary><ul>{limitations}</ul></details></section>'
         '<section class="panel" id="hourly"><h2>Hourly activity · report-wide, unfiltered</h2>'
         '<p>Counts, recorded and valid exposure, 45-minute criterion and validated rates are not affected by filters. No coverage is not a zero detection.</p>'
         '<div id="hour-chart" class="chart js-only" aria-label="Hourly counts and coverage"></div>'
+        '<label class="js-only hourly-toggle"><input type="checkbox" id="hide-empty-hours"> Hide hours without coverage from table</label>'
         + table(["UTC hour", "Raw candidates", "Recorded s", "Valid s", "45 min", "Raw / valid hour", "Rate status", "Compatibility"], hourly_rows, "hourly-table")
-        + '</section><section class="panel js-only" id="filters-section"><h2>Filter candidates</h2>'
+        + '</section><section class="panel js-only" id="filters-section"><details><summary>Filter candidates</summary>'
         '<p>Filters affect event counts, event-based charts and the explorer only. Exposure and normalized rates remain report-wide.</p>'
         '<form id="filters" class="filters">'
         '<label>Session<select id="session"><option value="">All sessions</option></select></label>'
@@ -167,8 +175,8 @@ def html_report(report, presentation=None):
         '<label>Quality<select id="quality"><option value="">All qualities</option></select></label>'
         '<label>Classification<select id="classification"><option value="">All classifications</option></select></label>'
         '<label>Search<input id="search" type="search" placeholder="Candidate or session"></label>'
-        '<div class="actions"><button type="reset">Reset filters</button><button type="button" id="export">Export filtered CSV</button></div></form>'
-        '<p id="filtered-count" role="status"></p><p id="filter-error" class="notice" role="alert" hidden></p></section>'
+        '<div class="actions"><button type="reset">Reset filters</button><button type="button" id="export">Export candidate data (CSV)</button></div></form>'
+        '<p id="filter-error" class="notice" role="alert" hidden></p></details><p id="filtered-count" role="status"></p></section>'
         '<section class="panel js-only" id="distributions"><h2>Filtered event distributions</h2>'
         '<div class="chart-grid"><div><h3>Apparent Doppler · Hz</h3><p id="doppler-note"></p><div id="doppler-chart" class="chart"></div></div>'
         '<div><h3>Detection duration · seconds</h3><div id="duration-chart" class="chart"></div></div>'
@@ -179,34 +187,38 @@ def html_report(report, presentation=None):
         '<p>Strongest and longest are measured detector values; flags require review. None implies confirmation.</p><div id="highlights"></div></section>'
         '<section class="panel" id="explorer"><h2>Candidate explorer</h2><p>Unique IDs combine session and event. Spectrograms are optional report-package images.</p>'
         + table(["Candidate ID", "Session", "Version", "UTC start", "Duration s", "Peak SNR dB", "Doppler Hz", "Quality", "Classification"], event_rows, "static-events")
-        + '<div class="js-only"><p>Use column headers to sort. Filtered export is separate from original events.csv.</p>'
-        '<div class="table-wrap"><table id="candidates"><thead><tr>'
+        + '<div class="js-only"><label class="mobile-sort">Sort candidates <select id="mobile-sort">'
+        '<option value="utc_start:asc">UTC time</option><option value="peak_bin_snr_db:desc">Strongest first</option>'
+        '<option value="duration_s:desc">Longest first</option><option value="doppler_peak_hz:asc">Doppler</option>'
+        '<option value="candidate_id:asc">Candidate ID</option></select></label>'
+        '<div class="table-wrap candidate-table"><table id="candidates"><thead><tr>'
         + "".join(f'<th scope="col"><button type="button" data-sort="{key}">{label}</button></th>' for key, label in [
             ("candidate_id", "Candidate ID"), ("session_id", "Session"), ("version", "Version"),
             ("utc_start", "UTC start"), ("duration_s", "Duration s"), ("peak_bin_snr_db", "SNR dB"),
             ("doppler_peak_hz", "Doppler Hz"), ("quality", "Quality"), ("classification", "Classification")])
         + '<th scope="col">Spectrogram</th></tr></thead><tbody></tbody></table></div>'
-        '<div class="actions"><button type="button" id="export-reviews">Export review drafts CSV</button>'
-        '<button type="button" id="confirm-review-saved">Confirm draft CSV saved</button>'
+        '<div id="candidate-cards" class="mobile-cards"></div>'
+        '<div class="actions"><button type="button" id="export-reviews" disabled>Export manual reviews (CSV)</button>'
+        '<button type="button" id="confirm-review-saved" disabled>Confirm draft CSV saved</button>'
         '<label>Import review drafts CSV <input id="import-reviews" type="file" accept=".csv,text/csv"></label></div>'
         '<p id="draft-status" role="status">No review drafts. Report totals use original classifications.</p>'
         '<p id="import-status" role="status"></p></div></section>'
-        '<dialog id="viewer" aria-labelledby="viewer-title"><div class="viewer-header"><h2 id="viewer-title">Candidate viewer</h2>'
+        '<dialog id="viewer" aria-labelledby="viewer-title"><div class="viewer-toolbar"><div class="viewer-header"><h2 id="viewer-title">Candidate viewer</h2>'
         '<button type="button" id="viewer-close" aria-label="Close candidate viewer">Close</button></div>'
-        '<p id="viewer-position"></p><p id="viewer-details"></p><div id="spectrogram" role="status"></div>'
+        '<p id="viewer-position"></p><div class="actions viewer-nav"><button type="button" id="viewer-prev">Previous candidate</button>'
+        '<button type="button" id="viewer-next">Next candidate</button></div></div>'
+        '<p id="viewer-details"></p><div id="spectrogram" role="status"></div>'
         '<div class="viewer-review"><label>Draft classification<select id="review-classification">'
         '<option>pending</option><option>meteor_probable</option><option>aircraft</option><option>carrier</option>'
         '<option>broadband_rfi</option><option>unknown</option></select></label>'
         '<label>Draft notes<textarea id="review-notes" rows="3"></textarea></label>'
-        '<p id="review-original"></p><p>Drafts do not change original classifications or report-wide totals.</p></div>'
-        '<div class="actions"><button type="button" id="viewer-prev">Previous candidate</button>'
-        '<button type="button" id="viewer-next">Next candidate</button></div></dialog>'
+        '<p id="review-original"></p><p>Drafts do not change original classifications or report-wide totals.</p></div></dialog>'
         '<section class="panel" id="health"><h2>Operational health and interruptions · whole session</h2>'
         + health_details
-        + '</section><section class="panel" id="provenance"><h2>Analysis provenance</h2><pre>'
+        + '</section><section class="panel" id="provenance"><details><summary>Analysis provenance</summary><pre>'
         + escape(json.dumps(provenance, indent=2, ensure_ascii=True))
         + f'</pre><p>Presentation SHA-256 (report_html.py): <code>{presentation_hash}</code></p>'
-        + '</section><noscript><p class="notice">JavaScript is disabled. The unfiltered tables, warnings and provenance remain available above.</p></noscript>'
+        + '</details></section><noscript><p class="notice">JavaScript is disabled. The unfiltered tables, warnings and provenance remain available above.</p></noscript>'
         + '</main><script type="application/json" id="report-data">' + payload
         + '</script><script type="application/json" id="presentation-data">' + presentation_data
         + '</script><script>' + JAVASCRIPT + '</script></body></html>'
@@ -223,7 +235,14 @@ header{display:flex;justify-content:space-between;align-items:start;gap:1rem}hea
 button,input,select,textarea{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:.35rem;padding:.45rem;min-height:2.4rem}button{cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:.7rem}.filters label{display:flex;flex-direction:column;font-size:.85rem;font-weight:600;gap:.2rem}.actions{display:flex;gap:.4rem;align-items:end;flex-wrap:wrap}
 .chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:1rem}.session-chart{grid-column:1/-1}.chart{overflow-x:auto;min-height:3rem}.chart svg{display:block;width:100%;min-width:450px;max-height:300px}svg text{fill:var(--text);font-size:11px}svg .bar{fill:var(--accent)}svg .valid{fill:var(--accent2)}svg .missing{fill:var(--border)}svg .shade{fill:var(--border);opacity:.4}svg .warn{fill:var(--warn)}
-.table-wrap{overflow:auto;max-width:100%;margin:.6rem 0}table{border-collapse:collapse;min-width:100%;font-size:.85rem}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--border);padding:.5rem;overflow-wrap:anywhere}th{color:var(--muted);white-space:nowrap}th button{font-weight:700;min-height:0;border:0;padding:.1rem;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:100%;height:auto}nav{display:flex;flex-wrap:wrap;gap:.8rem;margin:1rem 0}a{color:var(--accent)}details{border-bottom:1px solid var(--border);padding:.5rem}summary{cursor:pointer;font-weight:600}dialog{width:min(95vw,1100px);max-height:92vh;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:.7rem}dialog::backdrop{background:#000a}.viewer-header{display:flex;align-items:center;justify-content:space-between;gap:1rem}.viewer-review{display:grid;gap:.5rem;margin:.7rem 0}.viewer-review label{display:grid;gap:.2rem}#spectrogram img{display:block;max-height:55vh;margin:auto}.js-only{display:none}.js .js-only{display:block}.js #static-events{display:none}@media(max-width:600px){header{flex-direction:column}.panel{padding:.8rem}}
+.table-wrap{overflow:auto;max-width:100%;margin:.6rem 0}table{border-collapse:collapse;min-width:100%;font-size:.85rem}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--border);padding:.5rem;overflow-wrap:anywhere}th{color:var(--muted);white-space:nowrap}th button{font-weight:700;min-height:0;border:0;padding:.1rem;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:100%;height:auto}a{color:var(--accent)}details{border-bottom:1px solid var(--border);padding:.5rem}summary{cursor:pointer;font-weight:600}dialog{width:min(95vw,1100px);max-height:92vh;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:.7rem}dialog::backdrop{background:#000a}.viewer-header{display:flex;align-items:center;justify-content:space-between;gap:1rem}.viewer-review{display:grid;gap:.5rem;margin:.7rem 0}.viewer-review label{display:grid;gap:.2rem}#spectrogram img{display:block;max-height:55vh;margin:auto}.js-only{display:none}.js .js-only{display:block}.js #static-events{display:none}
+:root[data-theme="dark"]{--bg:#0b1523;--panel:#17263a;--accent:#78d5ff;--accent2:#70e1d0}
+body,main,.panel,.card,.chart-grid>*{min-width:0}body{overflow-wrap:anywhere}main{max-width:1600px}.panel{overflow:hidden}.card strong{font-size:clamp(1rem,2vw,1.3rem);overflow-wrap:anywhere}.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+button,input,select,textarea{max-width:100%;min-width:0}button,select{min-height:2.75rem}button:disabled{opacity:.55;cursor:not-allowed}.actions{align-items:center}.actions label{min-width:0;overflow-wrap:anywhere}.hourly-toggle{margin:.5rem 0}.hourly-toggle input{min-height:0;width:1.2em;height:1.2em}
+.chart{overflow:visible}.chart svg{width:100%;min-width:0;max-height:none}.mobile-cards,.mobile-sort{display:none}.viewer-toolbar{position:sticky;top:0;z-index:2;background:var(--panel);padding-bottom:.2rem}.viewer-header h2{min-width:0;overflow-wrap:anywhere}.viewer-nav{margin:.5rem 0}
+nav{z-index:5;background:var(--panel);border:1px solid var(--border)}nav a{text-decoration:none;font-weight:650}nav a:hover{text-decoration:underline}.nav-brand{font-size:.75rem;letter-spacing:.1em;color:var(--muted);font-weight:700}
+@media(min-width:801px){main{margin-left:13rem}nav{position:fixed;left:0;top:0;bottom:0;width:12rem;padding:1.5rem 1rem;display:flex;flex-direction:column;gap:1rem}nav a{padding:.5rem}}
+@media(max-width:800px){main{padding:1rem 1rem 5.5rem}header{flex-direction:column}.panel{padding:.8rem}nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;gap:0;padding:.4rem .1rem max(.4rem,env(safe-area-inset-bottom))}nav a{text-align:center;font-size:.73rem;padding:.5rem .15rem;min-width:0;flex:1}.nav-brand{display:none}.js .candidate-table{display:none}.js .mobile-cards{display:grid;gap:.6rem;max-height:70vh;overflow-y:auto}.js .mobile-sort{display:grid;gap:.25rem;margin:.6rem 0}.candidate-card{border:1px solid var(--border);border-radius:.5rem;padding:.7rem;min-width:0}.candidate-card p{margin:.25rem 0}.candidate-card button{width:100%}dialog{position:fixed;inset:0;margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}.viewer-nav button{flex:1}#spectrogram img{max-height:45vh}}
 """
 
 
@@ -242,6 +261,8 @@ JAVASCRIPT = r"""
   const durationText = v => {
     const n=number(v);
     if(n===null || n<0 || n>1e12) return n===null ? "unavailable" : `${value(v)} s`;
+    if(n<1) return `${(n*1000).toFixed(1)} ms (exact: ${value(v)} s)`;
+    if(n<60) return `${n.toFixed(2)} s (exact: ${value(v)} s)`;
     const rounded=Math.round(n*1000)/1000, hours=Math.floor(rounded/3600), minutes=Math.floor((rounded%3600)/60), seconds=rounded-hours*3600-minutes*60;
     return `${hours} h ${minutes} min ${seconds.toFixed(3)} s (exact: ${value(v)} s)`;
   };
@@ -266,50 +287,49 @@ JAVASCRIPT = r"""
   function barChart(target, labels, values, unit, tooltips=labels) {
     const root = $(target); root.replaceChildren();
     if (!values.length) { root.textContent = "No numeric values available for the selected candidates."; return; }
-    const width = Math.max(480, labels.length * 85), height = 220, max = Math.max(1, ...values);
+    const width=Math.max(240,root.clientWidth || 320), cols=Math.max(2,Math.min(8,Math.floor((width-45)/65)));
+    const rows=Math.ceil(labels.length/cols), height=rows*160+20, max = Math.max(1, ...values);
     const svg = svgNode("svg", {viewBox:`0 0 ${width} ${height}`, role:"img", "aria-label":`${unit}; candidate counts`});
-    svg.style.minWidth = `${width}px`;
-    const plotWidth = width - 58, column = plotWidth / labels.length;
-    svg.append(svgNode("line", {x1:42,y1:172,x2:width-8,y2:172,stroke:"currentColor"}));
-    svg.append(svgNode("text", {x:4,y:18}, "Count"));
+    const column=(width-45)/cols;
     labels.forEach((label, i) => {
-      const h = values[i] / max * 145, x = 44 + i * column;
-      const rect = svgNode("rect", {x:x+2,y:172-h,width:Math.max(1,column-5),height:h,class:"bar",tabindex:0});
+      const top=Math.floor(i/cols)*160, h=values[i]/max*90, x=38+(i%cols)*column;
+      const rect = svgNode("rect", {x:x+3,y:top+110-h,width:Math.max(1,column-8),height:h,class:"bar",tabindex:0});
       rect.append(svgNode("title", {}, `${tooltips[i]} ${unit}: ${values[i]} candidates`)); svg.append(rect);
-      const tick=String(label), short=tick.length>10?tick.slice(0,9)+"…":tick;
-      const text=svgNode("text", {x:x+column/2,y:188,"text-anchor":"middle"}, short);
-      if(short.length>8){text.setAttribute("textLength",String(column-8));text.setAttribute("lengthAdjust","spacingAndGlyphs");}
+      const tick=String(label), short=tick.length>8?tick.slice(0,7)+"…":tick;
+      const text=svgNode("text", {x:x+column/2,y:top+126,"text-anchor":"middle"}, short);
+      if(short.length>6){text.setAttribute("textLength",String(column-8));text.setAttribute("lengthAdjust","spacingAndGlyphs");}
       text.append(svgNode("title",{},String(tooltips[i]))); svg.append(text);
-      svg.append(svgNode("text", {x:x+column/2,y:Math.max(18,168-h),"text-anchor":"middle"}, values[i]));
+      const count=values[i]>9999?Number(values[i]).toExponential(1):values[i];
+      svg.append(svgNode("text", {x:x+column/2,y:top+Math.max(16,106-h),"text-anchor":"middle"}, count));
     });
-    svg.append(svgNode("text", {x:width/2,y:214,"text-anchor":"middle"}, unit)); root.append(svg);
+    svg.append(svgNode("text", {x:width/2,y:height-3,"text-anchor":"middle"}, `${unit} · candidates`)); root.append(svg);
   }
   function hourlyChart() {
-    const root = $("hour-chart"), width = 1150, height = 265;
+    const root=$("hour-chart"), width=Math.max(240,root.clientWidth || 320);
+    const cols=Math.max(4,Math.min(12,Math.floor((width-35)/32))), height=Math.ceil(hourly.length/cols)*145+5;
     const svg = svgNode("svg", {viewBox:`0 0 ${width} ${height}`,role:"img","aria-label":"Report-wide hourly candidates and exposure; use table for exact values"});
-    const maxCount = Math.max(1, ...hourly.map(h => number(h.candidate_count) || 0)), col = 45;
-    svg.append(svgNode("text",{x:5,y:14},"Candidates"));
+    const maxCount=Math.max(1,...hourly.map(h => number(h.candidate_count) || 0)), col=(width-35)/cols;
     hourly.forEach((h,i) => {
-      const x = 55+i*col, recorded = number(h.recorded_s), valid = number(h.valid_s), count = number(h.candidate_count);
+      const top=Math.floor(i/cols)*145, x=30+(i%cols)*col, recorded = number(h.recorded_s), valid = number(h.valid_s), count = number(h.candidate_count);
       const missing = recorded === null || recorded <= 0;
       const group = svgNode("g",{tabindex:0});
-        const detail = `${value(h.hour_utc)} · candidates: ${missing ? (count ? `${count} available; coverage unknown` : "no coverage / unknown") : value(count)} · recorded: ${value(recorded)} s · valid: ${value(valid)} s · 45 min: ${h.coverage_45min ? "met" : "not met"} · ${value(h.rate_status)}`;
+      const detail = `${value(h.hour_utc)} · candidates: ${missing ? (count ? `${count} available; coverage unknown` : "no coverage / unknown") : value(count)} · recorded: ${value(recorded)} s · valid: ${value(valid)} s · 45 min: ${h.coverage_45min ? "met" : "not met"} · ${value(h.rate_status)}`;
       group.append(svgNode("title",{},detail));
       if (missing) {
-        group.append(svgNode("rect",{x:x-4,y:28,width:28,height:110,class:"shade"}));
-        group.append(svgNode("text",{x:x+10,y:100,"text-anchor":"middle"},"?"));
-        if (count) group.append(svgNode("text",{x:x+10,y:145,"text-anchor":"middle"},value(count)));
+        group.append(svgNode("rect",{x:x-3,y:top+10,width:26,height:66,class:"shade"}));
+        group.append(svgNode("text",{x:x+10,y:top+50,"text-anchor":"middle"},"?"));
+        if (count) group.append(svgNode("text",{x:x+10,y:top+85,"text-anchor":"middle"},value(count)));
       } else {
-        group.append(svgNode("rect",{x,y:135-(count || 0)/maxCount*90,width:20,height:(count || 0)/maxCount*90,class:"bar"}));
-        group.append(svgNode("text",{x:x+10,y:145,"text-anchor":"middle"},value(count)));
+        group.append(svgNode("rect",{x,y:top+75-(count || 0)/maxCount*55,width:20,height:(count || 0)/maxCount*55,class:"bar"}));
+        group.append(svgNode("text",{x:x+10,y:top+85,"text-anchor":"middle"},value(count)));
       }
-      group.append(svgNode("rect",{x,y:160,width:9,height:Math.max(0,Math.min(60,(recorded || 0)/3600*60)),class:"missing"}));
-      group.append(svgNode("rect",{x:x+11,y:160,width:9,height:Math.max(0,Math.min(60,(valid || 0)/3600*60)),class:"valid"}));
-      if (!h.coverage_45min || (h.rate_status && h.rate_status !== "available")) group.append(svgNode("text",{x:x+10,y:157,"text-anchor":"middle",class:"warn"},"!"));
-      group.append(svgNode("text",{x:x+10,y:238,"text-anchor":"middle"},String(i).padStart(2,"0"))); svg.append(group);
+      group.append(svgNode("rect",{x,y:top+92,width:9,height:Math.max(0,Math.min(22,(recorded || 0)/3600*22)),class:"missing"}));
+      group.append(svgNode("rect",{x:x+11,y:top+92,width:9,height:Math.max(0,Math.min(22,(valid || 0)/3600*22)),class:"valid"}));
+      if (!h.coverage_45min || (h.rate_status && h.rate_status !== "available")) group.append(svgNode("text",{x:x+10,y:top+125,"text-anchor":"middle",class:"warn"},"!"));
+      group.append(svgNode("text",{x:x+10,y:top+142,"text-anchor":"middle"},String(i).padStart(2,"0"))); svg.append(group);
     });
-    svg.append(svgNode("text",{x:width/2,y:258,"text-anchor":"middle"},"UTC hour · blue: candidates · grey/green: recorded/valid exposure (0–60 min) · ?: no coverage · !: <45 min or rate withheld"));
     root.replaceChildren(svg);
+    const legend=document.createElement("p"); legend.textContent="UTC hour · blue: candidates · grey/green: recorded/valid time · ?: no coverage · !: <45 min or rate withheld"; root.append(legend);
   }
   function numericBounds(event, eventKey, minId, maxId) {
     const n = number(event[eventKey]), min = number($(minId).value), max = maxId ? number($(maxId).value) : null;
@@ -365,12 +385,47 @@ JAVASCRIPT = r"""
     barChart("session-chart",labels,counts,"Session / version",full);
   }
   let sortKey="utc_start", descending=false, shown=[];
-  const drafts = new Map(), validClasses = new Set(["pending","meteor_probable","aircraft","carrier","broadband_rfi","unknown"]);
+  const drafts = new Map(), imported = new Set(), unsaved = new Set();
+  const validClasses = new Set(["pending","meteor_probable","aircraft","carrier","broadband_rfi","unknown"]);
   const byCandidate = new Map(events.map(e => [e.candidate_id,e]));
-  let dirty = false, viewerIndex = -1, viewerTrigger = null;
+  let lastExport=null, viewerIndex = -1, viewerTrigger = null;
+  const storageKey=`meteor-graves-review-v1:${location.pathname.replace(/\/snapshots\/[^/]+\/\d{4}-\d\d-\d\d\/report\.html$/, "/").replace(/\/archive\/\d{4}-\d\d-\d\d\/report\.html$/, "/").replace(/\/\d{4}-\d\d-\d\d\/report\.html$/, "/")}:${value(data.date_utc)}`;
+  let storageWarning="";
   const viewer = $("viewer");
+  function persistDrafts() {
+    if(storageWarning)return;
+    try {
+      sessionStorage.setItem(storageKey,JSON.stringify({version:1,entries:[...drafts.values()],imported:[...imported],unsaved:[...unsaved]}));
+    } catch(error) {
+      storageWarning="Browser draft recovery is unavailable; export your drafts before leaving.";
+    }
+  }
+  function restoreDrafts() {
+    try {
+      const text=sessionStorage.getItem(storageKey); if(text===null)return;
+      const saved=JSON.parse(text);
+      if(!saved || saved.version!==1 || !Array.isArray(saved.entries) || !Array.isArray(saved.imported) || !Array.isArray(saved.unsaved))throw new Error("invalid saved draft data");
+      const recovered=new Map();
+      for(const row of saved.entries) {
+        if(!row || typeof row.session_id!=="string" || typeof row.event_id!=="string" ||
+           row.candidate_id!==`${row.session_id}/${row.event_id}` || !validClasses.has(row.classification) ||
+           typeof row.notes!=="string" || !validReviewTime(row.reviewed_utc) || recovered.has(row.candidate_id)) throw new Error("invalid saved draft");
+        const event=byCandidate.get(row.candidate_id);
+        if(event && (event.session_id!==row.session_id || event.event_id!==row.event_id))throw new Error("saved candidate identity mismatch");
+        recovered.set(row.candidate_id,row);
+      }
+      if([...saved.imported,...saved.unsaved].some(id=>!recovered.has(id)))throw new Error("invalid saved draft state");
+      recovered.forEach((row,id)=>drafts.set(id,row));
+      saved.imported.forEach(id=>imported.add(id)); saved.unsaved.forEach(id=>unsaved.add(id));
+    } catch(error) {
+      storageWarning="Browser draft recovery failed; existing stored data was not overwritten. Export drafts and investigate browser storage.";
+    }
+  }
   function draftStatus() {
-    $("draft-status").textContent = `${drafts.size} review draft(s) in this browser session; ${dirty ? "unsaved changes: export CSV" : "no unexported changes"}. Report totals use original classifications.`;
+    $("export-reviews").disabled=drafts.size===0;
+    $("confirm-review-saved").disabled=lastExport===null;
+    const absent=[...drafts.keys()].filter(id=>!byCandidate.has(id)).length;
+    $("draft-status").textContent = `${drafts.size} review draft(s) ready for export; ${imported.size} imported; ${unsaved.size} with unsaved changes. ${absent?`${absent} draft(s) are absent from this report but retained for export. `:""}${storageWarning || "Drafts are temporarily recoverable in this tab; export them for durable storage."} Report totals use original classifications.`;
   }
   function makeCell(row,text) { const td=document.createElement("td"); td.textContent=value(text); row.append(td); }
   function showSpectrum(event) {
@@ -410,7 +465,7 @@ JAVASCRIPT = r"""
     if (!event || !validClasses.has(classification)) return;
     drafts.set(event.candidate_id,{session_id:event.session_id,event_id:event.event_id,candidate_id:event.candidate_id,
       classification,notes:$("review-notes").value,reviewed_utc:new Date().toISOString()});
-    dirty=true; draftStatus(); $("review-original").textContent=`Original report classification: ${value(event.classification)}. Draft decision is separate and not yet exported.`;
+    unsaved.add(event.candidate_id); persistDrafts(); draftStatus(); $("review-original").textContent=`Original report classification: ${value(event.classification)}. Draft decision is separate and not yet exported.`;
   }
   $("review-classification").addEventListener("change",saveDraft);
   $("review-notes").addEventListener("input",saveDraft);
@@ -423,10 +478,14 @@ JAVASCRIPT = r"""
     if (event.key==="ArrowLeft") { event.preventDefault(); showViewer(viewerIndex-1); }
     if (event.key==="ArrowRight") { event.preventDefault(); showViewer(viewerIndex+1); }
   });
-  viewer.addEventListener("close",()=>{update(); if (viewerTrigger && viewerTrigger.isConnected) viewerTrigger.focus(); else {const button=[...document.querySelectorAll("#candidates tbody button")].find(b=>b.dataset.candidate===viewer.dataset.origin); if(button)button.focus();}});
-  window.addEventListener("beforeunload",event=>{if(dirty){event.preventDefault();event.returnValue="";}});
+  function focusCandidate(id) {
+    const button=[...document.querySelectorAll("[data-candidate]")].find(b=>b.dataset.candidate===id && b.getClientRects().length);
+    if(button)button.focus();
+  }
+  viewer.addEventListener("close",()=>{update(); if (viewerTrigger && viewerTrigger.isConnected) viewerTrigger.focus(); else focusCandidate(viewer.dataset.origin);});
+  window.addEventListener("beforeunload",event=>{if(unsaved.size){event.preventDefault();event.returnValue="";}});
   function renderTable(list) {
-    const tbody=$("candidates").querySelector("tbody"); tbody.replaceChildren();
+    const tbody=$("candidates").querySelector("tbody"), cards=$("candidate-cards"); tbody.replaceChildren(); cards.replaceChildren();
     const numericKeys=["duration_s","peak_bin_snr_db","doppler_peak_hz"];
     shown=[...list].sort((a,b)=>{
       if(sortKey==="utc_start"){const x=Date.parse(a.utc_start),y=Date.parse(b.utc_start);if(!Number.isFinite(x)||!Number.isFinite(y))return Number.isFinite(x)?-1:Number.isFinite(y)?1:0;return (x-y)*(descending?-1:1);}
@@ -437,6 +496,13 @@ JAVASCRIPT = r"""
       const row=document.createElement("tr");
       ["candidate_id","session_id","version","utc_start","duration_s","peak_bin_snr_db","doppler_peak_hz","quality","classification"].forEach(k=>makeCell(row,k==="utc_start" && Number.isFinite(Date.parse(e[k])) ? new Date(e[k]).toISOString() : k==="classification" && drafts.has(e.candidate_id) ? `${field(e,k)} (draft: ${drafts.get(e.candidate_id).classification})` : field(e,k)));
       const td=document.createElement("td"), button=document.createElement("button"); button.type="button"; button.textContent="View"; button.dataset.candidate=e.candidate_id; button.setAttribute("aria-label",`View spectrogram for ${value(e.candidate_id)}`); button.onclick=()=>{viewer.dataset.origin=e.candidate_id;openViewer(e,button);}; td.append(button); row.append(td); tbody.append(row);
+      const card=document.createElement("article"); card.className="candidate-card";
+      const title=document.createElement("strong"); title.textContent=value(e.event_id); title.title=value(e.candidate_id); card.append(title);
+      const session=document.createElement("p"); const sid=value(e.session_id); session.textContent=`Session: ${sid.length>22?sid.slice(0,19)+"…":sid}`; session.title=sid; card.append(session);
+      const details=document.createElement("p"); const time=Date.parse(e.utc_start);
+      details.textContent=`${Number.isFinite(time)?new Date(time).toISOString():"unavailable"} · ${durationText(e.duration_s)} · ${value(e.peak_bin_snr_db)} dB · ${value(e.doppler_peak_hz)} Hz`; card.append(details);
+      const quality=document.createElement("p"); quality.textContent=`${value(e.quality)} · ${value(e.classification)}${drafts.has(e.candidate_id)?` (draft: ${drafts.get(e.candidate_id).classification})`:""}`; card.append(quality);
+      const open=document.createElement("button"); open.type="button"; open.textContent="View candidate"; open.dataset.candidate=e.candidate_id; open.setAttribute("aria-label",`View spectrogram for ${value(e.candidate_id)}`); open.onclick=()=>{viewer.dataset.origin=e.candidate_id;openViewer(e,open);}; card.append(open); cards.append(card);
     });
   }
   function highlights(list) {
@@ -449,15 +515,19 @@ JAVASCRIPT = r"""
     const p=document.createElement("p"); p.textContent=`Flagged: ${flagged.length?flagged.map(e=>value(e.candidate_id)).join(", "):"none among available selected records"}`; box.append(p);
   }
   function update() {
+    const focusedCandidate=document.activeElement.dataset.candidate;
     const pairs=[["duration-min","duration-max"],["doppler-min","doppler-max"]];
     const bad=pairs.some(([a,b])=>number($(a).value)!==null && number($(b).value)!==null && number($(a).value)>number($(b).value)) || ($("time-start").value && $("time-end").value && $("time-start").value >= $("time-end").value);
     $("filter-error").hidden=!bad; $("filter-error").textContent=bad?"Invalid range: minimum/start must precede maximum/end. UTC end is exclusive.":"";
     const list=bad?[]:filtered(); $("filtered-count").textContent=`${list.length} filtered candidate(s) of ${events.length} available records. Filtered counts are not normalized rates.`;
     renderTable(list); dopplerChart(list); histogram(list,"duration_s",[0.1,0.5,1,10],"seconds","duration-chart"); histogram(list,"peak_bin_snr_db",[13,20,30,40],"dB","snr-chart"); sessionChart(list); highlights(list);
+    if(focusedCandidate && !viewer.open)focusCandidate(focusedCandidate);
   }
   $("filters").addEventListener("input",update); $("filters").addEventListener("change",update);
   $("filters").addEventListener("reset",()=>setTimeout(update,0));
   document.querySelectorAll("[data-sort]").forEach(b=>b.addEventListener("click",()=>{const key=b.dataset.sort; descending=sortKey===key?!descending:false;sortKey=key;update();}));
+  $("mobile-sort").addEventListener("change",()=>{const [key,order]=$("mobile-sort").value.split(":");sortKey=key;descending=order==="desc";update();});
+  $("hide-empty-hours").addEventListener("change",()=>{[...$("hourly-table").tBodies[0].rows].forEach((row,i)=>{row.hidden=$("hide-empty-hours").checked && !(number((hourly[i]||{}).recorded_s)>0);});});
   $("export").addEventListener("click",()=>{
     const keys=["candidate_id","session_id","version","utc_start","duration_s","peak_bin_snr_db","doppler_peak_hz","quality","classification"];
     const csvCell=(v,numeric=false)=>{let s=value(v); if(!(numeric && number(s)!==null) && /^[\s]*[=+\-@]/.test(s))s="'"+s; return '"'+s.replace(/"/g,'""')+'"';};
@@ -503,16 +573,23 @@ JAVASCRIPT = r"""
     return rows;
   }
   $("export-reviews").addEventListener("click",()=>{
+    if(!drafts.size)return;
     const csv=[reviewKeys.map(reviewCell).join(","),...[...drafts.values()].map(row=>reviewKeys.map(k=>reviewCell(row[k])).join(","))].join("\r\n")+"\r\n";
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
     const a=document.createElement("a");a.href=url;a.download="review-drafts.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    lastExport=new Map([...drafts].map(([id,row])=>[id,JSON.stringify(row)]));draftStatus();
     $("import-status").textContent="CSV export initiated. Verify the download, then confirm that it was saved.";
   });
-  $("confirm-review-saved").addEventListener("click",()=>{dirty=false;draftStatus();$("import-status").textContent="Draft export marked saved by reviewer.";});
+  $("confirm-review-saved").addEventListener("click",()=>{
+    if(!lastExport)return;
+    lastExport.forEach((snapshot,id)=>{if(drafts.has(id) && JSON.stringify(drafts.get(id))===snapshot)unsaved.delete(id);});
+    lastExport=null;persistDrafts();draftStatus();$("import-status").textContent=unsaved.size?"Export confirmed; later edits still need export.":"Draft export marked saved by reviewer.";
+  });
   $("import-reviews").addEventListener("change",async event=>{
     const input=event.target, file=input.files[0]; if(!file)return;
     try {
       const rows=parseCSV(await file.text());
+      if(rows.length && rows[0].includes("candidate_id") && rows[0].includes("utc_start")) throw new Error("This is candidate data, not a manual review CSV.");
       if(!rows.length || rows[0].length!==reviewKeys.length || rows[0].some((v,i)=>v!==reviewKeys[i])) throw new Error("Expected review draft CSV header.");
       const incoming=new Map(), conflicts=[];
       for(const row of rows.slice(1)) {
@@ -531,12 +608,48 @@ JAVASCRIPT = r"""
       if(conflicts.length && !window.confirm(`Import conflicts with existing decisions for ${conflicts.join(", ")}. Replace these drafts? Original observations will not change.`)) {
         $("import-status").textContent="Import cancelled; no decisions changed."; return;
       }
-      incoming.forEach((entry,id)=>drafts.set(id,entry)); if(incoming.size)dirty=true;
-      draftStatus(); update(); $("import-status").textContent=`Imported ${incoming.size} draft decision(s). Original observations were not changed.`;
+      incoming.forEach((entry,id)=>{drafts.set(id,entry);imported.add(id);unsaved.delete(id);});
+      persistDrafts(); draftStatus(); update(); $("import-status").textContent=`Imported ${incoming.size} draft decision(s). Original observations were not changed.`;
     } catch(error) { $("import-status").textContent=`Import rejected; no decisions changed: ${error.message}`; }
     finally { input.value=""; }
   });
   $("theme").addEventListener("click",()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";});
-  hourlyChart(); update(); document.documentElement.classList.add("js");
+  async function publicationStatus() {
+    const match=/^\/snapshots\/(s-[0-9a-f]{32})\/\d{4}-\d\d-\d\d\/report\.html$/.exec(location.pathname);
+    if(!match || !["http:","https:"].includes(location.protocol))return;
+    try {
+      const response=await fetch("/latest.json",{cache:"no-store"});
+      if(!response.ok)throw new Error(`HTTP ${response.status}`);
+      const latest=await response.json();
+      if(typeof latest.snapshot!=="string" || !/^s-[0-9a-f]{32}$/.test(latest.snapshot))throw new Error("invalid publication");
+      if(latest.snapshot!==match[1]) {
+        const link=document.createElement("a");
+        link.href=`/latest/${encodeURIComponent(data.date_utc)}/report.html`;
+        link.textContent="Open latest report snapshot";
+        $("latest-status").replaceChildren("A newer snapshot is available. ",link);
+      } else $("latest-status").textContent="This is the latest published snapshot.";
+    } catch(error) {
+      $("latest-status").textContent=`Latest publication check unavailable: ${error.message}`;
+    }
+    try {
+      const response=await fetch("/status.json",{cache:"no-store"});
+      if(!response.ok)throw new Error(`HTTP ${response.status}`);
+      const state=await response.json(), generation=state.report_generation||{}, copy=state.copied_session||{};
+      const freshness=(stamp,threshold)=>{
+        const age=Date.now()-Date.parse(stamp);
+        return !Number.isFinite(age) || age<0 || !(number(threshold)>0) ? "unknown" : age>threshold*1000?"stale":"recent";
+      };
+      $("generation-status").textContent=`Report generation: ${value(generation.status)} · completed ${value(generation.completed_utc)} · freshness ${freshness(generation.completed_utc,generation.stale_after_s)}.`;
+      const latest=copy.latest_session||{};
+      $("copy-status").textContent=`Copied-session status: checked ${value(copy.generated_utc)} · latest health ${value(latest.latest_health_utc)} · freshness ${freshness(latest.latest_health_utc,copy.stale_after_s)}. This is not live telemetry.`;
+      $("live-status").textContent=`Live acquisition: ${value((state.live_acquisition||{}).status)} · timestamp ${value((state.live_acquisition||{}).timestamp_utc)} · freshness ${value((state.live_acquisition||{}).freshness)}.`;
+    } catch(error) {
+      $("generation-status").textContent=`Current report-generation status unavailable: ${error.message}`;
+      $("copy-status").textContent="Copied-session status unavailable; this is not live telemetry.";
+    }
+  }
+  document.documentElement.classList.add("js"); restoreDrafts(); draftStatus(); hourlyChart(); update();
+  publicationStatus();
+  let resizeTimer; window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{hourlyChart();update();},100);});
 })();
 """

@@ -1,0 +1,21 @@
+[Unit]
+Description=Build Meteor GRAVES report snapshot from observation copies
+
+[Service]
+Type=oneshot
+User=meteor
+Group=meteor
+WorkingDirectory=/opt/meteor-graves
+EnvironmentFile=/etc/meteor-graves/report-storage.env
+# Deliberately omit --with-spectrograms until its load has been validated.
+ExecStart=/opt/meteor-graves/.venv/bin/python /opt/meteor-graves/update_reports.py --data-dir /var/lib/meteor-graves/closed-copy --output-dir /var/lib/meteor-graves/reports/daily --detector-data-dir ${DETECTOR_DATA_DIR} --detector-reserve-gib ${DETECTOR_RESERVE_GIB} --safety-margin-mib 3072 --work-budget-mib 1024 --total-budget-mib 1024
+Nice=15
+IOSchedulingClass=idle
+CPUWeight=20
+IOWeight=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/meteor-graves/reports
+UMask=0077

@@ -2,6 +2,7 @@
 """Temporarily serve only generated daily report files, without directory listings."""
 import argparse
 import datetime as dt
+import json
 import mimetypes
 import shutil
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -9,6 +10,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from report_assets import contained_path, safe_id
+from update_reports import REVISION_ID, SNAPSHOT_ID, current_snapshot
 
 
 def published_file(root, request_path):
@@ -16,8 +18,22 @@ def published_file(root, request_path):
     if "\\" in raw or "\x00" in raw:
         raise ValueError("Invalid path")
     parts = raw.split("/")[1:]
+    prefix = []
+    if len(parts) >= 3 and parts[0] == "snapshots":
+        if not SNAPSHOT_ID.fullmatch(parts[1]):
+            raise ValueError("Invalid snapshot")
+        prefix, parts = parts[:2], parts[2:]
+    elif len(parts) >= 3 and parts[0] == "revisions":
+        if not REVISION_ID.fullmatch(parts[1]):
+            raise ValueError("Invalid revision")
+        prefix, parts = parts[:2], parts[2:]
+    elif len(parts) >= 2 and parts[0] == "archive":
+        prefix, parts = parts[:1], parts[1:]
     if parts == [""] or parts == ["index.html"]:
         parts = ["index.html"]
+    elif prefix and ((prefix[0] == "snapshots" and parts == ["status.json"])
+                     or (prefix[0] == "revisions" and parts == ["revision.json"])):
+        pass
     else:
         try:
             date = dt.date.fromisoformat(parts[0])
@@ -33,7 +49,7 @@ def published_file(root, request_path):
                     and safe_id(parts[3][:-4]))
         if not (is_report or is_image):
             raise ValueError("Not a published report file")
-    path = contained_path(root, *parts)
+    path = contained_path(root, *prefix, *parts)
     if not path.is_file() or path.stat().st_nlink > 1:
         raise ValueError("File unavailable")
     return path
@@ -42,6 +58,48 @@ def published_file(root, request_path):
 class ReportHandler(BaseHTTPRequestHandler):
     def send_file(self, head=False):
         try:
+            request = urlsplit(self.path).path
+            if request == "/latest.json":
+                current = current_snapshot(self.server.report_root)
+                if current is None:
+                    raise ValueError("No current snapshot")
+                content = json.dumps({"snapshot": current.name}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(content)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                if not head:
+                    self.wfile.write(content)
+                return
+            parts = request.split("/")
+            if len(parts) == 4 and parts[1] == "latest" and parts[3] == "report.html":
+                day = dt.date.fromisoformat(parts[2])
+                if day.isoformat() != parts[2]:
+                    raise ValueError("Invalid date")
+                current = current_snapshot(self.server.report_root)
+                if current is None:
+                    raise ValueError("No current snapshot")
+                target = f"/snapshots/{current.name}/{parts[2]}/report.html"
+                try:
+                    published_file(self.server.report_root, target)
+                except ValueError:
+                    target = f"/archive/{parts[2]}/report.html"
+                    published_file(self.server.report_root, target)
+                self.send_response(302)
+                self.send_header("Location", target)
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+            if request in ("/", "/index.html", "/status.json"):
+                current = current_snapshot(self.server.report_root)
+                if current is not None:
+                    suffix = "status.json" if request == "/status.json" else "index.html"
+                    self.send_response(302)
+                    self.send_header("Location", f"/snapshots/{current.name}/{suffix}")
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    return
             path = published_file(self.server.report_root, self.path)
             with path.open("rb") as stream:
                 self.send_response(200)
@@ -51,7 +109,7 @@ class ReportHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 if not head:
                     shutil.copyfileobj(stream, self.wfile)
-        except (OSError, ValueError):
+        except (OSError, ValueError, UnicodeError):
             self.send_error(404, "Report file unavailable")
 
     def do_GET(self):
