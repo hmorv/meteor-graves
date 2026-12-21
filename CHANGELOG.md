@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Add read-only observation status and UTC daily reporting tools. Reports
+  union archived frame-centred exposure, disclose missing or incompatible
+  data, withhold ambiguous rates, preserve manual classifications, and
+  separate raw candidates from reviewed probable echoes.
+- Add reporting tests and document the reporting method and limitations.
+  Independent review reported successful offline analysis of two real
+  detector 1.0.0 session copies and verified 108 original files unchanged.
+  Raspberry Pi reporting and detector 1.1.1 field validation remain pending.
+- Preserve incomplete sessions when health/metadata indicate they may affect
+  the day, and withhold affected rates. Compare receiver-source metadata and
+  distinguish unknown compatibility from matching recorded settings.
+- Avoid unnecessary historical archive reads using consistent detector health
+  records, with a fallback when timing information is ambiguous. The report
+  JSON schema version is now 2 and hourly CSV includes compatibility status.
+
 ## 1.1.1 (development hotfix; not released)
 
 - Preserve the detector's FFT, window, overlap, frequency correction, noise

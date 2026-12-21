@@ -25,6 +25,7 @@ The system preserves continuous spectral data, not just automatically detected e
 - Echo detection duration, peak spectral signal-to-noise ratio and apparent Doppler measurements.
 - Continuous spectral data preservation and event spectrograms.
 - CSV event export, hourly statistics and manual classification templates.
+- Read-only observation status and offline UTC daily reports.
 - Acquisition health, reported sample loss and available storage monitoring.
 - Reproducible tests using synthetic IQ signals.
 - Unattended operation on Raspberry Pi using systemd.
@@ -389,6 +390,53 @@ Long and interrupted events are flagged for review. Signals lasting more than 12
 
 A radio observation alone does not establish a meteoric origin.
 
+### Offline status and daily reports
+
+These development tools read observation files without changing them or
+interacting with the acquisition service:
+
+```bash
+python3 status.py --data-dir data
+python3 status.py --data-dir data --json
+python3 daily_report.py --data-dir data --date today
+python3 daily_report.py --data-dir data --date yesterday
+python3 daily_report.py --data-dir data --date 2026-12-21 --output-dir reports/daily
+```
+
+Dates and hourly intervals are UTC. Status freshness refers to the latest
+health record, with a default stale threshold of 120 seconds (adjustable with
+`--stale-seconds`); it does **not** check whether a process is running. The
+acquisition span is the elapsed time between the first and last reported
+archive frame centres, not valid exposure. Missing fields are unavailable,
+not zero.
+
+Each daily report writes `report.html`, `summary.json`, `events.csv` and
+`hourly.csv` under `reports/daily/YYYY-MM-DD/`, or under the specified output
+directory. The standalone HTML uses tables, including distributions; it does
+not generate plots. Review plots remain a separate operation. Output must be
+outside the data directory. `reports/` is Git-ignored. Synthetic sessions are
+excluded. Reports contain station configuration and paths; check them before
+sharing. Regenerating a date replaces that date's report files.
+
+Exposure is the union of archived frame-centred hop intervals, clipped at UTC
+hour/day boundaries. It does not interpolate gaps or infer missing archives.
+Candidate IDs combine session and event IDs. Overlapping sessions are exposed
+in the report and their hourly rates are withheld because candidate records
+may describe the same signals. Rates are also withheld for mixed/unknown
+settings within an hour, incomplete event records, or events outside
+available valid frames. The 45-minute criterion is shown independently of
+raw counts. The daily rate aggregates counts and exposure only for compatible,
+non-overlapping sessions. Rates do not exclude broadband-vetoed time.
+
+Files may change while a session is active, so a report is not an atomic
+snapshot; missing/incomplete inputs and unknown coverage are disclosed rather
+than treated as proof of zero detections. Independent review reported successful
+offline analysis of two real detector 1.0.0 observation copies: seven candidates
+and 2,715.157 seconds of valid exposure, with all 108 original files unchanged
+according to SHA-256 verification. This is not validation of the reporting
+tools on Raspberry Pi or of detector 1.1.1 in the field.
+See [offline reporting](docs/offline-reporting.md) for precise semantics.
+
 ## 7. Scientific methodology
 
 ### Research question
@@ -494,15 +542,20 @@ meteor-graves/
 ├── config.example.json
 ├── detector.py
 ├── review.py
+├── observation.py
+├── status.py
+├── daily_report.py
 ├── test_detector.py
 ├── test_operations.py
 ├── test_review.py
+├── test_reporting.py
 ├── tests/
 │   └── fixtures/
 │       ├── detector_v1_0_reference.json
 │       └── detector_v1_0_reference.npz
 ├── requirements-dev.txt
 ├── CHANGELOG.md
+├── ROADMAP.md
 ├── install.sh
 ├── meteor-graves.service.example
 ├── .github/
@@ -544,7 +597,7 @@ For reproducible scientific results, preserve the original source archive or exa
 - Multi-seed noise-only false-positive tests and weak/short-echo sensitivity tests.
 - Independent offline redetection with configurable thresholds.
 - Improved interference rejection and candidate classification.
-- Automated generation of observing campaign summaries.
+- Further validation and development of observing campaign summaries.
 - Comparison with other radio meteor monitoring stations.
 - Multi-SDR acquisition; see the [proposed architecture](docs/multi-sdr-architecture.md). No RTL-SDR backend is implemented.
 
