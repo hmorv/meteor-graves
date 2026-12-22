@@ -1,12 +1,12 @@
 # Roadmap
 
-Status snapshot: 2026-12-21. Priorities are provisional; this document is not a
+Status snapshot: 2026-12-22. Priorities are provisional; this document is not a
 release announcement or a commitment to delivery dates.
 
 | Stage | Status | Exit criterion |
 |---|---|---|
 | P0 — Preserve campaign observations | Active | Sessions backed up, coverage and interruptions documented; original outputs preserved |
-| P1 — Stabilize acquisition | Development | 1.1.1 software regression passes and sustained Raspberry Pi acquisition is documented |
+| P1 — Stabilize acquisition | Hotfix deployed; sustained validation pending | 1.1.1 software regression passes and sustained Raspberry Pi acquisition is documented |
 | P2 — Validate scientific performance | Planned | Sensitivity and false-candidate measurements reported with conditions and uncertainty |
 | P3 — Reproducible offline analysis | Planned | Versioned derived outputs, provenance and tests; no mutation of live detections |
 | P4 — Decouple archive writes if justified | Proposal | Bounded writer and measured benefit without DSP/schema regression |
@@ -23,7 +23,11 @@ release announcement or a commitment to delivery dates.
 
 ## P1: Operational reliability
 
-- Verify the bounded queue hotfix (default 512 blocks) on the reference Pi.
+- Recorded: detector 1.1.1 hotfix (commit `5de0b38`) passed 26/26 ARM64
+  software tests and was deployed on the reference Pi on 21 December 2026
+  at 19:47:50 UTC; effective queue capacity 512 blocks.
+- Verify sustained acquisition with the larger queue using campaign health
+  records and controlled tests; do not infer stability from deployment alone.
 - Measure queue occupancy, NPZ write latency, storage, temperature and
   shutdown/loss accounting in controlled tests.
 - Validate a restart and clean shutdown without overwriting sessions.

@@ -41,10 +41,15 @@ maintained by Hugo Moragues Valencia (EA6AJT).
 
 ## Deployment
 
-- The reference campaign uses detector 1.0.0. Confirm the actually deployed
-  version before any intervention.
-- Detector 1.1.1 is an unreleased development hotfix in the current project
-  documentation. Do not label it field-validated without evidence.
+- The campaign started with detector 1.0.0; the maintainer recorded deployment
+  of detector 1.1.1 (commit `5de0b38`) at 19:47:50 UTC on 21 December 2026.
+  Confirm the actual running version and effective settings before any
+  intervention; do not assume that repository merges deploy software.
+- Detector 1.1.1 passed reported ARM64 software tests (26/26) and was deployed,
+  but has not been formally released or established as field-validated for
+  sustained acquisition or scientific performance.
+- Keep automated reporting disabled on the campaign Pi until its resource
+  impact has been independently validated.
 - Never start a second acquisition against the receiver used by a live
   session. Validate separately and plan a reversible deployment.
 

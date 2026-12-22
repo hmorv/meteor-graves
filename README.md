@@ -62,13 +62,29 @@ The system preserves continuous spectral data, not just automatically detected e
 
 ## Project status
 
-**Current development version: detector 1.1.1. Long-duration hardware validation is pending.**
+**Current detector: 1.1.1, deployed on the reference Raspberry Pi. Long-duration operational and scientific validation is pending.**
+
+### Recorded deployment of detector 1.1.1
+
+On 21 December 2026 the maintainer reported 26/26 software tests passing
+on the ARM64 Raspberry Pi for hotfix commit `5de0b38`. The production
+service was restarted at 19:47:50 UTC using a systemd override. The new
+session metadata confirmed detector 1.1.1, effective
+`queue_capacity_blocks=512`, Airspy library 1.6.8 and firmware R6.0.0-CD.
+Detector 1.1.0 had been used for the preceding operational measurements.
+
+This is a recorded deployment and successful software test run, not a
+long-duration receiver or scientific validation. Preserve the 1.0.0
+regression reference and annotate version boundaries when comparing campaign
+sessions. The automated reporting dashboard remains offline development
+software; neither the reporting service nor its timer has been enabled on
+the campaign Pi. See the [campaign log](docs/campaigns/ursids-2026.md) and
+[validation plan](docs/validation.md).
 
 ### Historical field acquisition with detector 1.0.0
 
-The five-minute acquisition below used detector 1.0.0. The maintainer reports
-that detector 1.1.1 is now acquiring during the campaign; this has not been
-independently checked here and does not establish long-duration validation.
+The five-minute acquisition below used detector 1.0.0, before the recorded
+1.1.1 deployment. It is historical evidence, not a measurement of 1.1.1.
 
 On 21 December 2026, an initial five-minute acquisition was completed with the reference Raspberry Pi 4 and Airspy HF+ Discovery. Independent review of the spectral archives and health records reported:
 
@@ -663,7 +679,7 @@ For reproducible scientific results, preserve the original source archive or exa
 
 A future implementation could move finalized archive payloads to a dedicated, single writer worker through a separate bounded queue. The DSP thread would enqueue immutable, time-ordered archive jobs; the writer would retain atomic NPZ replacement and report write latency, backlog, and failures. Shutdown would stop acquisition, drain the writer queue, and surface any write error. The writer queue must remain bounded and apply explicit backpressure or stop acquisition if it fills; an unbounded queue would only exchange lost samples for uncontrolled memory growth. This architecture is not implemented and must not change DSP results, timestamps, or file schemas.
 
-The current simulator uses relatively strong synthetic echoes and does not establish real-world detection efficiency or false-positive rates. Archived NPZ files contain quantized spectra rather than raw IQ, so they cannot restore phase or support arbitrary changes to acquisition-time FFT processing. Apparent Doppler remains frequency displacement, not a calibrated radial velocity. The reported current use of 1.1.1 does not establish sustained Raspberry Pi, ARM64/ARMHF, or SDR validation.
+The current simulator uses relatively strong synthetic echoes and does not establish real-world detection efficiency or false-positive rates. Archived NPZ files contain quantized spectra rather than raw IQ, so they cannot restore phase or support arbitrary changes to acquisition-time FFT processing. Apparent Doppler remains frequency displacement, not a calibrated radial velocity. The recorded 1.1.1 ARM64 software tests and deployment do not establish sustained Raspberry Pi or SDR performance, or ARMHF compatibility.
 
 ### Contributing
 

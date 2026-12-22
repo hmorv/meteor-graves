@@ -7,8 +7,12 @@ original files unchanged. The maintainer reports that the previous interactive
 reporting implementation was tested on Raspberry Pi on 21 December 2026 using
 two historical detector 1.0.0 sessions. The new mobile presentation and the
 impact of concurrent automated reporting on the campaign Pi remain unvalidated.
-The maintainer reports that detector 1.1.1 is currently acquiring; this does not
-establish sustained detector validation, and no process status was checked here.
+The maintainer recorded production deployment of detector 1.1.1 (commit
+`5de0b38`, effective queue 512 blocks) at 19:47:50 UTC on 21 December 2026
+after 26/26 ARM64 software tests passed. This does not establish sustained
+detector validation, and no live acquisition process status was checked by
+the reporting tools. The dashboard and its timer have not been deployed.
+See the [campaign intervention log](campaigns/ursids-2026.md).
 Neither reporting tool controls the acquisition process or writes to observation directories. Run them on a
 verified copy of closed sessions for reproducible results. Reading active
 sessions can produce inconsistent snapshots, and reading archive timing arrays

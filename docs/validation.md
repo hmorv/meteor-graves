@@ -1,6 +1,6 @@
 # Verification and validation plan
 
-Status: 2026-12-21. Test categories below are distinct. A proposed gate
+Status: 2026-12-22. Test categories below are distinct. A proposed gate
 is not evidence that it has been passed.
 
 ## Current evidence
@@ -9,10 +9,15 @@ is not evidence that it has been passed.
 |---|---|
 | Detector 1.0.0 field acquisition, 5 minutes | 14,056 frames, 291.861 s valid exposure, one candidate, zero reported losses; short-run only |
 | Detector 1.1.0 queue observations | 60/64 peak blocks, NPZ writes approximately 620–624 ms; operational observations |
-| Detector 1.1.1 development | Software regression and operational changes described in README/CHANGELOG; hardware validation pending |
+| Detector 1.1.1 ARM64 software tests | Maintainer-reported 26/26 tests passed on Raspberry Pi, commit `5de0b38`, 21 December 2026; software tests only |
+| Detector 1.1.1 production deployment | 21 December 2026, 19:47:50 UTC; systemd override and session metadata confirm version 1.1.1, effective queue 512 blocks, Airspy library 1.6.8, firmware R6.0.0-CD; sustained operational validation pending |
+| Observation dashboard | Maintainer-reported Windows x64/Python 3.11.9: 89/89 tests including browser tests; Linux x86_64/Python 3.12.16 independent review: 84 passed, five browser tests skipped. Target-Pi resource validation pending. |
 
 The regression baseline is from 1.0.0. The CI target is Python 3.11 on
-Ubuntu and Windows x86_64; check actual CI results before claiming a pass.
+Ubuntu and Windows x86_64. The maintainer reported both CI checks passing
+after the Windows temporary-path test correction (`fa196b7`). Browser
+tests were optional in that workflow; desktop CI does not certify receiver
+performance. The 1.1.1 deployment record is distinct from the dashboard tests.
 
 ## Gate A — Software regression
 

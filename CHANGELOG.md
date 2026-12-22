@@ -48,7 +48,14 @@
   records, with a fallback when timing information is ambiguous. The report
   JSON schema version is now 2 and hourly CSV includes compatibility status.
 
-## 1.1.1 (development hotfix; not released)
+## 1.1.1 (deployed hotfix; not formally released)
+
+- The maintainer reports 26/26 software tests passing on the reference
+  Raspberry Pi (ARM64) at commit `5de0b38` on 21 December 2026. Production
+  restarted at 19:47:50 UTC via a systemd override; the new session metadata
+  confirmed detector 1.1.1, effective queue capacity 512 blocks, Airspy library
+  1.6.8 and firmware R6.0.0-CD. This records deployment, not sustained
+  operational or scientific validation. See the campaign intervention log.
 
 - Preserve the detector's FFT, window, overlap, frequency correction, noise
   baseline, broadband veto, event segmentation, and default threshold.
@@ -73,8 +80,8 @@
   read-modify-replace race between concurrent review processes.
 - Run the pinned Python 3.11 test suite on Ubuntu and Windows x86_64.
 - Distinguish the historical detector 1.0.0 field acquisition from the
-  detector 1.1.0 queue measurements and the unvalidated detector 1.1.1
-  development version.
+  detector 1.1.0 queue measurements and the subsequently deployed detector 1.1.1
+  hotfix. Sustained validation remains pending.
 - Increase the default bounded acquisition queue from 64 to 512 blocks, allow
   a validated `queue_capacity_blocks` override from 1 to 4,096, and record the
   effective queue capacity in session metadata. Stop-on-overflow and existing
@@ -92,7 +99,7 @@
 
 - CI on x86_64 is not ARM64/ARMHF, Raspberry Pi, or SDR validation.
 - Weak/short echo sensitivity, multi-seed false-positive rates, long-duration
-  acquisition stability, and detector 1.1.1 field behavior remain unvalidated.
+  acquisition stability, and sustained detector 1.1.1 field behavior remain unvalidated.
 - Archived spectra are quantized and do not contain raw IQ; offline redetection
   and algorithm changes require separately versioned outputs and validation.
 - Concurrent `manual_review.csv` read-modify-replace operations are not locked.
