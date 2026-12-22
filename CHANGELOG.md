@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add independent experimental continuous-spectrum context analysis for closed
+  session copies: persistence and drift hints, coverage, nearby candidate
+  links, and a separate CSV with an archive provenance manifest. No event
+  merging, manual classification, detector or reporting changes.
+
 - Add experimental offline morphology suggestions from event NPZ copies,
   with independent feature CSV and versioned provenance manifest. Suggestions
   are not manual decisions or validated meteor classifications; acquisition,

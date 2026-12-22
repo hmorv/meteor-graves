@@ -711,3 +711,7 @@ acquisition installation. It writes independent suggestions and a manifest
 without changing original detections or manual review. See
 [offline classification](docs/offline-classification.md) for the command,
 provisional rules and scientific limitations.
+
+The independent `classify_context.py` tool adds experimental continuous
+context hints and nearby candidate links. It writes a separate manifest and CSV;
+see the same [offline classification guide](docs/offline-classification.md).

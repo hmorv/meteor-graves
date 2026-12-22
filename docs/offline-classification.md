@@ -29,8 +29,9 @@ with compatible arrays. This is format compatibility, not scientific parity.
 
 Only the event NPZ is loaded. It contains limited context (typically around
 two seconds before onset and up to the release interval afterward).
-Continuous spectra, aircraft track association, cluster/fragment detection,
-non-triggered windows and dashboard integration are future milestones.
+Continuous spectra are addressed by the independent context tool below;
+robust aircraft association, fragmentation validation, non-triggered windows
+and dashboard integration remain future milestones.
 No raw IQ, physical meteor lifetime, calibrated SNR, velocity or shower
 membership can be recovered. The method is a triage aid, not admission
 or rejection of a physical meteoric origin.
@@ -121,3 +122,90 @@ References for future methodology:
 - [Echoes / Ebrow classification preferences](https://gabb.it/echoes/01_ebrow_prefs.html).
 
 No third-party implementation code is incorporated.
+
+## Continuous-spectrum context (second milestone)
+
+The independent experimental `classify_context.py` tool uses the continuous
+`spectra/S*.npz` archive. It does not replace the first milestone, change
+`suggestions.csv`, read manual review decisions, or modify any source file.
+Use the same closed copy, but choose another new output directory:
+
+```bash
+python classify_context.py --session copied-sessions/SESSION_ID --closed-copy --output-dir analysis/SESSION_ID-context01
+```
+
+The same source-version constraints and simulation opt-in apply. This is
+offline work for a separate computer, not a scheduled campaign Pi service.
+
+### Continuous context rules
+
+- Anchor the grid on the original UTC event boundaries and recorded hop.
+  Inspect up to 10 seconds on either side (excluding the event itself),
+  with floor(10 / hop) expected frame centres per side. Account for rounding
+  to milliseconds using a tolerance of min(2 ms, hop/4).
+- Only accept frames in the same recorded acquisition segment, initialized
+  and neither broadband-vetoed nor broad (at least 20% bins at or above
+  8 dB over archived global noise). Require at least 80% clean coverage on
+  **each** side. Do not interpolate absent frames or count them as quiet.
+  Duplicate frame slots, incompatible axes or detected misalignment prevent
+  a positive suggestion. Original flagged candidates remain unknown.
+- Examine the two bins on each side of the original peak bin plus that bin.
+  The shared persistent fraction is the largest, across these five bins,
+  of the smaller of the two per-side strong-cell fractions. A fraction at
+  least 0.6 yields a `persistent_narrowband_like` suggestion, unless the
+  drifting-track test also passes in which case return unknown.
+- For track hints, collect the strongest spectral bin per clean frame when
+  it is at least 12 dB above global noise and within 200 Hz of the event
+  peak. Form 0.5 s buckets, requiring at least half the nominal frames
+  with usable maxima in each bucket and eight populated buckets on each
+  side. Fit a straight line to bucket median times/frequencies for events
+  no longer than 10 s. Require absolute slope at least 3 Hz/s, at least
+  80% residuals within two bins, predicted span at least three bins, and
+  prediction at the event midpoint within two bins of the recorded peak.
+  This yields `drifting_track_like`, a morphology hint possibly consistent
+  with an aircraft or other drift, not an aircraft identification.
+- Record nearby original candidate IDs when non-overlapping intervals in
+  the same segment are at most three seconds apart and peak frequencies
+  differ by at most two bins (plus 0.02 Hz rounding tolerance). Links are
+  symmetric. This is not a grouping algorithm or proof of a shared signal;
+  no candidate is merged or discarded.
+- Otherwise return unknown. Absence of persistent or drifting signatures
+  is not evidence that the origin was meteoric.
+
+The straight-line track test is provisional, not a generalized track
+association method; crossing, curved, interrupted or weak signals may be
+missed. Frequency offsets and drift are apparent measurements, not velocity.
+The thresholds are recorded in the manifest and are not calibrated.
+The tool does not detect new events or estimate echo lifetime or meteor
+rates. Context coverage measures available clean frames in these particular
+windows; it is **not** observing exposure for activity-rate calculations.
+
+### Provenance and resource usage
+
+The tool scans the named continuous archives of the copied session, hashing
+each compressed file it reads, inspecting timestamp arrays, and decompressing
+the spectral matrix only for archives overlapping a candidate/context interval.
+It retains reduced frame information per candidate in memory. Up to 64 MiB
+per compressed or expanded NPZ is allowed; long runs can use substantial disk
+I/O and memory. Run per session on a separate computer, not on the active Pi.
+
+It creates context.csv (one row per candidate, independent context suggestion,
+reason, clean coverage, occupancy, track features and nearby IDs) and
+manifest.json (completion marker with code, metadata and event-table hashes,
+per-archive hashes/status, parameters and output checksum). It checks the
+file inventory and metadata/event-table bytes again before publishing, but
+does not guarantee a consistent snapshot of concurrently changing archive
+contents. Use stable copies. Corrupt/unreadable named archives suppress
+positive suggestions for the whole run; missing archives result in incomplete
+coverage where needed. A valid matching manifest is required for use.
+
+The context and event-only manifests are distinct products, not equivalent
+schema revisions. A future dashboard can join these by session and candidate
+identity after verifying provenance; automated suggestions must not replace
+manual review.
+
+Synthetic unit tests cover persistence across chunks, drifting and stationary
+tracks, insufficient context, segment boundaries, overlaps, corrupt inputs,
+neighbor links and provenance. Tests on copied historical observations are
+integration smoke tests only. Independent scientific performance evaluation
+and dashboard integration remain pending.
