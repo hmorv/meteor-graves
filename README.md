@@ -703,3 +703,11 @@ See the [LICENSE](LICENSE) file for the project's license terms.
 ---
 
 Developed by **EA6AJT — Palma de Mallorca, Balearic Islands, Spain (JM19HN)**.
+
+## Experimental offline morphology suggestions
+
+Use `classify.py` on a stable copy of a closed session, not on the active
+acquisition installation. It writes independent suggestions and a manifest
+without changing original detections or manual review. See
+[offline classification](docs/offline-classification.md) for the command,
+provisional rules and scientific limitations.

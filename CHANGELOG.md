@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add experimental offline morphology suggestions from event NPZ copies,
+  with independent feature CSV and versioned provenance manifest. Suggestions
+  are not manual decisions or validated meteor classifications; acquisition,
+  reporting schemas and campaign statistics are unchanged.
+
 - Add a configurable total report storage budget including abandoned staging,
   independent of the per-run work budget; default to a 3072 MiB safety margin
   and a one-hour snapshot grace period. Add explicit historical report revisions
