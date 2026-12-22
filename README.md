@@ -721,3 +721,10 @@ runs for the same stable session copy, verifies provenance and produces
 separate, explainable triage suggestions. No automated label becomes a manual
 decision or a confirmed meteor count. See the same guide for the three-step
 workflow, including conflict handling and limitations.
+
+Daily HTML reports accept repeatable `--combined-run` options for completed
+combined runs on the same closed copies. Suggestions, conflicts and
+provenance appear separately from manual decisions. The default scientific
+JSON/CSV outputs and statistics do not change; scheduled reports do not run
+classification. See the [offline classification guide](docs/offline-classification.md)
+for the opt-in dashboard workflow.

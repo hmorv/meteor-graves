@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Opt-in combined classifier suggestions in the offline daily HTML dashboard:
+  verified run/source identity and checksums, separate per-category counts,
+  filters, conflict flags, viewer reasoning and provenance. Distinguish
+  unanalyzed candidates from unknown suggestions. Add a draft-aware pending
+  review queue and next-pending viewer navigation. Scientific JSON/CSV,
+  manual labels, exposure/rates and scheduled reporting are unchanged.
+
 - Add independent offline combination of event morphology and continuous
   context suggestions. Verify matching source and derived-run checksums,
   schemas, settings and candidate identities; preserve both suggestions and

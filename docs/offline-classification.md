@@ -1,6 +1,6 @@
 # Experimental offline candidate classification
 
-Status: three development milestones, each version 0.1.0. Not a validated
+Status: three analytical milestones (each version 0.1.0) and experimental dashboard integration. Not a validated
 meteor classifier. No change to acquisition, live candidates, review
 decisions, dashboard, daily statistics or production services.
 
@@ -293,3 +293,48 @@ coverage and links, archive failure, simulation, empty runs and output
 isolation. Historical smoke tests do not establish classification accuracy.
 Before statistical use or deployment, review a predefined representative
 sample and non-triggered windows under the documented scientific protocol.
+
+## Dashboard integration (fourth milestone)
+
+Generate a daily HTML report from the same **stable closed session copies**
+on a separate computer. Provide completed combined runs explicitly:
+
+```bash
+python daily_report.py --data-dir copied-sessions --date 2026-12-22 --output-dir analysis/reports --with-spectrograms --combined-run analysis/SESSION_ID-combined01
+```
+
+Repeat `--combined-run PATH` once for each analyzed session represented in the
+requested report. The output root must be separate from the observation tree
+and the combined runs. A supplied run that does not match a unique session in
+the report, is synthetic, incomplete, corrupt, stale or incompatible aborts
+generation before the report files are written. Runs are not automatically
+discovered; sessions without an explicitly supplied run are **not analyzed**,
+distinct from a classifier result of unknown.
+
+The loader verifies supported schemas, policy, source metadata/event hashes,
+combined CSV checksum, complete candidate identity and counts, valid evidence
+labels/reasons, decision consistency and the matching UTC-day subset.
+It records the declared upstream hashes, combined run and loader hashes.
+It does not rehash original NPZ spectra or read upstream run files; it is
+not an authenticity check or independent scientific validation. Preserve
+those files and the stable source copies for reproduction. Never reuse
+derived results after replacing source archives. The report is still not
+a consistent snapshot of changing files.
+
+The HTML-only presentation data contains full-day suggestion counts and
+filter-dependent counts, automatic label filtering and conflict filtering,
+per-candidate evidence in the viewer, nearby IDs (not merged), and a static
+provenance/decision table. The review queue uses an existing draft if present,
+otherwise the original classification; Next pending moves forward within the
+current sorted filtered candidate list. Editing a draft does not change
+the automatic suggestion or scientific totals. Pending filters are refreshed
+when the viewer closes. Export drafts explicitly for durable storage.
+Without the optional run inputs the automatic suggestion section is absent.
+
+The existing summary.json v2, events.csv, hourly.csv and manual review export
+schemas are unmodified; candidate data exports do not include automatic
+suggestions. The independent combined.csv remains the scientific triage
+artifact. Report-wide exposure, raw candidate rates and manually assessed
+probable echo counts are untouched. No scheduled updater, service or detector
+change is included. This is a desktop offline workflow until independently
+validated.

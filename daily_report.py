@@ -436,13 +436,18 @@ def build_report(data_dir, day, now=None):
     }
 
 
-def write_report(report, data_dir, output_dir, with_spectrograms=False, operation_warnings=None):
+def write_report(report, data_dir, output_dir, with_spectrograms=False, operation_warnings=None,
+                 combined_runs=()):
     if parse_date(report["date_utc"]).isoformat() != report["date_utc"]:
         raise ValueError("Invalid report date.")
     destination = contained_path(output_dir, report["date_utc"])
     data = Path(data_dir).resolve()
     if destination == data or data in destination.parents or destination in data.parents:
         raise ValueError("Report output must be outside the observation data directory.")
+    suggestions = None
+    if combined_runs:
+        from report_suggestions import load_suggestions
+        suggestions = load_suggestions(report, data, destination, combined_runs)
     destination.mkdir(parents=True, exist_ok=True)
     for filename in ("summary.json", "events.csv", "hourly.csv", "report.html"):
         path = destination / filename
@@ -460,6 +465,8 @@ def write_report(report, data_dir, output_dir, with_spectrograms=False, operatio
             writer.writeheader()
             writer.writerows(rows)
     presentation = package_spectrograms(report, data, destination) if with_spectrograms else None
+    if suggestions is not None:
+        presentation = dict(presentation or {}, suggestions=suggestions)
     (destination / "report.html").write_text(html_report(report, presentation), encoding="utf-8")
     warnings = (presentation or {}).get("warnings", []) + write_index(output_dir)
     if operation_warnings is not None:
@@ -477,14 +484,16 @@ def main():
     parser.add_argument("--output-dir", type=Path, default=Path("reports") / "daily")
     parser.add_argument("--with-spectrograms", action="store_true",
                         help="Generate candidate PNGs in the report package (reads event spectra).")
+    parser.add_argument("--combined-run", type=Path, action="append", default=[],
+                        help="Completed combined run for a session in this report; repeat per session.")
     args = parser.parse_args()
     try:
         day = parse_date(args.date)
         report = build_report(args.data_dir, day)
         operation_warnings = []
         destination = write_report(report, args.data_dir, args.output_dir,
-                                   args.with_spectrograms, operation_warnings)
-    except (OSError, ValueError) as error:
+                                   args.with_spectrograms, operation_warnings, args.combined_run)
+    except (OSError, ValueError, KeyError, TypeError, csv.Error) as error:
         parser.exit(2, f"ERROR: {error}\n")
     print(f"Report written to {destination}")
     for warning in report["warnings"] + operation_warnings:
