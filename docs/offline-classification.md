@@ -1,6 +1,6 @@
-# Experimental offline morphology suggestions
+# Experimental offline candidate classification
 
-Status: first development milestone, version 0.1.0. Not a validated
+Status: three development milestones, each version 0.1.0. Not a validated
 meteor classifier. No change to acquisition, live candidates, review
 decisions, dashboard, daily statistics or production services.
 
@@ -209,3 +209,87 @@ tracks, insufficient context, segment boundaries, overlaps, corrupt inputs,
 neighbor links and provenance. Tests on copied historical observations are
 integration smoke tests only. Independent scientific performance evaluation
 and dashboard integration remain pending.
+
+## Combined triage (third milestone)
+
+Use the same stable closed session copy and the two completed runs. The
+combiner does not load spectral matrices again, run detection, edit manual
+review, group candidates or modify the report. Example complete workflow
+(choose fresh output directories for each execution):
+
+```bash
+python classify.py --session copied-sessions/SESSION_ID --closed-copy --output-dir analysis/SESSION_ID-morph01
+python classify_context.py --session copied-sessions/SESSION_ID --closed-copy --output-dir analysis/SESSION_ID-context01
+python classify_combined.py --session copied-sessions/SESSION_ID --closed-copy --morphology-dir analysis/SESSION_ID-morph01 --context-dir analysis/SESSION_ID-context01 --output-dir analysis/SESSION_ID-combined01
+```
+
+All inputs must be separate directories. Preserve the source directory name,
+original metadata and event-table bytes. Run the two upstream tools from the
+same checkout; the combined tool requires matching upstream classify.py
+hashes, supported 0.1.0 versions, their known parameters and schema version 1.
+Source metadata/CSV hashes must agree with both manifests. The tool verifies
+the two output CSV hashes, exact row identity (session, version, candidate ID,
+UTC start and quality), complete candidate sets, declared counts, compatible
+labels/reasons, context coverage and symmetric nearby IDs. It rechecks these
+input file bytes before publishing. Malformed or incompatible inputs abort
+rather than silently dropping candidates. Use --allow-simulation at all three
+stages for synthetic sources only.
+
+### Ordered decision policy
+
+The rule table is provisional, designed conservatively without calibration to
+the campaign. A valid context result requires at least 80% clean coverage
+on each side and either a specific pattern or the explicit
+`no_specific_context_pattern` reason.
+
+| Condition (first match wins) | Combined suggestion / reason |
+|---|---|
+| Original quality is not candidate | unknown / flagged_live_event |
+| Event archive unavailable | unknown / event_archive_unavailable |
+| Context reports conflicting patterns | unknown / conflicting_context_evidence |
+| Context unusable (incomplete inventory, coverage or incompatible grid) | unknown / context_unusable |
+| Persistent context and meteor-like or broadband-like morphology | unknown / conflicting_morphology_context |
+| Persistent context and carrier-like morphology | carrier_like / local_and_continuous_persistence |
+| Persistent context and unknown morphology | carrier_like / continuous_persistence_only |
+| Drift context and any non-unknown morphology | unknown / conflicting_morphology_context |
+| Drift context and unknown morphology | drifting_track_like / continuous_drift_only |
+| No specific context pattern and meteor-like morphology | meteor_like / localized_transient_no_specific_context_pattern |
+| No specific context pattern and carrier-like morphology | carrier_like / local_persistence_only |
+| No specific context pattern and broadband-like morphology | broadband_like / broad_event_no_specific_context_pattern |
+| Otherwise | unknown / ambiguous_evidence |
+
+A missing pattern is not evidence of meteoric origin. A local transient
+retains its morphology hint only when context is usable and no specific
+contradictory pattern was found. A drifting track is not an aircraft
+identification; broad or persistent signatures are not proof of interference.
+Unknown does not mean non-meteor. Nearby candidate IDs are retained for review
+but neither change the decision nor imply that two candidates are one event.
+No probability or numerical confidence is claimed. Every result explicitly
+requires independent review, including the non-meteor-like suggestions.
+
+### Outputs and limits
+
+- combined.csv: original candidate identity and quality, combined suggestion
+  and decision reason, explicit review_required=yes, morphology and context
+  suggestions and their reasons, event archive status/hash, context coverage,
+  and nearby IDs. Input order is the original events.csv order.
+- manifest.json: completion marker, combined algorithm/version and source
+  code hashes, source metadata/event hashes, exact upstream manifest and CSV
+  hashes, upstream versions, rule policy, simulation flag, counts by suggestion
+  and reason, output checksum and execution environment.
+
+The combiner verifies derived-file integrity and source-table consistency,
+not authenticity or scientific correctness of upstream results. It does not
+rehash original NPZ files; their provenance remains in the upstream runs.
+Retain those exact manifests, CSVs, source archives and code revision. Do not
+combine runs from changing sessions or reuse stale results after replacing
+archives. A run without a matching completion manifest is incomplete.
+Counts are counts of candidates in one derived run, not meteor detections,
+rates, observing exposure or shower assignments.
+
+Synthetic tests exercise the ordered rules, full three-tool workflow, source
+and derived checksum mismatches, candidate-set/identity mismatches, invalid
+coverage and links, archive failure, simulation, empty runs and output
+isolation. Historical smoke tests do not establish classification accuracy.
+Before statistical use or deployment, review a predefined representative
+sample and non-triggered windows under the documented scientific protocol.

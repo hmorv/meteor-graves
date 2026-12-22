@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add independent offline combination of event morphology and continuous
+  context suggestions. Verify matching source and derived-run checksums,
+  schemas, settings and candidate identities; preserve both suggestions and
+  explicit decision reasons. Insufficient or conflicting evidence stays
+  unknown. All candidates still require review; no detector, manual review,
+  reporting or campaign-statistics changes.
+
 - Add independent experimental continuous-spectrum context analysis for closed
   session copies: persistence and drift hints, coverage, nearby candidate
   links, and a separate CSV with an archive provenance manifest. No event

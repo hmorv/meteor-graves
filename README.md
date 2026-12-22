@@ -715,3 +715,9 @@ provisional rules and scientific limitations.
 The independent `classify_context.py` tool adds experimental continuous
 context hints and nearby candidate links. It writes a separate manifest and CSV;
 see the same [offline classification guide](docs/offline-classification.md).
+
+The third experimental tool, `classify_combined.py`, joins the two completed
+runs for the same stable session copy, verifies provenance and produces
+separate, explainable triage suggestions. No automated label becomes a manual
+decision or a confirmed meteor count. See the same guide for the three-step
+workflow, including conflict handling and limitations.

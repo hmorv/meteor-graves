@@ -8,7 +8,7 @@ release announcement or a commitment to delivery dates.
 | P0 — Preserve campaign observations | Active | Sessions backed up, coverage and interruptions documented; original outputs preserved |
 | P1 — Stabilize acquisition | Hotfix deployed; sustained validation pending | 1.1.1 software regression passes and sustained Raspberry Pi acquisition is documented |
 | P2 — Validate scientific performance | Planned | Sensitivity and false-candidate measurements reported with conditions and uncertainty |
-| P3 — Reproducible offline analysis | Event and context triage prototypes | Versioned derived outputs, provenance and tests; no mutation of live detections |
+| P3 — Reproducible offline analysis | Combined triage prototype | Versioned derived outputs, provenance and tests; no mutation of live detections |
 | P4 — Decouple archive writes if justified | Proposal | Bounded writer and measured benefit without DSP/schema regression |
 | P5 — Multi-SDR support | Proposal | Airspy parity first, tested RTL-SDR adapter second |
 | P6 — Campaign reporting | Development | Reproducible hourly exposure, classifications, uncertainty and figures |
@@ -50,6 +50,9 @@ release announcement or a commitment to delivery dates.
   integrating into reporting. A separate continuous-context prototype now records
   persistent/drifting hints and nearby candidate links; robust aircraft association
   and scientific validation remain planned.
+- An independent combination tool now joins completed event and context runs
+  with provenance checks and conservative, explainable rules. Dashboard
+  integration, reference samples and independent evaluation remain planned.
 
 - Define a derived-run manifest with detector version, source session,
   archived input hashes, algorithm parameters and output schema version.
