@@ -1,0 +1,105 @@
+# Changelog
+
+## Unreleased
+
+- Add a configurable total report storage budget including abandoned staging,
+  independent of the per-run work budget; default to a 3072 MiB safety margin
+  and a one-hour snapshot grace period. Add explicit historical report revisions
+  for late closed-session copies without replacing existing reports.
+- Bound report snapshot retention with an open-page grace period, archive older
+  daily packages once, check an explicitly supplied detector reserve and report
+  work budget, and distinguish copied-session, report-generation and unchecked
+  live status. Old HTTP pages can discover a newer snapshot without discarding
+  drafts. Storage checks are best-effort; active-session snapshots and Pi
+  resource safety remain unvalidated.
+- Add locked staged report snapshots, atomic snapshot selection, UTC rollover
+  checks, a status JSON snapshot and non-installed 15-minute systemd examples.
+  Add provenance-checked incremental PNG reuse and browser-tab draft recovery.
+  Publication and reporting load have not been validated on the campaign Pi.
+- Improve the standalone dashboard for mobile and desktop, including responsive
+  charts, candidate cards, compact durations and clearer review draft save state.
+  Scientific calculations, JSON v2 and scientific CSV formats are unchanged.
+- The maintainer reports testing the previous interactive reporting implementation
+  on Raspberry Pi on 21 December 2026 using two historical detector 1.0.0
+  sessions. The new mobile presentation and concurrent automated reporting load
+  remain unvalidated on Raspberry Pi; sustained detector 1.1.1 validation remains
+  pending.
+- Add opt-in candidate spectrogram packaging, a keyboard-accessible viewer,
+  separate CSV review drafts with conflict checks, and a static report index.
+  Add a temporary read-only local HTTP server restricted to report files.
+  These tools remain development software.
+- Add a standalone interactive daily HTML presentation with report-wide
+  coverage, filtered event charts and candidate explorer, light/dark themes,
+  optional packaged spectrogram viewing and static no-JavaScript tables.
+  The existing JSON schema, CSV outputs, exposure and rate calculations remain
+  unchanged. Browser presentation is development software, not field-validated.
+- Add read-only observation status and UTC daily reporting tools. Reports
+  union archived frame-centred exposure, disclose missing or incompatible
+  data, withhold ambiguous rates, preserve manual classifications, and
+  separate raw candidates from reviewed probable echoes.
+- Add reporting tests and document the reporting method and limitations.
+  Independent review reported successful offline analysis of two real
+  detector 1.0.0 session copies and verified 108 original files unchanged.
+  This independent review did not establish sustained detector 1.1.1 validation.
+- Preserve incomplete sessions when health/metadata indicate they may affect
+  the day, and withhold affected rates. Compare receiver-source metadata and
+  distinguish unknown compatibility from matching recorded settings.
+- Avoid unnecessary historical archive reads using consistent detector health
+  records, with a fallback when timing information is ambiguous. The report
+  JSON schema version is now 2 and hourly CSV includes compatibility status.
+
+## 1.1.1 (deployed hotfix; not formally released)
+
+- The maintainer reports 26/26 software tests passing on the reference
+  Raspberry Pi (ARM64) at commit `5de0b38` on 21 December 2026. Production
+  restarted at 19:47:50 UTC via a systemd override; the new session metadata
+  confirmed detector 1.1.1, effective queue capacity 512 blocks, Airspy library
+  1.6.8 and firmware R6.0.0-CD. This records deployment, not sustained
+  operational or scientific validation. See the campaign intervention log.
+
+- Preserve the detector's FFT, window, overlap, frequency correction, noise
+  baseline, broadband veto, event segmentation, and default threshold.
+- Replace platform-dependent numeric hashes with a reference fixture generated
+  from detector 1.0.0, portable quantized-spectrum tolerances, strict detection
+  and schema checks, and exact within-environment repeatability tests.
+- Replace station-specific code defaults with generic station metadata and
+  validate loaded configuration values.
+- Record queue occupancy, controller-reported losses, internally discarded
+  samples and pending samples abandoned during a processing failure, archive
+  write duration, processing time, free space, clock-step warnings, shutdown
+  reason, and native Airspy library version.
+- Drain queued samples after a requested stop or queue overflow, while keeping
+  the stop-on-overflow policy.
+- Preserve a processing or storage exception when a pending queue-overflow
+  error is also present, record each error once, and keep the overflow block,
+  controller losses, and shutdown backlog as separate counts.
+- Preserve initialization exceptions when native receiver cleanup also fails;
+  log the secondary cleanup error.
+- Make session metadata and manual-review updates atomic, preserve existing
+  human classifications, tolerate incomplete sessions, and document the
+  read-modify-replace race between concurrent review processes.
+- Run the pinned Python 3.11 test suite on Ubuntu and Windows x86_64.
+- Distinguish the historical detector 1.0.0 field acquisition from the
+  detector 1.1.0 queue measurements and the subsequently deployed detector 1.1.1
+  hotfix. Sustained validation remains pending.
+- Increase the default bounded acquisition queue from 64 to 512 blocks, allow
+  a validated `queue_capacity_blocks` override from 1 to 4,096, and record the
+  effective queue capacity in session metadata. Stop-on-overflow and existing
+  loss accounting are unchanged.
+- Document the Raspberry Pi 4 queue and NPZ write-latency observations from
+  detector 1.1.0. The larger queue is intended to absorb temporary latency
+  peaks, not sustained throughput deficits. A decoupled bounded archive writer
+  is documented as a future proposal only.
+- Document remaining scientific limits, operational validation needs, and the
+  CITATION.cff metadata.
+- Document a future multi-SDR acquisition architecture; no additional SDR
+  backend or offline redetection is included.
+
+## Known limitations
+
+- CI on x86_64 is not ARM64/ARMHF, Raspberry Pi, or SDR validation.
+- Weak/short echo sensitivity, multi-seed false-positive rates, long-duration
+  acquisition stability, and sustained detector 1.1.1 field behavior remain unvalidated.
+- Archived spectra are quantized and do not contain raw IQ; offline redetection
+  and algorithm changes require separately versioned outputs and validation.
+- Concurrent `manual_review.csv` read-modify-replace operations are not locked.

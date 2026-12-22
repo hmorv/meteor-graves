@@ -1,25 +1,35 @@
 #!/usr/bin/env python3
-"""EA6AJT — passive GRAVES meteor echo candidate recorder, v1.0."""
+"""Passive GRAVES meteor echo candidate recorder."""
 import argparse, csv, ctypes as C, ctypes.util, datetime as dt, json, math
-import os, platform, queue, shutil, signal, sys, time, uuid
+import os, platform, queue, shutil, signal, sys, threading, time, uuid
 from collections import deque
 from pathlib import Path
 import numpy as np
 from scipy import fft
 import scipy
 
-VERSION = "1.0.0"
+VERSION = "1.1.1"
 RADAR = 143050000
 DEFAULTS = dict(center_hz=143040000, half_band_hz=2500, correction_hz=0,
                 threshold_db=13, min_hits=2, release_s=0.25, warmup_s=8,
                 baseline_s=60, archive_s=30, min_free_gib=2, max_event_s=120,
                 gain_mode="fixed", attenuation_step=0, preamp=0,
-                station="EA6AJT", locator="JM19HN", antenna="Diamond X-30; RG-213 ~10 m",
-                sample_rate=0)
+                station="unspecified", locator="unspecified", antenna="unspecified",
+                sample_rate=0, queue_capacity_blocks=512)
 def utc(t=None):
     return dt.datetime.fromtimestamp(time.time() if t is None else t, dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
 def log(s):
     print(utc(), s, flush=True)
+
+def atomic_json(path, value):
+    temporary_path = path.with_suffix(".tmp")
+    with open(temporary_path, "w", encoding="utf-8") as stream:
+        json.dump(value, stream, indent=2)
+        stream.write("\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary_path, path)
+
 def atomic_npz(path, **kw):
     with open(path.with_suffix(".tmp"),"wb") as f:
         np.savez_compressed(f, **kw)
@@ -29,17 +39,87 @@ def atomic_npz(path, **kw):
 def qdb(p):
     return np.rint(np.clip(p,-300,100)*10).astype(np.int16)
 
+class CleanupError(RuntimeError):
+    def __init__(self, errors):
+        self.errors = errors
+        super().__init__("; ".join(str(error) for error in errors))
+
+class AcquisitionError(RuntimeError):
+    def __init__(self, reason, message, controller_reported_samples=None,
+                 internal_discarded_samples=None, pending_samples=None,
+                 loss_unknown=False, queue_snapshot=None,
+                 pending_samples_disposition="not_drained"):
+        self.reason = reason
+        self.controller_reported_samples = controller_reported_samples
+        self.internal_discarded_samples = internal_discarded_samples
+        self.pending_samples = pending_samples
+        self.loss_unknown = loss_unknown
+        self.queue_snapshot = queue_snapshot or {}
+        self.pending_samples_disposition = pending_samples_disposition
+        self.recorded = False
+        super().__init__(message)
+
+class BoundedSampleQueue:
+    def __init__(self, maxsize):
+        self.maxsize = maxsize
+        self._items = deque()
+        self._condition = threading.Condition()
+        self._max_depth = 0
+        self._max_pending_samples = 0
+
+    def put_nowait(self, item):
+        with self._condition:
+            if len(self._items) >= self.maxsize:
+                raise queue.Full
+            self._items.append(item)
+            self._max_depth = max(self._max_depth, len(self._items))
+            self._max_pending_samples = max(
+                self._max_pending_samples, self._pending_samples()
+            )
+            self._condition.notify()
+
+    def get(self, timeout=None):
+        deadline = None if timeout is None else time.monotonic() + timeout
+        with self._condition:
+            while not self._items:
+                if deadline is None:
+                    self._condition.wait()
+                    continue
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise queue.Empty
+                self._condition.wait(remaining)
+            return self._items.popleft()
+
+    def _pending_samples(self):
+        return sum(len(item[0]) for item in self._items)
+
+    def snapshot(self):
+        with self._condition:
+            return {
+                "depth": len(self._items),
+                "pending_samples": self._pending_samples(),
+                "capacity": self.maxsize,
+                "peak_depth": self._max_depth,
+                "peak_pending_samples": self._max_pending_samples,
+            }
+
 class Transfer(C.Structure):
     _fields_ = [("device", C.c_void_p), ("ctx", C.c_void_p),
                 ("samples", C.POINTER(C.c_float)), ("sample_count", C.c_int),
                 ("dropped_samples", C.c_uint64)]
 CB = C.CFUNCTYPE(C.c_int, C.POINTER(Transfer))
+
+class LibraryVersion(C.Structure):
+    _fields_ = [("major_version", C.c_uint32), ("minor_version", C.c_uint32),
+                ("revision", C.c_uint32)]
+
 class Airspy:
     def __init__(self, cfg):
         name = ctypes.util.find_library("airspyhf")
-        if not name: raise RuntimeError("Instala airspyhf y libairspyhf1")
+        if not name: raise RuntimeError("Install airspyhf and libairspyhf1.")
         self.lib = C.CDLL(name); self.dev = C.c_void_p()
-        self.q = queue.Queue(maxsize=64); self.error = None
+        self.q = BoundedSampleQueue(maxsize=cfg["queue_capacity_blocks"]); self.error = None
         self.started = False
         self.bind("open",[C.POINTER(C.c_void_p)])
         for name, args in [
@@ -50,8 +130,9 @@ class Airspy:
             ("start",[CB,C.c_void_p])]:
             self.bind(name,[C.c_void_p]+args)
         if self.lib.airspyhf_open(C.byref(self.dev)) != 0:
-            raise RuntimeError("No se pudo abrir Airspy HF+: revisa USB, permisos y otros procesos")
+            raise RuntimeError("Could not open Airspy HF+: check USB, permissions, and other processes.")
         try:
+            self.library_version = self.read_library_version()
             n=C.c_uint32()
             self.call("get_samplerates",C.byref(n),0)
             arr=(C.c_uint32*n.value)()
@@ -59,7 +140,7 @@ class Airspy:
             self.rates=sorted(int(v) for v in arr)
             viable=[r for r in self.rates if r >= 96000]
             self.fs=cfg["sample_rate"] or min(viable)
-            if self.fs not in viable: raise RuntimeError(f"Tasa no válida: {self.rates}")
+            if self.fs not in viable: raise RuntimeError(f"Unsupported sample rate; available rates: {self.rates}")
             self.call("set_samplerate",self.fs)
             self.call("set_freq",cfg["center_hz"])
             self.settings={}
@@ -69,7 +150,7 @@ class Airspy:
                 if cfg["gain_mode"]=="auto" and key!="set_hf_agc": continue
                 rc=getattr(self.lib,"airspyhf_"+key)(self.dev,value)
                 self.settings[key]={"requested":value,"return_code":rc}
-                if rc: log(f"AVISO: control {key} no aceptado ({rc}); ganancia no verificada")
+                if rc: log(f"WARNING: control {key} was rejected ({rc}); gain is unverified.")
             try:
                 fn=self.lib.airspyhf_version_string_read
                 fn.argtypes=[C.c_void_p,C.c_char_p,C.c_uint8]; fn.restype=C.c_int
@@ -77,37 +158,126 @@ class Airspy:
                 self.firmware=b.value.decode(errors="replace") if fn(self.dev,b,64)==0 else "unknown"
             except AttributeError: self.firmware="unknown"
             self.cb=CB(self.callback)
-        except BaseException:
-            self.close(); raise
+        except BaseException as error:
+            try:
+                self.close()
+            except BaseException as cleanup_error:
+                log(f"ERROR while cleaning up failed receiver initialization: {cleanup_error}")
+                raise error from cleanup_error
+            raise
+    def read_library_version(self):
+        try:
+            fn = self.lib.airspyhf_lib_version
+        except AttributeError:
+            return "unknown"
+        version = LibraryVersion()
+        fn.argtypes = [C.POINTER(LibraryVersion)]
+        fn.restype = None
+        fn(C.byref(version))
+        return f"{version.major_version}.{version.minor_version}.{version.revision}"
     def bind(self,name,args):
         f=getattr(self.lib,"airspyhf_"+name); f.argtypes=args; f.restype=C.c_int
     def call(self,name,*args):
         rc=getattr(self.lib,"airspyhf_"+name)(self.dev,*args)
         if rc != 0: raise RuntimeError(f"airspyhf_{name}: {rc}")
     def callback(self,p):
+        sample_count = None
+        controller_dropped = None
         try:
-            t=p.contents; n=t.sample_count
-            if n<=0: return 0
-            samples=np.ctypeslib.as_array(t.samples,shape=(2*n,)).view(np.complex64).copy()
-            self.q.put_nowait((samples,time.time(),int(t.dropped_samples)))
+            transfer = p.contents
+            sample_count = int(transfer.sample_count)
+            controller_dropped = int(transfer.dropped_samples)
+            if sample_count <= 0:
+                return 0
+            samples = np.ctypeslib.as_array(
+                transfer.samples, shape=(2 * sample_count,)
+            ).view(np.complex64).copy()
+            wall_stamp = time.time()
+            monotonic_stamp = time.monotonic()
+            self.q.put_nowait(
+                (samples, wall_stamp, controller_dropped, monotonic_stamp)
+            )
             return 0
+        except queue.Full:
+            snapshot = self.q.snapshot()
+            self.error = AcquisitionError(
+                "queue_overflow",
+                "Acquisition queue overflow; the stream was stopped.",
+                controller_reported_samples=controller_dropped,
+                internal_discarded_samples=sample_count,
+                pending_samples=snapshot["pending_samples"],
+                queue_snapshot=snapshot,
+            )
+            return 1
         except Exception as e:
-            self.error=f"callback/queue: {e!r}"; return 1
+            snapshot = self.q.snapshot()
+            self.error = AcquisitionError(
+                "callback_error",
+                f"Acquisition callback failed: {e!r}",
+                controller_reported_samples=controller_dropped,
+                internal_discarded_samples=sample_count,
+                pending_samples=snapshot["pending_samples"],
+                loss_unknown=sample_count is None or controller_dropped is None,
+                queue_snapshot=snapshot,
+            )
+            return 1
     def start(self):
         self.call("start",self.cb,None); self.started=True
-    def blocks(self):
+    def stop(self):
+        if self.dev and self.started:
+            self.call("stop")
+            self.started = False
+    def blocks(self, stop_requested=None):
         self.start()
+        stop_sent = False
         while True:
-            if self.error: raise RuntimeError(self.error)
+            if stop_requested and stop_requested() and not stop_sent:
+                self.stop()
+                stop_sent = True
             try: yield self.q.get(timeout=1)
             except queue.Empty:
+                if self.error:
+                    self.error.pending_samples_disposition = "drained"
+                    raise self.error
+                if stop_requested and stop_requested() and not stop_sent:
+                    self.stop()
+                    stop_sent = True
+                    continue
+                if stop_sent:
+                    return
                 if not self.lib.airspyhf_is_streaming(self.dev):
-                    raise RuntimeError("Flujo Airspy detenido")
-                raise RuntimeError("Sin muestras durante 1 segundo")
+                    raise AcquisitionError(
+                        "stream_stopped",
+                        "The Airspy stream stopped unexpectedly.",
+                        loss_unknown=True,
+                        pending_samples=0,
+                        queue_snapshot=self.q.snapshot(),
+                    )
+                raise AcquisitionError(
+                    "stream_timeout",
+                    "No samples were received for one second.",
+                    loss_unknown=True,
+                    pending_samples=0,
+                    queue_snapshot=self.q.snapshot(),
+                )
     def close(self):
+        errors = []
         if self.dev:
-            if self.started: self.lib.airspyhf_stop(self.dev)
-            self.lib.airspyhf_close(self.dev); self.dev=C.c_void_p()
+            if self.started:
+                try:
+                    self.call("stop")
+                except Exception as error:
+                    errors.append(error)
+                self.started = False
+            try:
+                result = self.lib.airspyhf_close(self.dev)
+                if result != 0:
+                    errors.append(RuntimeError(f"airspyhf_close returned {result}"))
+            except Exception as error:
+                errors.append(error)
+            self.dev=C.c_void_p()
+        if errors:
+            raise CleanupError(errors)
 
 class Recorder:
     event_fields=["id","utc_start","utc_end","duration_s","peak_bin_snr_db",
@@ -115,13 +285,18 @@ class Recorder:
                   "quality","segment","spectrogram"]
     def __init__(self,cfg,fs,root,simulation=False,source_meta=None):
         self.c=cfg; self.fs=fs; self.sim=simulation
+        self.processing_seconds=0.0; self.processed_samples=0
+        self.archive_write_seconds=0.0; self.event_write_seconds=0.0
+        self.queue_diagnostics={}; self.internal_discarded_samples=0
+        self.pending_samples_discarded_at_shutdown=0
+        self.unknown_loss_events=0; self.clock_offset=None
         self.n=2**round(math.log2(fs*0.085))
         self.hop=self.n//4; self.step=self.hop/fs
         self.win=np.hanning(self.n).astype(np.float32); self.win_sum=float(self.win.sum())
         self.freq=fft.fftshift(fft.fftfreq(self.n,1/fs))+cfg["center_hz"]-RADAR-cfg["correction_hz"]
         self.mask=np.abs(self.freq)<=cfg["half_band_hz"]
         if not np.any(self.mask) or abs(RADAR+cfg["correction_hz"]-cfg["center_hz"])+cfg["half_band_hz"]>=fs*.4:
-            raise ValueError("Banda fuera de zona útil; comprueba centro/tasa/corrección")
+            raise ValueError("Frequency band is outside the usable range; check center, sample rate, and correction.")
         self.freq=self.freq[self.mask]
         self.path=Path(root)/(dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")+"_"+uuid.uuid4().hex[:6]+("_SIM" if simulation else ""))
         self.path.mkdir(parents=True)
@@ -129,43 +304,122 @@ class Recorder:
         self.meta=dict(version=VERSION,config=cfg,source=source_meta,simulation=simulation,
                        utc_created=utc(),python=sys.version,platform=platform.platform(),
                        numpy=np.__version__,scipy=scipy.__version__,sample_rate=fs,
+                       queue_capacity_blocks=(
+                           source_meta.get("queue_capacity_blocks")
+                           if isinstance(source_meta,dict)
+                           else None
+                       ),
                        fft_size=self.n,hop_samples=self.hop,bin_hz=fs/self.n,
                        hop_s=self.step,window="Hann",enbw_hz=float(fs*np.sum(self.win**2)/(self.win.sum()**2)),
                        power="10 log10(abs(FFT(window*x)/sum(window))**2); quantized 0.1 dBFS/bin",
                        nominal_hz=RADAR,clock="host UTC inferred from first callback end minus block duration; sample clock thereafter")
-        (self.path/"session.json").write_text(json.dumps(self.meta,indent=2))
+        atomic_json(self.path/"session.json",self.meta)
         self.ef=open(self.path/"events.csv","w",newline="",buffering=1)
         self.ew=csv.DictWriter(self.ef,fieldnames=self.event_fields); self.ew.writeheader()
         self.hf=open(self.path/"health.jsonl","w",buffering=1)
         self.chunk=[]; self.chunk_id=0; self.ev_id=0; self.segment=-1; self.total_frames=0
         self.gaps=0; self.drop_total=0; self.event=None; self.history=deque(maxlen=math.ceil(2/self.step))
         self.reset(None)
-        log(f"Sesión {self.path}; FFT={self.n}, bin={fs/self.n:.2f} Hz, salto={self.step*1000:.1f} ms")
+        log(f"Session {self.path}; FFT={self.n}, bin={fs/self.n:.2f} Hz, hop={self.step*1000:.1f} ms.")
     def health(self,kind,**kw):
         self.hf.write(json.dumps(dict(utc=utc(),type=kind,**kw))+"\n")
+    def observe_queue(self,statistics):
+        if statistics:
+            self.queue_diagnostics=dict(statistics)
+    def record_acquisition_failure(self,error):
+        if error.recorded:
+            return
+        reported=error.controller_reported_samples
+        discarded=error.internal_discarded_samples
+        self.observe_queue(error.queue_snapshot)
+        self.health(
+            "acquisition_loss",
+            reason=error.reason,
+            message=str(error),
+            controller_reported_samples=reported,
+            internal_discarded_samples=discarded,
+            estimated_lost_samples=None,
+            unknown_loss=error.loss_unknown,
+            pending_samples_at_failure=error.pending_samples,
+            pending_samples_disposition=error.pending_samples_disposition,
+            queue=self.queue_diagnostics,
+        )
+        if reported is not None:
+            self.drop_total+=reported
+        if discarded is not None:
+            self.internal_discarded_samples+=discarded
+        if error.loss_unknown:
+            self.unknown_loss_events+=1
+        error.recorded=True
+    def record_pending_samples_at_shutdown(self,statistics,reason,stop_failed):
+        pending=statistics["pending_samples"]
+        if stop_failed:
+            self.unknown_loss_events+=1
+            self.health(
+                "receiver_stop_failure",
+                reason=reason,
+                pending_samples_at_shutdown=pending,
+                unknown_loss=True,
+                queue=statistics,
+            )
+        if not pending:
+            return
+        self.pending_samples_discarded_at_shutdown+=pending
+        self.health(
+            "pending_samples",
+            reason=reason,
+            pending_samples_at_shutdown=pending,
+            pending_samples_disposition="discarded_during_shutdown",
+            count_status="exact",
+            unknown_loss=stop_failed,
+        )
+    def observe_clock(self,wall_stamp,monotonic_stamp):
+        offset=wall_stamp-monotonic_stamp
+        if self.clock_offset is not None:
+            change=offset-self.clock_offset
+            if abs(change)>=1.0:
+                self.health(
+                    "clock_discontinuity",
+                    offset_change_s=change,
+                    wall_utc=utc(wall_stamp),
+                    timestamp_basis="unchanged_sample_clock",
+                )
+        self.clock_offset=offset
+    def write_npz(self,path,**arrays):
+        started=time.perf_counter()
+        atomic_npz(path,**arrays)
+        return time.perf_counter()-started
     def reset(self,anchor):
         self.segment+=1; self.anchor=anchor; self.buf=np.empty(0,np.complex64)
         self.pos=0; self.samples=0; self.callback_offset=None; self.warm=[]; self.base=None
         self.history.clear(); self.event=None; self.pending=[]
     def gap(self,dropped,stamp,n):
-        self.finish_event("gap"); self.flush()
         self.gaps+=1; self.drop_total+=dropped
-        self.health("gap",lost_samples=dropped,segment=self.segment)
+        self.health("gap",lost_samples=dropped,
+                    controller_reported_samples=dropped,segment=self.segment)
+        self.finish_event("gap"); self.flush()
         self.reset(stamp-n/self.fs)
-    def feed(self,x,stamp,dropped=0):
-        if dropped: self.gap(dropped,stamp,len(x))
-        if self.anchor is None: self.anchor=stamp-len(x)/self.fs
-        self.samples+=len(x)
-        self.callback_offset=stamp-(self.anchor+self.samples/self.fs)
-        self.buf=np.concatenate((self.buf,x))
-        # Timestamp based on sample position rather than Python processing time.
-        while len(self.buf)>=self.n:
-            frame=self.buf[:self.n]
-            s=fft.fftshift(fft.fft(frame*self.win))/self.win_sum
-            p=10*np.log10(np.maximum(np.abs(s[self.mask])**2,1e-30))
-            t=self.anchor+(self.pos+self.n/2)/self.fs
-            self.process(t,p)
-            self.buf=self.buf[self.hop:]; self.pos+=self.hop
+    def feed(self,x,stamp,dropped=0,monotonic_stamp=None):
+        started=time.perf_counter()
+        try:
+            if monotonic_stamp is not None:
+                self.observe_clock(stamp,monotonic_stamp)
+            if dropped: self.gap(dropped,stamp,len(x))
+            if self.anchor is None: self.anchor=stamp-len(x)/self.fs
+            self.samples+=len(x)
+            self.callback_offset=stamp-(self.anchor+self.samples/self.fs)
+            self.buf=np.concatenate((self.buf,x))
+            # Timestamp based on sample position rather than Python processing time.
+            while len(self.buf)>=self.n:
+                frame=self.buf[:self.n]
+                s=fft.fftshift(fft.fft(frame*self.win))/self.win_sum
+                p=10*np.log10(np.maximum(np.abs(s[self.mask])**2,1e-30))
+                t=self.anchor+(self.pos+self.n/2)/self.fs
+                self.process(t,p)
+                self.buf=self.buf[self.hop:]; self.pos+=self.hop
+        finally:
+            self.processed_samples+=len(x)
+            self.processing_seconds+=time.perf_counter()-started
     def process(self,t,p):
         global_noise=float(np.median(p)+1.59)
         valid=self.base is not None
@@ -218,33 +472,129 @@ class Recorder:
         if not self.event: return
         e=self.event; self.event=None; self.ev_id+=1
         eid=f"E{self.ev_id:06d}"; rel=f"events/{eid}.npz"
-        atomic_npz(self.path/rel,**self.arrays(e["rows"]))
+        write_duration=self.write_npz(self.path/rel,**self.arrays(e["rows"]))
         row=dict(id=eid,utc_start=utc(e["start"]-self.step/2),utc_end=utc(e["last"]+self.step/2),
                  duration_s=round(e["last"]-e["start"]+self.step,4),peak_bin_snr_db=round(e["peak"],2),
                  doppler_peak_hz=round(e["dop"],2),doppler_min_hz=round(min(e["dops"]),2),
                  doppler_max_hz=round(max(e["dops"]),2),hits=e["hits"],quality=quality,
                  segment=self.segment,spectrogram=rel)
-        self.ew.writerow(row); log(f"{eid} {row['duration_s']} s, SNRbin {row['peak_bin_snr_db']} dB, D {row['doppler_peak_hz']} Hz ({quality})")
+        self.ew.writerow(row)
+        self.event_write_seconds+=write_duration
+        self.health("event_archive",event_id=eid,write_duration_s=write_duration)
+        log(f"{eid}: {row['duration_s']} s, bin SNR {row['peak_bin_snr_db']} dB, apparent Doppler {row['doppler_peak_hz']} Hz ({quality}).")
     def flush(self):
         if not self.chunk: return
         free=shutil.disk_usage(self.path).free/2**30
         if free<self.c["min_free_gib"]:
-            raise RuntimeError(f"Espacio libre insuficiente: {free:.2f} GiB")
+            raise RuntimeError(f"Insufficient free disk space: {free:.2f} GiB.")
         a=self.arrays(self.chunk); self.chunk_id+=1
         path=self.path/"spectra"/f"S{self.chunk_id:06d}.npz"
-        atomic_npz(path,**a)
+        write_duration=self.write_npz(path,**a)
+        self.archive_write_seconds+=write_duration
+        free_after=shutil.disk_usage(self.path).free/2**30
+        realtime_duration=self.processed_samples/self.fs
         self.health("archive",file=path.name,first_utc=utc(a["utc_unix"][0]),last_utc=utc(a["utc_unix"][-1]),
             frames=len(self.chunk),valid_frames=int(a["valid"].sum()),broadband_frames=int(a["broadband"].sum()),
             valid_seconds=float(a["valid"].sum()*self.step),free_gib=round(free,2),
             gaps=self.gaps,lost_samples=self.drop_total,events=self.ev_id,
-            callback_offset_s=self.callback_offset)
-        self.chunk=[]; log(f"{path.name}: {self.total_frames} tramas, {self.ev_id} candidatos, {self.gaps} huecos, {free:.1f} GiB libres")
-    def close(self):
+            callback_offset_s=self.callback_offset,
+            controller_reported_lost_samples=self.drop_total,
+            internal_discarded_samples=self.internal_discarded_samples,
+            unknown_loss_events=self.unknown_loss_events,
+            queue=self.queue_diagnostics,
+            write_duration_s=write_duration,
+            free_gib_after=round(free_after,2),
+            processing_elapsed_s=self.processing_seconds,
+            processing_realtime_ratio=(self.processing_seconds/realtime_duration
+                                       if realtime_duration else 0.0))
+        self.chunk=[]; log(f"{path.name}: {self.total_frames} frames, {self.ev_id} candidates, {self.gaps} reported gaps, {free_after:.1f} GiB free.")
+    def close(self,reason="completed"):
+        errors=[]
         try:
-            self.finish_event("interrupted"); self.flush()
-        finally:
-            self.health("stop",events=self.ev_id,gaps=self.gaps,lost_samples=self.drop_total)
-            self.ef.close(); self.hf.close()
+            self.finish_event("interrupted")
+        except Exception as error:
+            errors.append(error)
+        try:
+            self.flush()
+        except Exception as error:
+            errors.append(error)
+        try:
+            realtime_duration=self.processed_samples/self.fs
+            self.health(
+                "stop",
+                reason=reason,
+                events=self.ev_id,
+                gaps=self.gaps,
+                lost_samples=self.drop_total,
+                controller_reported_lost_samples=self.drop_total,
+                internal_discarded_samples=self.internal_discarded_samples,
+                pending_samples_discarded_at_shutdown=self.pending_samples_discarded_at_shutdown,
+                estimated_lost_samples=None,
+                unknown_loss_events=self.unknown_loss_events,
+                queue=self.queue_diagnostics,
+                archive_write_seconds=self.archive_write_seconds,
+                event_write_seconds=self.event_write_seconds,
+                processing_elapsed_s=self.processing_seconds,
+                processing_realtime_ratio=(self.processing_seconds/realtime_duration
+                                           if realtime_duration else 0.0),
+            )
+        except Exception as error:
+            errors.append(error)
+        for stream in (self.ef,self.hf):
+            try:
+                stream.close()
+            except Exception as error:
+                errors.append(error)
+        if errors:
+            raise CleanupError(errors)
+
+def cleanup_resources(receiver,recorder,reason,primary_error=None):
+    failures=[]
+    if receiver:
+        stop_failed=False
+        try:
+            receiver.stop()
+        except Exception as error:
+            stop_failed=True
+            failures.append(("receiver stop",error))
+        if recorder:
+            statistics=None
+            try:
+                statistics=receiver.q.snapshot()
+                recorder.observe_queue(statistics)
+            except Exception as error:
+                failures.append(("receiver diagnostics",error))
+            acquisition_error=getattr(receiver,"error",None)
+            if isinstance(acquisition_error,AcquisitionError):
+                if statistics is not None:
+                    acquisition_error.pending_samples_disposition = (
+                        "drained"
+                        if statistics["pending_samples"] == 0
+                        else "not_drained"
+                    )
+                try:
+                    recorder.record_acquisition_failure(acquisition_error)
+                except Exception as error:
+                    failures.append(("acquisition diagnostics",error))
+                if acquisition_error is not primary_error:
+                    failures.append(("acquisition",acquisition_error))
+            if statistics is not None:
+                try:
+                    recorder.record_pending_samples_at_shutdown(
+                        statistics,reason,stop_failed
+                    )
+                except Exception as error:
+                    failures.append(("receiver diagnostics",error))
+        try:
+            receiver.close()
+        except Exception as error:
+            failures.append(("receiver",error))
+    if recorder:
+        try:
+            recorder.close(reason)
+        except Exception as error:
+            failures.append(("recorder",error))
+    return failures
 
 def synth(fs,seconds,center,seed=42):
     """Fixed-seed complex IQ: stationary interferer and three injected echoes."""
@@ -259,21 +609,116 @@ def synth(fs,seconds,center,seed=42):
             x[j]+=a*np.exp(2j*np.pi*((f+df)*u+0.5*k*u*u))
         yield x.astype(np.complex64),start+(pos+n)/fs,0
 
+def validate_config(config):
+    integer_ranges = {
+        "center_hz": (1, 0xFFFFFFFF),
+        "half_band_hz": (1, None),
+        "sample_rate": (0, 0xFFFFFFFF),
+        "min_hits": (1, None),
+        "attenuation_step": (0, 8),
+        "preamp": (0, 1),
+        "queue_capacity_blocks": (1, 4096),
+    }
+    for key, (minimum, maximum) in integer_ranges.items():
+        value = config[key]
+        if type(value) is not int:
+            raise ValueError(f"Configuration field '{key}' must be an integer.")
+        if value < minimum or (maximum is not None and value > maximum):
+            bounds = (
+                f"{minimum} or greater"
+                if maximum is None
+                else f"{minimum} to {maximum}"
+            )
+            raise ValueError(f"Configuration field '{key}' must be {bounds}.")
+    if config["sample_rate"] and config["sample_rate"] < 96000:
+        raise ValueError(
+            "Configuration field 'sample_rate' must be 0 or at least 96000."
+        )
+
+    numeric_ranges = {
+        "correction_hz": (None, None),
+        "threshold_db": (0, None),
+        "release_s": (0, None),
+        "warmup_s": (0, None),
+        "baseline_s": (0, None),
+        "archive_s": (0, None),
+        "min_free_gib": (0, None),
+        "max_event_s": (0, None),
+    }
+    for key, (minimum, maximum) in numeric_ranges.items():
+        value = config[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"Configuration field '{key}' must be a number.")
+        try:
+            finite = math.isfinite(value)
+        except OverflowError:
+            finite = False
+        if not finite:
+            raise ValueError(f"Configuration field '{key}' must be finite.")
+        if minimum is not None:
+            violates_minimum = (
+                value < minimum if key == "min_free_gib" else value <= minimum
+            )
+            if violates_minimum:
+                operator = (
+                    "at least" if key == "min_free_gib" else "greater than"
+                )
+                raise ValueError(
+                    f"Configuration field '{key}' must be {operator} {minimum}."
+                )
+        if maximum is not None and value > maximum:
+            raise ValueError(
+                f"Configuration field '{key}' must not exceed {maximum}."
+            )
+
+    if config["gain_mode"] not in ("fixed", "auto"):
+        raise ValueError(
+            "Configuration field 'gain_mode' must be 'fixed' or 'auto'."
+        )
+    for key in ("station", "locator", "antenna"):
+        if not isinstance(config[key], str) or not config[key].strip():
+            raise ValueError(
+                f"Configuration field '{key}' must be a non-empty string."
+            )
+
+
+def load_config(path):
+    config = DEFAULTS.copy()
+    path = Path(path)
+    if path.exists():
+        try:
+            extra = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ValueError(
+                f"Could not read configuration file '{path}': {error}"
+            ) from error
+        if not isinstance(extra, dict):
+            raise ValueError("Configuration file must contain a JSON object.")
+        unknown = set(extra) - set(config)
+        if unknown:
+            raise ValueError(
+                f"Unknown configuration fields: {', '.join(sorted(unknown))}."
+            )
+        config.update(extra)
+    validate_config(config)
+    return config
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config",default=str(Path(__file__).with_name("config.json")))
     ap.add_argument("--out",default="data"); ap.add_argument("--probe",action="store_true")
     ap.add_argument("--simulate",action="store_true"); ap.add_argument("--seconds",type=float,default=0)
-    a=ap.parse_args(); cfg=DEFAULTS.copy()
-    if Path(a.config).exists():
-        extra=json.loads(Path(a.config).read_text())
-        if set(extra)-set(cfg): ap.error(f"Configuración desconocida: {set(extra)-set(cfg)}")
-        cfg.update(extra)
-    if cfg["gain_mode"] not in ("fixed","auto") or not 0<=cfg["attenuation_step"]<=8 or cfg["preamp"] not in (0,1):
-        ap.error("Configuración de ganancia incorrecta")
-    if min(cfg["threshold_db"],cfg["min_hits"],cfg["warmup_s"],cfg["baseline_s"],cfg["archive_s"],cfg["release_s"],cfg["max_event_s"],cfg["half_band_hz"])<=0:
-        ap.error("Parámetros numéricos deben ser positivos")
-    rx=None; rec=None; stop=False; error=None
+    a=ap.parse_args()
+    try:
+        cfg=load_config(a.config)
+        if not math.isfinite(a.seconds) or a.seconds < 0:
+            raise ValueError("--seconds must be a finite, non-negative number.")
+    except ValueError as error:
+        ap.error(str(error))
+
+    rx=None; rec=None; stop=False; duration_reached=False
+    primary_error=None; primary_traceback=None; cleanup_errors=[]; stop_reason="completed"
     def halt(*_):
         nonlocal stop; stop=True
     signal.signal(signal.SIGTERM,halt); signal.signal(signal.SIGINT,halt)
@@ -283,24 +728,58 @@ def main():
             blocks=synth(fs,a.seconds or 30,cfg["center_hz"])
         else:
             rx=Airspy(cfg); fs=rx.fs
-            source=dict(type="airspyhf",rates=rx.rates,firmware=rx.firmware,controls=rx.settings)
+            source=dict(type="airspyhf",rates=rx.rates,firmware=rx.firmware,
+                        library_version=rx.library_version,controls=rx.settings,
+                        queue_capacity_blocks=rx.q.maxsize)
             log(json.dumps(source))
-            if a.probe: return
-            blocks=rx.blocks()
-        rec=Recorder(cfg,fs,a.out,a.simulate,source)
-        rec.health("start")
-        started=time.monotonic()
-        for samples,stamp,dropped in blocks:
-            if stop: break
-            rec.feed(samples,stamp,dropped)
-            if not a.simulate and a.seconds and time.monotonic()-started>=a.seconds: break
-    except Exception as e:
-        error=e; log(f"ERROR: {e}")
-        if rec: rec.health("error",message=str(e))
-    finally:
-        if rx: rx.close()
+            if not a.probe:
+                blocks=rx.blocks(lambda: stop or duration_reached)
+        if not a.probe:
+            rec=Recorder(cfg,fs,a.out,a.simulate,source)
+            rec.health("start",reason="acquisition_started")
+            started=time.monotonic()
+            for block in blocks:
+                if a.simulate and stop:
+                    stop_reason="requested"
+                    break
+                samples,stamp,dropped=block[:3]
+                monotonic_stamp=block[3] if len(block)>3 else None
+                rec.feed(samples,stamp,dropped,monotonic_stamp)
+                if rx:
+                    rec.observe_queue(rx.q.snapshot())
+                if not a.simulate and a.seconds and time.monotonic()-started>=a.seconds:
+                    duration_reached=True
+            if stop:
+                stop_reason="requested"
+            elif duration_reached:
+                stop_reason="duration_limit"
+    except Exception as error:
+        primary_error=error
+        primary_traceback=error.__traceback__
+        stop_reason="error"
+        log(f"ERROR: {error}")
         if rec:
-            try: rec.close()
-            except Exception as e: log(f"ERROR al cerrar: {e}"); error=e
-    if error: sys.exit(1)
+            if isinstance(error,AcquisitionError):
+                try:
+                    rec.record_acquisition_failure(error)
+                except Exception as cleanup_error:
+                    cleanup_errors.append(("acquisition diagnostics",cleanup_error))
+            try:
+                rec.health(
+                    "error",
+                    message=str(error),
+                    reason=getattr(error,"reason","processing_error"),
+                )
+            except Exception as cleanup_error:
+                cleanup_errors.append(("failure health log",cleanup_error))
+    finally:
+        cleanup_errors.extend(
+            cleanup_resources(rx,rec,stop_reason,primary_error)
+        )
+        for component,cleanup_error in cleanup_errors:
+            log(f"ERROR while cleaning up {component}: {cleanup_error}")
+    if primary_error:
+        raise primary_error.with_traceback(primary_traceback)
+    if cleanup_errors:
+        sys.exit(1)
 if __name__=="__main__": main()

@@ -1,0 +1,94 @@
+{
+  "source_version": "1.0.0",
+  "source_commit": "0357b16",
+  "input_fixture": "Portable test-only SplitMix64 noise with original echo timing and frequency parameters",
+  "sample_rate": 192000,
+  "duration_s": 30,
+  "fft_size": 16384,
+  "hop_samples": 4096,
+  "candidate_count": 3,
+  "spectra_shape": [
+    1403,
+    427
+  ],
+  "event_spectra_shapes": [
+    [
+      123,
+      427
+    ],
+    [
+      158,
+      427
+    ],
+    [
+      113,
+      427
+    ]
+  ],
+  "npz_fields": [
+    "broadband",
+    "doppler_axis_hz",
+    "noise_dbfs",
+    "peak_bin_snr_db",
+    "peak_doppler_hz",
+    "power_db_x10",
+    "segment",
+    "utc_unix",
+    "valid"
+  ],
+  "npz_dtypes": {
+    "utc_unix": "float64",
+    "doppler_axis_hz": "float64",
+    "power_db_x10": "int16",
+    "valid": "bool",
+    "peak_bin_snr_db": "float32",
+    "peak_doppler_hz": "float32",
+    "broadband": "bool",
+    "segment": "int32",
+    "noise_dbfs": "float32"
+  },
+  "events": [
+    {
+      "id": "E000001",
+      "duration_s": 0.4053,
+      "peak_bin_snr_db": 43.23,
+      "doppler_peak_hz": 300.78,
+      "hits": 19,
+      "quality": "candidate"
+    },
+    {
+      "id": "E000002",
+      "duration_s": 1.152,
+      "peak_bin_snr_db": 43.65,
+      "doppler_peak_hz": -460.94,
+      "hits": 54,
+      "quality": "candidate"
+    },
+    {
+      "id": "E000003",
+      "duration_s": 0.192,
+      "peak_bin_snr_db": 45.72,
+      "doppler_peak_hz": 933.59,
+      "hits": 9,
+      "quality": "candidate"
+    }
+  ],
+  "tolerances": {
+    "power_db_x10": 1,
+    "duration_s": 0.0001,
+    "snr_db": 0.01,
+    "doppler_hz": 0.01,
+    "frequency_hz": 1e-09,
+    "timestamp_s": 1e-06,
+    "noise_db": 0.01
+  },
+  "tolerance_rationale": {
+    "power_db_x10": "One integer unit equals the stored 0.1 dB spectral quantization step; this allows one boundary-rounding step only.",
+    "duration_s": "The events CSV stores durations to 0.0001 s.",
+    "snr_db": "The events CSV stores peak SNR to 0.01 dB.",
+    "doppler_hz": "The events CSV stores Doppler to 0.01 Hz; detection count, hits, and quality remain exact.",
+    "frequency_hz": "Frequency axes are compared to 1e-9 Hz, far below the 11.71875 Hz bin spacing.",
+    "timestamp_s": "Relative timestamps allow 1 microsecond for floating-point epoch arithmetic, far below the 21.333 ms frame hop.",
+    "noise_db": "Noise values are float32 and compared within 0.01 dB."
+  }
+}

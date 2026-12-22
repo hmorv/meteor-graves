@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule Meteor GRAVES report snapshots
+
+[Timer]
+OnBootSec=15min
+OnUnitInactiveSec=15min
+Unit=meteor-graves-report.service
+
+[Install]
+WantedBy=timers.target

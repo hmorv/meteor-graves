@@ -1,0 +1,92 @@
+# Roadmap
+
+Status snapshot: 2026-12-22. Priorities are provisional; this document is not a
+release announcement or a commitment to delivery dates.
+
+| Stage | Status | Exit criterion |
+|---|---|---|
+| P0 — Preserve campaign observations | Active | Sessions backed up, coverage and interruptions documented; original outputs preserved |
+| P1 — Stabilize acquisition | Hotfix deployed; sustained validation pending | 1.1.1 software regression passes and sustained Raspberry Pi acquisition is documented |
+| P2 — Validate scientific performance | Planned | Sensitivity and false-candidate measurements reported with conditions and uncertainty |
+| P3 — Reproducible offline analysis | Planned | Versioned derived outputs, provenance and tests; no mutation of live detections |
+| P4 — Decouple archive writes if justified | Proposal | Bounded writer and measured benefit without DSP/schema regression |
+| P5 — Multi-SDR support | Proposal | Airspy parity first, tested RTL-SDR adapter second |
+| P6 — Campaign reporting | Development | Reproducible hourly exposure, classifications, uncertainty and figures |
+
+## P0: Ursids 2026
+
+- Continue acquisition with the established configuration whenever practical.
+- Keep backups, retain health records and log every interruption or change.
+- Review detected candidates and a preselected sample of non-triggered windows.
+- Treat earlier short acquisitions as provisional observations, not proof of
+  sustained reliability or detection efficiency.
+
+## P1: Operational reliability
+
+- Recorded: detector 1.1.1 hotfix (commit `5de0b38`) passed 26/26 ARM64
+  software tests and was deployed on the reference Pi on 21 December 2026
+  at 19:47:50 UTC; effective queue capacity 512 blocks.
+- Verify sustained acquisition with the larger queue using campaign health
+  records and controlled tests; do not infer stability from deployment alone.
+- Measure queue occupancy, NPZ write latency, storage, temperature and
+  shutdown/loss accounting in controlled tests.
+- Validate a restart and clean shutdown without overwriting sessions.
+- Decide whether a writer worker is justified using actual measurements.
+
+## P2: Scientific verification
+
+- Establish a reliable frequency reference and measure receiver gain stability
+  and overload behavior at VHF.
+- Extend synthetic tests across seeds, echo durations, amplitudes, Doppler
+  slopes and interfering signals; characterize performance as a function of
+  those injected conditions.
+- Review real candidates and non-detections without asserting ground truth
+  where it is unavailable.
+
+## P3: Offline analysis
+
+- Define a derived-run manifest with detector version, source session,
+  archived input hashes, algorithm parameters and output schema version.
+- Assess what can be reconstructed from quantized spectra; do not imply that
+  raw IQ or the original per-bin baseline can always be recovered.
+- Implement reviewable, independent offline redetection only after tests
+  establish its applicable limits.
+
+## P4–P5: Architecture proposals
+
+See [archive writer proposal](docs/archive-writer-architecture.md) and
+[multi-SDR architecture](docs/multi-sdr-architecture.md).
+Preserve the Airspy baseline before introducing another receiver or sample
+conditioning stage.
+
+## P6: Reporting and external comparison
+
+- Review the development status and daily report tools, including incomplete
+  sessions, source compatibility and archived-data performance. Independent
+  testing on two detector 1.0.0 observation copies is reported in
+  [offline reporting](docs/offline-reporting.md). The maintainer reports that
+  the previous interactive reports were also tested on Raspberry Pi using two
+  historical sessions; the new mobile presentation still needs Pi validation.
+- Review the standalone interactive HTML dashboard and its separation of
+  filtered candidate counts from unfiltered exposure and rates.
+- Review opt-in packaged spectrograms, independent review drafts and restricted
+  local report access before any deployment or scheduled report generation.
+- Review the development updater's locked, staged snapshots, conservative image
+  invalidation and read-only status JSON. Example units are not installed.
+  Validate CPU, storage, rollover and failure recovery independently before
+  concurrent reporting on the campaign Pi.
+- Review bounded snapshot retention, separately archived history, total storage
+  and per-run budgets, best-effort detector reserve checks and historical
+  revisions before any deployment.
+- **Proposed, not implemented:** design and validate consistent read-only
+  point-in-time inputs for active sessions, including resource isolation.
+- **Proposed, separate task:** design and validate live acquisition monitoring
+  with independently timestamped health and explicit stale/unknown states.
+- Prepare a reproducible Ursids report and plan a separate Quadrantids campaign.
+- Include equivalent UTC windows, valid exposure, flagged and reviewed counts,
+  representative positive and contaminated spectra and explicit limitations.
+- Seek comparable external station observations without assuming exact
+  coincidence or identical observed volumes.
+
+Do not deploy a new algorithm simply to meet a campaign date. Release gates
+are described in [validation](docs/validation.md).

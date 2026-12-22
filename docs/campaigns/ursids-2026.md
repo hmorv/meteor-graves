@@ -1,0 +1,71 @@
+# Ursids 2026 — EA6AJT
+
+Status: ongoing as documented on 2026-12-22. This is a campaign plan and
+log scaffold, not a completed scientific report.
+
+## Reference station
+
+- Location: Palma de Mallorca, Spain, JM19HN (EA6AJT).
+- Passive reception: nominal GRAVES frequency 143.050 MHz.
+- Receiver: Airspy HF+ Discovery; antenna: Diamond X-30; feed line:
+  approximately 10 m RG-213; computer: Raspberry Pi 4.
+- The campaign started with detector 1.0.0. Detector 1.1.0 was subsequently
+  used for early queue measurements, and detector 1.1.1 was deployed at
+  19:47:50 UTC on 21 December 2026 (see intervention log). Record actual
+  versions and effective settings for every session; do not assume continuity
+  across restarts or upgrades.
+
+## Planned observation windows
+
+| UTC dates | Purpose |
+|---|---|
+| 21 December | Installation, initial calibration and pre-maximum period |
+| 22 December | Predicted maximum observation period |
+| 23–26 December | Post-maximum evolution |
+| 27–29 December | Subsequent reference period |
+
+These are calendar planning windows, not confirmed maximum times or
+meteor-free reference periods. Record exact UTC comparison intervals before
+inspecting final rates. Use equivalent UTC hours and the same inclusion
+criteria across periods.
+
+## Initial documented observation
+
+The 1.0.0 five-minute run on 21 December reported 299.861 s recorded time,
+291.861 s valid exposure and one candidate. Its peak spectral SNR was
+15.39 dB, apparent Doppler −343.75 Hz and detected duration 42.7 ms.
+Its origin is not independently confirmed. This does not demonstrate
+sustained acquisition stability.
+
+## Session register (fill from original records)
+
+| Session ID | UTC start/end | Version / commit | Effective settings ID | Valid exposure | Candidates | Completion / issues |
+|---|---|---|---|---|---|---|
+| Pending verification | — | — | — | — | — | — |
+
+## Intervention log (append only)
+
+| UTC time | Affected sessions | Change / reason | Previous and new settings | Effect / evidence |
+|---|---|---|---|---|
+| 2026-12-21, approximately 19:29 | Verify from original session records | Transition to detector 1.1.0; operational queue measurements | 1.0.0 → 1.1.0, queue 64 blocks in 1.1.0 | Maintainer-reported deployment; peak occupancy 60/64 and NPZ write latency about 620–624 ms |
+| 2026-12-21 19:47:50 | New session; verify ID and adjacent session boundaries from original records | Deploy bounded-queue hotfix via systemd override | 1.1.0 → 1.1.1, commit `5de0b38`, effective queue 512 blocks | Maintainer reports 26/26 ARM64 software tests passed before restart. New session metadata confirmed version, queue capacity, Airspy library 1.6.8 and firmware R6.0.0-CD. Sustained acquisition validation pending. |
+
+Record calibration, antenna or receiver changes, interruptions, local
+transmissions, potential overload and suspected illumination outages.
+The entries above are maintainer-reported deployment evidence, not a complete
+intervention register or proof of uninterrupted exposure. Automated reporting
+services have not been enabled; retain the original session records to
+reconstruct interruptions and version boundaries.
+
+## Analysis and closeout
+
+- Back up original completed and interrupted sessions; verify checksums.
+- Apply the [scientific methodology](../scientific-methodology.md), including
+  the 45-minute hourly valid-exposure criterion and review of non-detections.
+- Report recorded and valid time, veto exposure, excluded intervals, raw
+  and reviewed candidates and uncertainties; do not convert counts to ZHR.
+- Preserve analysis scripts, source revisions, settings, classification
+  decisions and publication figures.
+
+Keep unpublished observational datasets and sensitive station details out
+of the Git repository. The final report will be a separate derived product.
