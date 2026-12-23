@@ -787,6 +787,14 @@ remains pending. Daily HTML reports optionally accept repeatable
 `--refinement-run` options. Scientific counts, scheduling and detector
 behavior remain unchanged.
 
+The daily dashboard also accepts opt-in combined/v0.2/v0.3 runs from cleanly
+closed experimental 1.2.0-dev copies. It reuses strict campaign session
+admission and checks terminal writer accounting before presenting suggestions.
+Ordinary reports and status expose recorded writer limits and terminal
+diagnostics (unknown when absent), not live writer backlog. The expensive
+closed-copy check is only used for explicitly requested async classifier runs.
+See [offline reporting](docs/offline-reporting.md) for limitations.
+
 ## Multi-session campaign report
 
 An experimental offline report combines explicitly selected closed copies

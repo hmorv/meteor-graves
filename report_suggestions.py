@@ -20,6 +20,7 @@ def load_suggestions(report, data_dir, destination, run_dirs, refinement_dirs=()
     results, provenance = {}, {}
     paths = []
     baselines = {}
+    async_inputs = []
     for directory in run_dirs:
         directory = Path(directory).resolve()
         if (directory == root or root in directory.parents or directory in root.parents
@@ -43,12 +44,41 @@ def load_suggestions(report, data_dir, destination, run_dirs, refinement_dirs=()
                 or meta.get("simulation", False) or sid.endswith("_SIM")
                 or man.get("detector_version") != meta.get("version")
                 or meta.get("version") != sessions[sid].get("detector_version")
-                or meta.get("version") not in {"1.0.0", "1.1.0", "1.1.1"}
+                or meta.get("version") not in {"1.0.0", "1.1.0", "1.1.1", "1.2.0-dev"}
                 or man.get("input_sha256") != source
                 or man.get("output_sha256") != {"combined.csv": sha(data)}
                 or man.get("parameters") != {"minimum_context_coverage": .8,
                                              "policy": "conservative_ordered_rules", "all_require_review": True}):
             raise ValueError(f"{sid}: incompatible combined manifest or stale source/output")
+        async_provenance = {}
+        if meta["version"] == "1.2.0-dev":
+            # Use the same strict closed-copy admission as campaign analysis.
+            # Ordinary live/historical reports do not run this expensive check.
+            from campaign_report import inspect_session
+            import campaign_report
+            inspected = inspect_session(session.resolve())
+            if any(inspected["hashes"][n] != h for n, h in source.items()):
+                raise ValueError(f"{sid}: async source changed during inspection")
+            recorded = sessions[sid].get("health", {}).get("recorded_archive_writer", {})
+            if (recorded.get("terminal_accounting") != inspected["stop"]["async_archive"]
+                    or recorded.get("terminal_utc") != inspected["stop"].get("utc")
+                    or recorded.get("terminal_reason") != inspected["stop"].get("reason")
+                    or recorded.get("configuration") != meta["archive_writer"]):
+                raise ValueError(f"{sid}: report lacks matching closed async accounting; rebuild report")
+            async_inputs.append(inspected)
+            async_provenance = {
+                "async_closed_copy": {
+                    "health_sha256": inspected["hashes"]["health.jsonl"],
+                    "admission_code_sha256": sha(Path(campaign_report.__file__).read_bytes()),
+                    "archive_count": inspected["archive_count"],
+                    "writer_mode": meta["archive_writer"]["mode"],
+                    "terminal_utc": inspected["stop"]["utc"],
+                    "terminal_reason": inspected["stop"]["reason"],
+                    "validated_publication_and_index_accounting": True,
+                }
+            }
+        elif "archive_writer" in meta:
+            raise ValueError(f"{sid}: unexpected writer metadata for historical detector")
         parse_utc(man["executed_utc"])
         code = man.get("code_sha256")
         if (not isinstance(code, dict) or set(code) != {"classify_combined.py", "classify.py",
@@ -114,7 +144,8 @@ def load_suggestions(report, data_dir, destination, run_dirs, refinement_dirs=()
             results[event["candidate_id"]] = row
         provenance[sid] = {"combined_version": VERSION, "executed_utc": man["executed_utc"],
                            "manifest_sha256": sha(raw), "combined_csv_sha256": sha(data),
-                           "input_sha256": source, "code_sha256": code, "upstream": upstream}
+                           "input_sha256": source, "code_sha256": code, "upstream": upstream,
+                           **async_provenance}
         if refinement_dirs:
             baselines[sid] = (rows, original, meta, directory, provenance[sid])
         paths.extend(((mp, sha(raw)), (cp, sha(data)), (meta_path, sha(meta_raw)), (rows_path, sha(rows_raw))))
@@ -129,6 +160,9 @@ def load_suggestions(report, data_dir, destination, run_dirs, refinement_dirs=()
         v3 = load_v3(root, destination, v3_dirs, baselines, whole_runs, results, paths)
     if any(sha(read_small(path)) != checksum for path, checksum in paths):
         raise ValueError("combined run or source changed while verifying report suggestions")
+    if async_inputs:
+        from campaign_report import verify_unchanged
+        verify_unchanged(async_inputs)
     result = {"schema_version": 1, "rows": results, "runs": provenance,
               "labels": list(LABELS), "loader_sha256": sha(Path(__file__).read_bytes())}
     if refinement is not None:

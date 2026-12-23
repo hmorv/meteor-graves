@@ -20,6 +20,7 @@ from observation import (
 from report_html import html_report
 from report_assets import contained_path, package_spectrograms
 from report_index import write_index
+from report_writer_health import writer_health
 
 
 REPORT_VERSION = "2"
@@ -321,7 +322,7 @@ def build_report(data_dir, day, now=None):
             "configuration": metadata.get("config"), "sample_rate": metadata.get("sample_rate"),
             "source": metadata.get("source"),
             "hop_s": hop, "window": metadata.get("window"), "fft_size": metadata.get("fft_size"),
-            "health": health_summary(records),
+            "health": {**health_summary(records), **writer_health(metadata, records, health_incomplete)},
             "events_complete": events_complete,
             "potentially_incomplete_intervals_utc": [
                 {"start": iso_timestamp(left), "end": iso_timestamp(right)}
@@ -414,7 +415,8 @@ def build_report(data_dir, day, now=None):
     for event in events:
         event.pop("_timestamp")
     generated = (now or dt.datetime.now(UTC)).astimezone(UTC).isoformat()
-    source_files = [Path(__file__), Path(__file__).with_name("observation.py")]
+    source_files = [Path(__file__), Path(__file__).with_name("observation.py"),
+                    Path(__file__).with_name("report_writer_health.py")]
     provenance = {
         "report_schema_version": REPORT_VERSION,
         "generated_utc": generated, "data_directory": str(Path(data_dir).resolve()),
