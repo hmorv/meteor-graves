@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Record the frozen v0.2.0 held-out candidate comparison (936 candidates,
+  100 stratified blind AI-assisted visual reviews), design-weighted
+  descriptive results and proposed v0.3 width-gate diagnostics. No code,
+  thresholds, scientific counts or deployed services changed.
+
 - Add opt-in v0.1/v0.2 paired comparison to the daily HTML dashboard.
   Verify matching combined runs, source and artifact hashes, whole-session
   identities and counts, version/policy, exported rule evidence and frequency
@@ -15,7 +20,8 @@
   descriptive amplitude, Doppler and frequency recurrence diagnostics,
   verified upstream/archive provenance and side-by-side results. Preserve
   v0.1 executables, original reports and manual decisions. Experimental;
-  development-set evaluation recorded; independent scientific evaluation pending.
+  development-set and held-out candidate comparisons recorded; independent
+  expert/scientific evaluation pending.
 
 - Opt-in combined classifier suggestions in the offline daily HTML dashboard:
   verified run/source identity and checksums, separate per-category counts,

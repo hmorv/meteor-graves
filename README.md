@@ -737,3 +737,10 @@ detector or scientific report schemas. For daily HTML reports, supply
 repeatable `--refinement-run` options alongside the matching
 `--combined-run` options to display paired v0.1/v0.2 comparisons, change
 filters and per-candidate evidence. See the [offline classification guide](docs/offline-classification.md).
+
+The frozen v0.2.0 candidate-only comparison against a blind AI-assisted
+visual review of 100 stratified candidates from three reserved sessions is
+recorded in [held-out validation](docs/classifier-heldout-validation.md).
+This supports further investigation, not a validated physical meteor
+classifier. The evaluated sessions must not serve as an independent test
+for a later version informed by their results.

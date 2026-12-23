@@ -1,6 +1,6 @@
 # Roadmap
 
-Status snapshot: 2026-12-22. Priorities are provisional; this document is not a
+Status snapshot: 2026-12-23. Priorities are provisional; this document is not a
 release announcement or a commitment to delivery dates.
 
 | Stage | Status | Exit criterion |
@@ -49,7 +49,13 @@ release announcement or a commitment to delivery dates.
   additional short/decaying transient hints and frequency recurrence
   diagnostics. Preserve the v0.1 baseline; evaluate on the development sample
   and a separate preselected held-out sample before changing classification
-  policy. An opt-in dashboard comparison view is available on stable copies;
+  policy. The 100-candidate AI-assisted blind comparison is now recorded in
+  [held-out validation](docs/classifier-heldout-validation.md); expert
+  validation remains pending. Retire these sessions from future independent
+  evaluation if their results inform new rules. Proposed v0.3 work: diagnose
+  individual cleanliness gates and test connected trace width separately from
+  total strong-bin occupancy; freeze new rules before a new holdout.
+  An opt-in dashboard comparison view is available on stable copies;
   validate its behavior independently of acquisition and keep its paired
   counts distinct from manual review and scientific rates.
 

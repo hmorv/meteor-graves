@@ -485,3 +485,13 @@ from later sessions (including non-triggered windows and uncertain examples
 under the scientific methodology). Preserve the v0.1 and v0.2 outputs
 and report disagreements by stratum. A changed suggestion is not necessarily
 an improvement; manual/expert review and independent evidence remain required.
+
+### Frozen v0.2.0 held-out comparison (23 December 2026)
+
+See [held-out validation](classifier-heldout-validation.md) for the recorded
+936-candidate population, 100-candidate stratified blind AI-assisted review,
+category agreement, design-weighted estimates, artifact checksums and
+proposed separate v0.3 investigation. No thresholds were changed. These
+results are not independent expert confirmation, and the reviewed sessions
+are no longer independent evaluation data for any refinement informed by
+them.
