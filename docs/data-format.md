@@ -33,6 +33,13 @@ The review directory also contains optional generated PNGs.
 | review/hourly.csv | Derived exposure and raw candidate statistics |
 | review/manual_review.csv | Editable candidate classifications and notes |
 
+Experimental async mode records version `1.2.0-dev`, writer limits in
+`session.json` and optional `async_archive` accounting in the terminal
+health record. See [async detector](async-detector.md) for the fields,
+publication order and partial-session limitations. NPZ and event CSV
+science fields are unchanged. Keep experimental sessions separate from
+the 1.1.1 observation campaign.
+
 The original acquisition files must not be changed after a session closes.
 Review outputs are derived; manual classifications require separate backup.
 Atomic file replacement does not make a whole session transactional.

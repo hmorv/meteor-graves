@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Integrate the bounded writer through an opt-in experimental detector 1.2.0-dev
+  mode. Preserve science output and order NPZ publication before bounded CSV/
+  health acknowledgements; expose failure and shutdown accounting. Default
+  synchronous 1.1.1 behavior retained. No release or campaign deployment.
+
 - Add a standalone bounded FIFO archive writer with owned array payloads,
   no-replace NPZ publication, fail-stop accounting and drain/timeout behavior.
   Add deterministic tests for capacity, publication and failure paths.

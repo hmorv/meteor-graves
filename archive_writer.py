@@ -1,7 +1,8 @@
 """Standalone bounded FIFO NPZ publication worker.
 
-No acquisition or CSV/health integration yet. A private session directory is
-required; the single producer owns its source arrays until submit returns.
+The core publishes NPZs only; async_archive.py coordinates detector metadata.
+A private session directory is required; the single producer owns its source
+arrays until submit returns.
 """
 from collections import deque
 from dataclasses import dataclass
@@ -282,6 +283,18 @@ class ArchiveWriter:
             if self._failure is not None:
                 raise self._state_error()
             if not self._thread.is_alive() and self._state != "closed":
+                raise WriterFailed("Archive worker terminated without a completion state")
+
+    def wait_idle(self):
+        """Wait for accepted work without closing submissions (shutdown use only)."""
+        with self._cv:
+            while self._queue or self._active is not None:
+                if not self._thread.is_alive():
+                    raise WriterFailed("Archive worker terminated with pending work")
+                self._cv.wait(.1)
+            if self._failure is not None:
+                raise self._state_error()
+            if self._state != "closed" and not self._thread.is_alive():
                 raise WriterFailed("Archive worker terminated without a completion state")
 
     def close(self, timeout=None):

@@ -342,6 +342,11 @@ The detector uses a configurable bounded acquisition queue (512 blocks by defaul
 
 Health records also include peak queue occupancy, spectral archive write duration, processing elapsed time relative to represented sample time, free space before and after archive writes, and the native Airspy library version when available. The `dropped_samples` value in the libairspyhf callback is reported per delivered transfer, not cumulatively; callback reports are accumulated once. Callback wall-clock versus monotonic-clock offset changes of at least one second are logged as possible clock discontinuities. This diagnostic does not change timestamps or measurement values.
 
+For isolated development, `--async-writes` enables the experimental
+1.2.0-dev bounded NPZ writer; see [async detector](docs/async-detector.md).
+The synchronous 1.1.1 path remains the default. Do not deploy it during
+the active campaign.
+
 For separate development runs, the experimental `--profile-writes` flag
 adds a monotonic timing sidecar; see [archive timing](docs/archive-timing.md).
 Do not enable it on the active campaign receiver.

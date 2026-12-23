@@ -1,8 +1,9 @@
 # Proposed bounded archive writer
 
-**Status: standalone writer implemented; detector integration pending.**
-See [standalone archive writer](archive-writer.md) for the implemented
-contract and limitations. The flow below remains the integration target.
+**Status: opt-in detector integration implemented; hardware qualification pending.**
+See [standalone archive writer](archive-writer.md) and
+[experimental asynchronous detector](async-detector.md) for the implemented
+contract and limitations. The synchronous path remains the default.
 
 ## Motivation
 

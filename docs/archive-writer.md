@@ -1,8 +1,8 @@
 # Standalone bounded archive writer (development)
 
-Status: implemented and tested as a standalone NPZ worker; not connected
-to Detector/Recorder. The operational detector continues to write
-synchronously. No release, live experiment or hardware qualification.
+Status: standalone core implemented; opt-in integration now described in
+[experimental asynchronous detector](async-detector.md). This document
+describes the worker boundary. No release, live experiment or hardware qualification.
 
 ## Contract
 
@@ -23,7 +23,7 @@ finally:
 ```
 
 The example budgets are illustrative, not recommended Pi settings.
-Follow the detector's future coordinated error and shutdown contract
+Follow the detector's coordinated error and shutdown contract
 when integrating; this example is only for a standalone successful run.
 
 - A submission accepts plain numerical/boolean NumPy arrays. It copies
@@ -42,8 +42,8 @@ when integrating; this example is only for a standalone successful run.
 - Submission returns an increasing sequence on acceptance, not proof
   of publication. A full or oversized job raises `WriterFull` before
   being accepted. No silently dropped jobs, automatic retry or unbounded
-  waiting. Future detector integration must stop acquisition explicitly on
-  saturation, account for the rejected job and drain accepted jobs when safe.
+  waiting. The opt-in detector integration stops acquisition explicitly on
+  saturation, accounts for the rejected job and drains accepted jobs when safe.
 - Only lexical canonical `events/E000001.npz` or
   `spectra/S000001.npz`-style target paths are accepted. Duplicate pending
   targets are rejected; an already persisted target fails on publication
@@ -96,9 +96,8 @@ capacity/state rejections. Callers must associate accepted sequences and
 targets as needed for their own metadata. The standalone worker does not
 write event CSV, archive health, or the profiling sidecar, and exposes
 no per-job completion callback yet. Its successful FIFO prefix is the
-completion boundary. Integration must explicitly preserve ordering and
-bound the corresponding metadata, and record unpersisted work even on
-error.
+completion boundary. The opt-in integration uses this boundary to preserve
+ordering, bound corresponding metadata and report unpersisted work on error.
 
 `close(timeout=...)` disallows new jobs, drains accepted jobs, and joins
 the worker. On timeout it raises a distinct error and leaves the worker
@@ -120,10 +119,7 @@ with both writers and compared field-by-field, including dtype and
 values. This is format equivalence at the worker boundary, not a
 full asynchronous scientific detector replay.
 
-Next: define and implement bounded metadata/acknowledgement ordering,
-wire optional asynchronous acquisition with propagation of writer
-failure and rejected-job accounting, preserve the original scientific
-algorithm, and test entire sessions (including gaps, simultaneous
-failures, shutdown and real-clock stalls). Validate the final
+The opt-in integration now uses bounded consumer-owned acknowledgements.
+Continue testing simultaneous failures, shutdown and real-clock stalls. Validate the final
 implementation on a separate system before deployment. No test or
 new code should access the active campaign receiver.

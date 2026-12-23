@@ -9,7 +9,7 @@ release announcement or a commitment to delivery dates.
 | P1 — Stabilize acquisition | Hotfix deployed; sustained validation pending | 1.1.1 software regression passes and sustained Raspberry Pi acquisition is documented |
 | P2 — Validate scientific performance | Planned | Sensitivity and false-candidate measurements reported with conditions and uncertainty |
 | P3 — Reproducible offline analysis | Combined triage and opt-in dashboard prototypes | Versioned derived outputs, provenance and tests; no mutation of live detections |
-| P4 — Decouple archive writes if justified | Standalone worker; integration pending | Bounded writer and measured benefit without DSP/schema regression |
+| P4 — Decouple archive writes if justified | Opt-in detector integration; hardware validation pending | Bounded writer and measured benefit without DSP/schema regression |
 | P5 — Multi-SDR support | Proposal | Airspy parity first, tested RTL-SDR adapter second |
 | P6 — Campaign reporting | Development | Reproducible hourly exposure, classifications, uncertainty and figures |
 
