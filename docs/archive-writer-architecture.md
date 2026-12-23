@@ -11,8 +11,11 @@ blocks occupied and NPZ writes taking roughly 620–624 ms. At 192 kS/s and
 when full (excluding object overhead). This absorbs temporary latency, not
 a sustained throughput deficit.
 
-First validate the larger existing acquisition queue. Introduce a writer
-worker only if measurements justify the added complexity.
+The larger queue did not eliminate field overflows. The
+[2026-12-23 acquisition stall audit](acquisition-stall-audit-20261223.md)
+records seven associations with long writes and a deterministic baseline
+reproduction. This supports proceeding with the bounded writer design,
+not a claim of field validation or proof of the underlying storage cause.
 
 ## Proposed flow
 

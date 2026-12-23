@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add a read-only acquisition stall diagnostic and deterministic baseline tests
+  for synchronous event and spectral NPZ writes. Document seven field overflow
+  associations and remaining causal uncertainty. No detector changes.
+
 - Add an opt-in offline multi-session campaign report using explicit closed
   detector 1.1.1 copies and the frozen v0.3 classifier chain. Verify
   archive inventories and timing/validity against health metadata, reject

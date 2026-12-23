@@ -31,7 +31,11 @@ release announcement or a commitment to delivery dates.
 - Measure queue occupancy, NPZ write latency, storage, temperature and
   shutdown/loss accounting in controlled tests.
 - Validate a restart and clean shutdown without overwriting sessions.
-- Decide whether a writer worker is justified using actual measurements.
+- Seven closed 1.1.1 sessions associate queue overflow with long synchronous
+  NPZ writes; deterministic callback/queue stall baseline added. See
+  [acquisition stall audit](docs/acquisition-stall-audit-20261223.md).
+  Proceed to stage timing and bounded writer development; field qualification
+  remains pending.
 
 ## P2: Scientific verification
 
