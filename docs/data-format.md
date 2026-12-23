@@ -27,6 +27,7 @@ The review directory also contains optional generated PNGs.
 | session.json | Effective acquisition settings, versions, timing and receiver information |
 | events.csv | Original candidate records and event spectral archive paths |
 | health.jsonl | Health, exposure, sample-loss, archive, error and shutdown records |
+| archive_timing.jsonl | Optional development-only timing sidecar (see [archive timing](archive-timing.md)); not a scientific data file |
 | spectra/*.npz | Continuous analyzed-band spectra |
 | events/*.npz | Candidate spectra with available context |
 | review/hourly.csv | Derived exposure and raw candidate statistics |

@@ -19,6 +19,10 @@ not a claim of field validation or proof of the underlying storage cause.
 
 ## Proposed flow
 
+Opt-in synchronous stage instrumentation is now implemented; see
+[archive timing](archive-timing.md) for the diagnostic schema, test-only
+CLI and measurement limits. It is not a writer implementation.
+
 ```text
 receiver callback -> bounded IQ queue -> DSP / event segmentation
                                          |

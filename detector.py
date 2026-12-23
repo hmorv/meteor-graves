@@ -7,6 +7,8 @@ from pathlib import Path
 import numpy as np
 from scipy import fft
 import scipy
+from contextlib import nullcontext
+from archive_timing import ArchiveProfiler, stage
 
 VERSION = "1.1.1"
 RADAR = 143050000
@@ -30,12 +32,19 @@ def atomic_json(path, value):
         os.fsync(stream.fileno())
     os.replace(temporary_path, path)
 
-def atomic_npz(path, **kw):
-    with open(path.with_suffix(".tmp"),"wb") as f:
-        np.savez_compressed(f, **kw)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(path.with_suffix(".tmp"), path)
+def atomic_npz(path, *, _timing=None, **kw):
+    with stage(_timing, "temp_file_lifetime"):
+        with stage(_timing, "open_temp"):
+            f = open(path.with_suffix(".tmp"),"wb")
+        with f:
+            with stage(_timing, "npz_encode_and_write"):
+                np.savez_compressed(_timing.wrap_encoder_file(f) if _timing else f, **kw)
+            with stage(_timing, "file_flush"):
+                f.flush()
+            with stage(_timing, "file_fsync"):
+                os.fsync(f.fileno())
+    with stage(_timing, "atomic_replace"):
+        os.replace(path.with_suffix(".tmp"), path)
 def qdb(p):
     return np.rint(np.clip(p,-300,100)*10).astype(np.int16)
 
@@ -48,7 +57,8 @@ class AcquisitionError(RuntimeError):
     def __init__(self, reason, message, controller_reported_samples=None,
                  internal_discarded_samples=None, pending_samples=None,
                  loss_unknown=False, queue_snapshot=None,
-                 pending_samples_disposition="not_drained"):
+                 pending_samples_disposition="not_drained",
+                 callback_failure_monotonic_ns=None):
         self.reason = reason
         self.controller_reported_samples = controller_reported_samples
         self.internal_discarded_samples = internal_discarded_samples
@@ -57,6 +67,7 @@ class AcquisitionError(RuntimeError):
         self.queue_snapshot = queue_snapshot or {}
         self.pending_samples_disposition = pending_samples_disposition
         self.recorded = False
+        self.callback_failure_monotonic_ns = callback_failure_monotonic_ns
         super().__init__(message)
 
 class BoundedSampleQueue:
@@ -199,6 +210,7 @@ class Airspy:
             )
             return 0
         except queue.Full:
+            failure_ns = time.monotonic_ns() if getattr(self, "profile_writes", False) else None
             snapshot = self.q.snapshot()
             self.error = AcquisitionError(
                 "queue_overflow",
@@ -207,9 +219,11 @@ class Airspy:
                 internal_discarded_samples=sample_count,
                 pending_samples=snapshot["pending_samples"],
                 queue_snapshot=snapshot,
+                callback_failure_monotonic_ns=failure_ns,
             )
             return 1
         except Exception as e:
+            failure_ns = time.monotonic_ns() if getattr(self, "profile_writes", False) else None
             snapshot = self.q.snapshot()
             self.error = AcquisitionError(
                 "callback_error",
@@ -219,6 +233,7 @@ class Airspy:
                 pending_samples=snapshot["pending_samples"],
                 loss_unknown=sample_count is None or controller_dropped is None,
                 queue_snapshot=snapshot,
+                callback_failure_monotonic_ns=failure_ns,
             )
             return 1
     def start(self):
@@ -283,7 +298,8 @@ class Recorder:
     event_fields=["id","utc_start","utc_end","duration_s","peak_bin_snr_db",
                   "doppler_peak_hz","doppler_min_hz","doppler_max_hz","hits",
                   "quality","segment","spectrogram"]
-    def __init__(self,cfg,fs,root,simulation=False,source_meta=None):
+    def __init__(self,cfg,fs,root,simulation=False,source_meta=None, *,
+                 profile_writes=False, queue_snapshot=None):
         self.c=cfg; self.fs=fs; self.sim=simulation
         self.processing_seconds=0.0; self.processed_samples=0
         self.archive_write_seconds=0.0; self.event_write_seconds=0.0
@@ -313,10 +329,22 @@ class Recorder:
                        hop_s=self.step,window="Hann",enbw_hz=float(fs*np.sum(self.win**2)/(self.win.sum()**2)),
                        power="10 log10(abs(FFT(window*x)/sum(window))**2); quantized 0.1 dBFS/bin",
                        nominal_hz=RADAR,clock="host UTC inferred from first callback end minus block duration; sample clock thereafter")
+        if profile_writes:
+            self.meta["archive_timing"] = {"schema_version": 1, "file": "archive_timing.jsonl",
+                                           "clock": "time.monotonic_ns"}
         atomic_json(self.path/"session.json",self.meta)
         self.ef=open(self.path/"events.csv","w",newline="",buffering=1)
         self.ew=csv.DictWriter(self.ef,fieldnames=self.event_fields); self.ew.writeheader()
         self.hf=open(self.path/"health.jsonl","w",buffering=1)
+        self.profiler=None
+        self._timing=None
+        if profile_writes:
+            try:
+                self.profiler=ArchiveProfiler(self.path/"archive_timing.jsonl", queue_snapshot)
+            except Exception:
+                self.ef.close()
+                self.hf.close()
+                raise
         self.chunk=[]; self.chunk_id=0; self.ev_id=0; self.segment=-1; self.total_frames=0
         self.gaps=0; self.drop_total=0; self.event=None; self.history=deque(maxlen=math.ceil(2/self.step))
         self.reset(None)
@@ -332,6 +360,10 @@ class Recorder:
         reported=error.controller_reported_samples
         discarded=error.internal_discarded_samples
         self.observe_queue(error.queue_snapshot)
+        callback_timing = {}
+        if self.profiler is not None:
+            callback_timing = dict(callback_failure_monotonic_ns=error.callback_failure_monotonic_ns,
+                                   loss_recorded_monotonic_ns=time.monotonic_ns())
         self.health(
             "acquisition_loss",
             reason=error.reason,
@@ -343,6 +375,7 @@ class Recorder:
             pending_samples_at_failure=error.pending_samples,
             pending_samples_disposition=error.pending_samples_disposition,
             queue=self.queue_diagnostics,
+            **callback_timing,
         )
         if reported is not None:
             self.drop_total+=reported
@@ -387,7 +420,10 @@ class Recorder:
         self.clock_offset=offset
     def write_npz(self,path,**arrays):
         started=time.perf_counter()
-        atomic_npz(path,**arrays)
+        if self._timing is None:
+            atomic_npz(path,**arrays)
+        else:
+            atomic_npz(path,_timing=self._timing,**arrays)
         return time.perf_counter()-started
     def reset(self,anchor):
         self.segment+=1; self.anchor=anchor; self.buf=np.empty(0,np.complex64)
@@ -470,44 +506,74 @@ class Recorder:
                     noise_dbfs=np.array([r[7] for r in rows],np.float32))
     def finish_event(self,quality):
         if not self.event: return
+        if self.profiler is None:
+            return self._finish_event(quality)
+        with self.profiler.operation("event", f"events/E{self.ev_id+1:06d}.npz") as timing:
+            self._timing=timing
+            try:
+                return self._finish_event(quality)
+            finally:
+                self._timing=None
+    def _finish_event(self,quality):
         e=self.event; self.event=None; self.ev_id+=1
         eid=f"E{self.ev_id:06d}"; rel=f"events/{eid}.npz"
-        write_duration=self.write_npz(self.path/rel,**self.arrays(e["rows"]))
+        with stage(self._timing, "array_materialization"):
+            arrays=self.arrays(e["rows"])
+        write_duration=self.write_npz(self.path/rel,**arrays)
         row=dict(id=eid,utc_start=utc(e["start"]-self.step/2),utc_end=utc(e["last"]+self.step/2),
                  duration_s=round(e["last"]-e["start"]+self.step,4),peak_bin_snr_db=round(e["peak"],2),
                  doppler_peak_hz=round(e["dop"],2),doppler_min_hz=round(min(e["dops"]),2),
                  doppler_max_hz=round(max(e["dops"]),2),hits=e["hits"],quality=quality,
                  segment=self.segment,spectrogram=rel)
-        self.ew.writerow(row)
+        with stage(self._timing, "event_csv"):
+            self.ew.writerow(row)
         self.event_write_seconds+=write_duration
-        self.health("event_archive",event_id=eid,write_duration_s=write_duration)
-        log(f"{eid}: {row['duration_s']} s, bin SNR {row['peak_bin_snr_db']} dB, apparent Doppler {row['doppler_peak_hz']} Hz ({quality}).")
+        with stage(self._timing, "health_jsonl"):
+            self.health("event_archive",event_id=eid,write_duration_s=write_duration)
+        with stage(self._timing, "stdout"):
+            log(f"{eid}: {row['duration_s']} s, bin SNR {row['peak_bin_snr_db']} dB, apparent Doppler {row['doppler_peak_hz']} Hz ({quality}).")
     def flush(self):
         if not self.chunk: return
-        free=shutil.disk_usage(self.path).free/2**30
-        if free<self.c["min_free_gib"]:
-            raise RuntimeError(f"Insufficient free disk space: {free:.2f} GiB.")
-        a=self.arrays(self.chunk); self.chunk_id+=1
+        if self.profiler is None:
+            return self._flush()
+        with self.profiler.operation("spectra", f"spectra/S{self.chunk_id+1:06d}.npz") as timing:
+            self._timing=timing
+            try:
+                return self._flush()
+            finally:
+                self._timing=None
+    def _flush(self):
+        with stage(self._timing, "disk_usage_before"):
+            free=shutil.disk_usage(self.path).free/2**30
+            if free<self.c["min_free_gib"]:
+                raise RuntimeError(f"Insufficient free disk space: {free:.2f} GiB.")
+        with stage(self._timing, "array_materialization"):
+            a=self.arrays(self.chunk)
+        self.chunk_id+=1
         path=self.path/"spectra"/f"S{self.chunk_id:06d}.npz"
         write_duration=self.write_npz(path,**a)
         self.archive_write_seconds+=write_duration
-        free_after=shutil.disk_usage(self.path).free/2**30
+        with stage(self._timing, "disk_usage_after"):
+            free_after=shutil.disk_usage(self.path).free/2**30
         realtime_duration=self.processed_samples/self.fs
-        self.health("archive",file=path.name,first_utc=utc(a["utc_unix"][0]),last_utc=utc(a["utc_unix"][-1]),
-            frames=len(self.chunk),valid_frames=int(a["valid"].sum()),broadband_frames=int(a["broadband"].sum()),
-            valid_seconds=float(a["valid"].sum()*self.step),free_gib=round(free,2),
-            gaps=self.gaps,lost_samples=self.drop_total,events=self.ev_id,
-            callback_offset_s=self.callback_offset,
-            controller_reported_lost_samples=self.drop_total,
-            internal_discarded_samples=self.internal_discarded_samples,
-            unknown_loss_events=self.unknown_loss_events,
-            queue=self.queue_diagnostics,
-            write_duration_s=write_duration,
-            free_gib_after=round(free_after,2),
-            processing_elapsed_s=self.processing_seconds,
-            processing_realtime_ratio=(self.processing_seconds/realtime_duration
-                                       if realtime_duration else 0.0))
-        self.chunk=[]; log(f"{path.name}: {self.total_frames} frames, {self.ev_id} candidates, {self.gaps} reported gaps, {free_after:.1f} GiB free.")
+        with stage(self._timing, "health_jsonl"):
+            self.health("archive",file=path.name,first_utc=utc(a["utc_unix"][0]),last_utc=utc(a["utc_unix"][-1]),
+                frames=len(self.chunk),valid_frames=int(a["valid"].sum()),broadband_frames=int(a["broadband"].sum()),
+                valid_seconds=float(a["valid"].sum()*self.step),free_gib=round(free,2),
+                gaps=self.gaps,lost_samples=self.drop_total,events=self.ev_id,
+                callback_offset_s=self.callback_offset,
+                controller_reported_lost_samples=self.drop_total,
+                internal_discarded_samples=self.internal_discarded_samples,
+                unknown_loss_events=self.unknown_loss_events,
+                queue=self.queue_diagnostics,
+                write_duration_s=write_duration,
+                free_gib_after=round(free_after,2),
+                processing_elapsed_s=self.processing_seconds,
+                processing_realtime_ratio=(self.processing_seconds/realtime_duration
+                                           if realtime_duration else 0.0))
+        self.chunk=[]
+        with stage(self._timing, "stdout"):
+            log(f"{path.name}: {self.total_frames} frames, {self.ev_id} candidates, {self.gaps} reported gaps, {free_after:.1f} GiB free.")
     def close(self,reason="completed"):
         errors=[]
         try:
@@ -540,7 +606,8 @@ class Recorder:
             )
         except Exception as error:
             errors.append(error)
-        for stream in (self.ef,self.hf):
+        for stream in (self.ef,self.hf,self.profiler):
+            if stream is None: continue
             try:
                 stream.close()
             except Exception as error:
@@ -709,6 +776,8 @@ def main():
     ap.add_argument("--config",default=str(Path(__file__).with_name("config.json")))
     ap.add_argument("--out",default="data"); ap.add_argument("--probe",action="store_true")
     ap.add_argument("--simulate",action="store_true"); ap.add_argument("--seconds",type=float,default=0)
+    ap.add_argument("--profile-writes",action="store_true",
+                    help="Experimental monotonic archive timing sidecar (test installation only)")
     a=ap.parse_args()
     try:
         cfg=load_config(a.config)
@@ -735,7 +804,13 @@ def main():
             if not a.probe:
                 blocks=rx.blocks(lambda: stop or duration_reached)
         if not a.probe:
-            rec=Recorder(cfg,fs,a.out,a.simulate,source)
+            if a.profile_writes:
+                if rx is not None:
+                    rx.profile_writes=True
+                rec=Recorder(cfg,fs,a.out,a.simulate,source,profile_writes=True,
+                             queue_snapshot=rx.q.snapshot if rx is not None else None)
+            else:
+                rec=Recorder(cfg,fs,a.out,a.simulate,source)
             rec.health("start",reason="acquisition_started")
             started=time.monotonic()
             for block in blocks:

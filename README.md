@@ -342,6 +342,10 @@ The detector uses a configurable bounded acquisition queue (512 blocks by defaul
 
 Health records also include peak queue occupancy, spectral archive write duration, processing elapsed time relative to represented sample time, free space before and after archive writes, and the native Airspy library version when available. The `dropped_samples` value in the libairspyhf callback is reported per delivered transfer, not cumulatively; callback reports are accumulated once. Callback wall-clock versus monotonic-clock offset changes of at least one second are logged as possible clock discontinuities. This diagnostic does not change timestamps or measurement values.
 
+For separate development runs, the experimental `--profile-writes` flag
+adds a monotonic timing sidecar; see [archive timing](docs/archive-timing.md).
+Do not enable it on the active campaign receiver.
+
 ## 5. Storage and processing requirements
 
 The first five-minute field acquisition corresponds to an estimated spectral storage rate of 2.09 GiB per day. This is an extrapolation, not a full-day measurement. The earlier 30-second synthetic test produced an archive of approximately 760 KiB; actual storage use varies with signal levels and compression efficiency.

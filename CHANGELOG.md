@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add opt-in development archive timing for the synchronous detector, including
+  monotonic per-attempt stage intervals, nested buffered file API timing,
+  boundary queue snapshots and actual callback failure timing. Separate
+  diagnostic sidecar and tests for science-output equivalence and failures;
+  no asynchronous writer, release or deployment.
+
 - Add a read-only acquisition stall diagnostic and deterministic baseline tests
   for synchronous event and spectral NPZ writes. Document seven field overflow
   associations and remaining causal uncertainty. No detector changes.
