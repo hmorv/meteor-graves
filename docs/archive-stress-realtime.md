@@ -248,6 +248,7 @@ for independent array inspection. Together with run 02 this completes
 the planned desktop duration/profile matrix for this configuration.
 It demonstrates bounded behavior under the specified synthetic
 publication sleeps, not immunity to real storage or receiver failure.
-Keep the budgets unchanged pending isolated ARM64 and sustained
-operational qualification. Do not exercise the production Pi during
-an active campaign.
+Keep the budgets unchanged pending sustained operational qualification.
+The maintainer subsequently completed short isolated ARM64 checks during
+planned maintenance; see the [deployment record](async-deployment-20261223.md).
+Do not run stress tests concurrently with active campaign acquisition.

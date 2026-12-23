@@ -5,6 +5,8 @@ CLI remains the synchronous detector 1.1.1. The experimental mode records
 version `1.2.0-dev` and an `archive_writer` object in session.json so that it
 cannot be silently mixed with campaign 1.1.1 copies. This is not a release.
 No changes to the observing installation are authorized by this document.
+The separately authorized 23 December 2026 field trial is recorded in
+[deployment evidence](async-deployment-20261223.md).
 
 ## Run on a separate development computer
 

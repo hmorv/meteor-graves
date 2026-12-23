@@ -1,6 +1,6 @@
 # Proposed bounded archive writer
 
-**Status: opt-in detector integration implemented; hardware qualification pending.**
+**Status: opt-in integration deployed in an experimental field trial; sustained hardware qualification pending.** See [deployment record](async-deployment-20261223.md).
 See [standalone archive writer](archive-writer.md) and
 [experimental asynchronous detector](async-detector.md) for the implemented
 contract and limitations. The synchronous path remains the default.

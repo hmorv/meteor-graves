@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Record the ARM64 software and paced synthetic checks and the authorized
+  experimental 1.2.0-dev field deployment of 23 December 2026, including
+  maintenance boundaries, initial archive evidence, rollback and pending
+  qualification. Documentation only; no detector or classifier changes.
+
 - Correct paced stress harness clock and deadline waiting after the Windows
   timing run showed coarse quantization. Use the monotonic performance
   counter and bounded sleeps, record clock diagnostics in schema 2, and

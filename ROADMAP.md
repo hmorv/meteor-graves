@@ -6,10 +6,10 @@ release announcement or a commitment to delivery dates.
 | Stage | Status | Exit criterion |
 |---|---|---|
 | P0 — Preserve campaign observations | Active | Sessions backed up, coverage and interruptions documented; original outputs preserved |
-| P1 — Stabilize acquisition | Hotfix deployed; sustained validation pending | 1.1.1 software regression passes and sustained Raspberry Pi acquisition is documented |
+| P1 — Stabilize acquisition | Experimental async field trial active | Regression passes and sustained Raspberry Pi acquisition is documented |
 | P2 — Validate scientific performance | Planned | Sensitivity and false-candidate measurements reported with conditions and uncertainty |
 | P3 — Reproducible offline analysis | Combined triage and opt-in dashboard prototypes | Versioned derived outputs, provenance and tests; no mutation of live detections |
-| P4 — Decouple archive writes if justified | Opt-in detector integration; hardware validation pending | Bounded writer and measured benefit without DSP/schema regression |
+| P4 — Decouple archive writes if justified | Opt-in detector deployed experimentally; sustained hardware validation pending | Bounded writer and measured benefit without DSP/schema regression |
 | P5 — Multi-SDR support | Proposal | Airspy parity first, tested RTL-SDR adapter second |
 | P6 — Campaign reporting | Development | Reproducible hourly exposure, classifications, uncertainty and figures |
 
@@ -34,8 +34,11 @@ release announcement or a commitment to delivery dates.
 - Seven closed 1.1.1 sessions associate queue overflow with long synchronous
   NPZ writes; deterministic callback/queue stall baseline added. See
   [acquisition stall audit](docs/acquisition-stall-audit-20261223.md).
-  Proceed to stage timing and bounded writer development; field qualification
-  remains pending.
+  Stage timing and bounded writer integration are implemented. After eight
+  reported overflow restarts, the maintainer authorized the experimental
+  1.2.0-dev field trial on 23 December. See the
+  [deployment record](docs/async-deployment-20261223.md). Collect 12/24/72 h
+  evidence before considering release; do not infer stability from startup.
 
 ## P2: Scientific verification
 
@@ -100,8 +103,10 @@ completed outputs to a no-stall reference. The separate
 independent paced arrivals, controls and resource measurements. The
 maintainer reproduced the planned desktop matrix in Windows runs 02/03
 (1/10 s quiet, 30/60 s quiet and busy); all comparison gates passed,
-including explicit archive-capacity stops. Isolated ARM64 storage and
-sustained operational qualification remain pending.
+including explicit archive-capacity stops. Short ARM64 simulation and paced
+quiet-profile tests passed as reported by the maintainer; extended ARM64
+stress, actual storage fault recovery and sustained operational qualification
+remain pending.
 
 ## P6: Reporting and external comparison
 
@@ -126,6 +131,10 @@ sustained operational qualification remain pending.
   point-in-time inputs for active sessions, including resource isolation.
 - **Proposed, separate task:** design and validate live acquisition monitoring
   with independently timestamped health and explicit stale/unknown states.
+- Extend campaign reporting to explicitly validate 1.2.0-dev closed copies,
+  including async publication/index conservation and terminal failure evidence.
+  Preserve version-stratified exposure and results, with no silent pooling.
+  The existing campaign report intentionally accepts only 1.1.1.
 - Prepare a reproducible Ursids report and plan a separate Quadrantids campaign.
 - Include equivalent UTC windows, valid exposure, flagged and reviewed counts,
   representative positive and contaminated spectra and explicit limitations.

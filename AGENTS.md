@@ -48,6 +48,10 @@ maintained by Hugo Moragues Valencia (EA6AJT).
 - Detector 1.1.1 passed reported ARM64 software tests (26/26) and was deployed,
   but has not been formally released or established as field-validated for
   sustained acquisition or scientific performance.
+- The maintainer recorded an authorized experimental 1.2.0-dev deployment
+  at 20:58:49 UTC on 23 December 2026 (commit `5eb4470`, async mode).
+  Follow the [deployment record](docs/async-deployment-20261223.md).
+  Do not treat this as a stable release or modify it without a new decision.
 - Keep automated reporting disabled on the campaign Pi until its resource
   impact has been independently validated.
 - Never start a second acquisition against the receiver used by a live

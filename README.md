@@ -57,12 +57,21 @@ The system preserves continuous spectral data, not just automatically detected e
 
 | Campaign | Date | Status |
 |---|---|---|
-| Ursids | 21–29 December 2026 | In progress; maintainer reports detector 1.1.1 is acquiring |
+| Ursids | 21–29 December 2026 | In progress; experimental detector 1.2.0-dev deployed on 23 December |
 | Quadrantids | January 2027 | Planned |
 
 ## Project status
 
-**Current detector: 1.1.1, deployed on the reference Raspberry Pi. Long-duration operational and scientific validation is pending.**
+**Current field detector: experimental 1.2.0-dev, deployed on the reference
+Raspberry Pi on 23 December 2026 at 20:58:49 UTC. The default CLI remains
+synchronous 1.1.1. Long-duration operational and scientific validation is pending.**
+
+The maintainer authorized a reversible intervention after eight reported
+1.1.1 queue-overflow restarts. The first asynchronous archive was published
+with peak acquisition queue occupancy 1/512 and no reported losses.
+See the [deployment record](docs/async-deployment-20261223.md) for the
+revision, ARM64 tests, initial field evidence and rollback. This is not a
+stable release or evidence that the overflow problem has been resolved.
 
 ### Recorded deployment of detector 1.1.1
 
@@ -344,8 +353,9 @@ Health records also include peak queue occupancy, spectral archive write duratio
 
 For isolated development, `--async-writes` enables the experimental
 1.2.0-dev bounded NPZ writer; see [async detector](docs/async-detector.md).
-The synchronous 1.1.1 path remains the default. Do not deploy it during
-the active campaign. The [archive stress comparison](docs/archive-stress.md)
+The synchronous 1.1.1 path remains the default. The documented 23 December
+intervention is a specific exception; do not make further unplanned changes
+to the active campaign. The [archive stress comparison](docs/archive-stress.md)
 uses a virtual arrival clock to reproduce synchronous overflow and
 exercise asynchronous recovery and backpressure without a receiver. The
 [wall-clock paced stress harness](docs/archive-stress-realtime.md) adds

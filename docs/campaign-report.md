@@ -1,7 +1,10 @@
 # Experimental offline campaign report
 
 Run only on a separate computer and on explicit, stable, closed copies of
-detector 1.1.1 observations; never on the active campaign receiver. The
+detector 1.1.1 observations; never on the active campaign receiver.
+The 23 December experimental 1.2.0-dev sessions are intentionally not
+accepted by this implementation. A future version must explicitly validate
+async stop and index accounting and preserve detector-version strata. The
 report does not modify inputs, start acquisition, update manual labels or
 publish results. It reruns the frozen v0.1 morphology/context/combined,
 v0.2 and v0.3 pipelines into a new independent output directory. Classifier
