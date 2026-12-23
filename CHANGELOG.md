@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add a standalone bounded FIFO archive writer with owned array payloads,
+  no-replace NPZ publication, fail-stop accounting and drain/timeout behavior.
+  Add deterministic tests for capacity, publication and failure paths.
+  No detector integration, release or deployment.
+
 - Add opt-in development archive timing for the synchronous detector, including
   monotonic per-attempt stage intervals, nested buffered file API timing,
   boundary queue snapshots and actual callback failure timing. Separate

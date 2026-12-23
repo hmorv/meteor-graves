@@ -1,6 +1,8 @@
 # Proposed bounded archive writer
 
-**Status: proposal only.** No new writer is implemented by this document.
+**Status: standalone writer implemented; detector integration pending.**
+See [standalone archive writer](archive-writer.md) for the implemented
+contract and limitations. The flow below remains the integration target.
 
 ## Motivation
 
