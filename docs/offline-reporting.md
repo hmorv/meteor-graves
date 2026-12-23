@@ -422,3 +422,13 @@ clock, quantization and calibration limitations remain
 as described in [scientific methodology](scientific-methodology.md).
 The HTML separately records the SHA-256 of `report_html.py` as presentation
 provenance; the existing scientific JSON provenance remains unchanged.
+
+### Optional experimental classifier presentation
+
+For stable closed copies only, the standalone daily_report.py CLI accepts
+repeatable `--combined-run PATH` arguments. See
+[offline classification](offline-classification.md#dashboard-integration-fourth-milestone)
+for the verification, separate HTML presentation and review workflow.
+The default scientific artifacts, manual exports and automated updater
+remain unchanged. Do not schedule classification or deploy it during the
+campaign without independent validation.

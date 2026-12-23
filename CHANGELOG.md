@@ -2,6 +2,80 @@
 
 ## Unreleased
 
+- Add an opt-in offline multi-session campaign report using explicit closed
+  detector 1.1.1 copies and the frozen v0.3 classifier chain. Verify
+  archive inventories and timing/validity against health metadata, reject
+  overlapping or incompatible sessions, and export UTC hourly/daily
+  candidate suggestions, coverage, provenance and a plot. No detector,
+  manual-label or scheduler changes.
+
+- Add opt-in v0.3 comparison to the daily HTML dashboard. Require matching
+  verified v0.1 and v0.2 runs; validate whole-session frozen rows, hashes,
+  diagnostic evidence and counts. Show three-version paired daily counts,
+  v0.3 filters, transition and width evidence without changing manual
+  classifications, scientific outputs, scheduler or acquisition.
+- Record the maintainer's full v0.3 development source replay (936 candidates,
+  exactly 17 projected promotions). Independent scientific evaluation pending.
+
+- Add independent experimental v0.3.0 width-only comparative refinement.
+  Replay frozen v0.2 and regenerate spectral diagnostics from source; allow
+  additional promotions only when the local contiguous component median is
+  at most five bins and every other frozen gate passes. Keep prior suggestions,
+  provenance and manual decisions separate. The saved 936-row development
+  diagnostic replay yields 17 additional suggestions; full source replay
+  and independent field evaluation remain pending. No acquisition changes.
+
+- Add a separate experimental spectral diagnostic for frozen v0.2 runs.
+  Verify provenance and replay decisions, expose individual cleanliness and
+  promotion gates, and measure contiguous local strong-bin components versus
+  dispersed strong bins. No new classifier suggestions, detector settings or
+  scientific outputs are produced.
+
+- Record the frozen v0.2.0 held-out candidate comparison (936 candidates,
+  100 stratified blind AI-assisted visual reviews), design-weighted
+  descriptive results and proposed v0.3 width-gate diagnostics. No code,
+  thresholds, scientific counts or deployed services changed.
+
+- Add opt-in v0.1/v0.2 paired comparison to the daily HTML dashboard.
+  Verify matching combined runs, source and artifact hashes, whole-session
+  identities and counts, version/policy, exported rule evidence and frequency
+  recurrence. Show daily paired counts, changed/unchanged/not-compared
+  filters, separate labels, evidence and provenance without modifying
+  scientific JSON/CSV outputs, manual decisions or the frozen classifiers.
+  Scheduled reporting and acquisition remain unchanged.
+
+- Add independent v0.2.0 offline comparative refinement of v0.1 candidate
+  triage: strong localized very-short and decaying transient hints,
+  descriptive amplitude, Doppler and frequency recurrence diagnostics,
+  verified upstream/archive provenance and side-by-side results. Preserve
+  v0.1 executables, original reports and manual decisions. Experimental;
+  development-set and held-out candidate comparisons recorded; independent
+  expert/scientific evaluation pending.
+
+- Opt-in combined classifier suggestions in the offline daily HTML dashboard:
+  verified run/source identity and checksums, separate per-category counts,
+  filters, conflict flags, viewer reasoning and provenance. Distinguish
+  unanalyzed candidates from unknown suggestions. Add a draft-aware pending
+  review queue and next-pending viewer navigation. Scientific JSON/CSV,
+  manual labels, exposure/rates and scheduled reporting are unchanged.
+
+- Add independent offline combination of event morphology and continuous
+  context suggestions. Verify matching source and derived-run checksums,
+  schemas, settings and candidate identities; preserve both suggestions and
+  explicit decision reasons. Insufficient or conflicting evidence stays
+  unknown. All candidates still require review; no detector, manual review,
+  reporting or campaign-statistics changes.
+
+- Add independent experimental continuous-spectrum context analysis for closed
+  session copies: persistence and drift hints, coverage, nearby candidate
+  links, and a separate CSV with an archive provenance manifest. No event
+  merging, manual classification, detector or reporting changes.
+
+- Add experimental offline morphology suggestions from event NPZ copies,
+  with independent feature CSV and versioned provenance manifest. Suggestions
+  are not manual decisions or validated meteor classifications; acquisition,
+  reporting schemas and campaign statistics are unchanged.
+
 - Add a configurable total report storage budget including abandoned staging,
   independent of the per-run work budget; default to a 3072 MiB safety margin
   and a one-hour snapshot grace period. Add explicit historical report revisions

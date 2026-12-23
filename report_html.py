@@ -122,6 +122,87 @@ def html_report(report, presentation=None):
          e.get("doppler_peak_hz"), e.get("quality"), e.get("classification"))
         for e in events
     ]
+    suggestions = (presentation or {}).get("suggestions")
+    suggestion_rows = suggestions["rows"] if suggestions is not None else {}
+    suggestion_panel = ""
+    if suggestions is not None:
+        labels = suggestions["labels"]
+        def suggestion_label(event):
+            return suggestion_rows.get(event["candidate_id"], {}).get("combined_suggestion", "not analyzed")
+        stats = [(label, sum(suggestion_label(e) == label for e in events))
+                 for label in [*labels, "not analyzed"]]
+        conflicts = sum(suggestion_rows.get(e["candidate_id"], {}).get("combined_reason", "").startswith("conflicting_")
+                        for e in events)
+        suggestion_panel = (
+            '<section class="panel" id="automatic-suggestions"><h2>Experimental automatic suggestions</h2>'
+            '<p>Report-wide candidate counts only. Suggestions are not manual decisions, confirmed meteors or rates. '
+            'Not analyzed means no verified run was supplied for the candidate.</p>'
+            f'<p>Analyzed: {len(suggestion_rows)} / {len(events)} · Conflicting evidence: {conflicts}</p>'
+            + table(["Suggestion", "Candidates"], stats, "suggestion-totals")
+            + '<details><summary>Classifier provenance and decision reasons</summary>'
+            + table(["Candidate ID", "Suggestion", "Decision reason", "Morphology", "Context"], [
+                (e["candidate_id"], suggestion_label(e),
+                 suggestion_rows.get(e["candidate_id"], {}).get("combined_reason"),
+                 suggestion_rows.get(e["candidate_id"], {}).get("morphology_suggestion"),
+                 suggestion_rows.get(e["candidate_id"], {}).get("context_suggestion"))
+                for e in events], "suggestion-static")
+            + '<h3>Verified run provenance</h3><pre>'
+            + escape(json.dumps({"runs": suggestions["runs"], "loader_sha256": suggestions["loader_sha256"]},
+                                indent=2, ensure_ascii=True))
+            + '</pre><p>Source tables and combined output verified; underlying spectra and upstream files '
+              'are not rehashed by the report. Retain the original runs and stable session copies.</p></details></section>'
+        )
+    refinement = suggestions.get("refinement") if suggestions is not None else None
+    refinement_panel = ""
+    if refinement is not None:
+        refined = refinement["rows"]
+        changed = sum(row["changed"] == "yes" for row in refined.values())
+        stats = [(label, sum(r["v1_suggestion"] == label for r in refined.values()),
+                  sum(r["v2_suggestion"] == label for r in refined.values()))
+                 for label in suggestions["labels"]]
+        refinement_panel = (
+            '<section class="panel" id="refinement-comparison"><h2>Experimental classifier comparison: v0.1 vs v0.2</h2>'
+            '<p>Both columns describe the same paired candidates on this UTC day. '
+            'Neither version provides confirmed meteors or rates. Manual decisions remain separate.</p>'
+            f'<p>Paired: {len(refined)} / {len(events)} · Changed: {changed} · '
+            f'Not compared: {len(events)-len(refined)}</p>'
+            + table(["Suggestion", "v0.1", "v0.2"], stats, "refinement-totals")
+            + '<details><summary>Comparison decisions and provenance</summary>'
+            + table(["Candidate ID", "v0.1", "v0.2", "Changed", "v0.2 reason"], [
+                (ident, r["v1_suggestion"], r["v2_suggestion"], r["changed"], r["v2_reason"])
+                for ident, r in refined.items()], "refinement-static")
+            + '<h3>Verified comparison provenance (whole sessions)</h3><pre>'
+            + escape(json.dumps({"runs": refinement["runs"], "loader_sha256": refinement["loader_sha256"]},
+                                indent=2, ensure_ascii=True))
+            + '</pre><p>Metadata, CSV hashes, baseline linkage, inventory and exported evidence checked. '
+              'Underlying spectra are not rehashed and decisions are not independently replayed by the report. '
+              'Retain the original runs and closed copies.</p></details></section>'
+        )
+    v3_view = suggestions.get("v3") if suggestions is not None else None
+    v3_panel = ""
+    if v3_view is not None:
+        paired = v3_view["rows"]
+        stats = [(label, *(sum(r[f"v{v}_suggestion"] == label for r in paired.values())
+                           for v in (1, 2, 3))) for label in suggestions["labels"]]
+        changed = sum(r["v3_changed"] == "yes" for r in paired.values())
+        v3_panel = (
+            '<section class="panel" id="v3-comparison"><h2>Experimental classifier comparison: v0.1 / v0.2 / v0.3</h2>'
+            '<p>Same paired candidates on this UTC day. Changes are relative to v0.2. '
+            'Suggestions are not manual decisions, confirmed meteors or rates.</p>'
+            f'<p>Paired: {len(paired)} / {len(events)} · Changed: {changed} · Not compared: {len(events)-len(paired)}</p>'
+            + table(["Suggestion", "v0.1", "v0.2", "v0.3"], stats, "v3-totals")
+            + '<details><summary>Width evidence and provenance</summary>'
+            + table(["Candidate ID", "v0.1", "v0.2", "v0.3", "Changed", "v0.3 reason",
+                     "Total strong bins", "Local component bins"], [
+                (ident, r["v1_suggestion"], r["v2_suggestion"], r["v3_suggestion"],
+                 r["v3_changed"], r["v3_reason"], r["median_strong_bins"], r["component_median_bins"])
+                for ident,r in paired.items()], "v3-static")
+            + '<h3>Verified comparison provenance (whole sessions)</h3><pre>'
+            + escape(json.dumps({"runs":v3_view["runs"],"loader_sha256":v3_view["loader_sha256"]},
+                                indent=2,ensure_ascii=True))
+            + '</pre><p>Artifact hashes, frozen rows, exported evidence and decision consistency checked. '
+              'The dashboard does not replay the underlying NPZ spectra. Independent scientific review remains pending.</p></details></section>'
+        )
     health_details = "".join(
         f'<details><summary>{escape(s.get("session_id"))} · version {escape(s.get("detector_version"))}</summary>'
         f'<h3>Health and interruptions</h3><pre>{escape(json.dumps(s.get("health"), indent=2, ensure_ascii=True))}</pre>'
@@ -155,7 +236,8 @@ def html_report(report, presentation=None):
         f'<div class="cards">{cards_html}</div>'
         '<section class="panel" id="warnings"><details open><summary>Scientific warnings and incomplete data</summary>'
         f'<ul>{warnings}</ul></details><details><summary>Scientific limitations</summary><ul>{limitations}</ul></details></section>'
-        '<section class="panel" id="hourly"><h2>Hourly activity · report-wide, unfiltered</h2>'
+        + suggestion_panel + refinement_panel + v3_panel
+        + '<section class="panel" id="hourly"><h2>Hourly activity · report-wide, unfiltered</h2>'
         '<p>Counts, recorded and valid exposure, 45-minute criterion and validated rates are not affected by filters. No coverage is not a zero detection.</p>'
         '<div id="hour-chart" class="chart js-only" aria-label="Hourly counts and coverage"></div>'
         '<label class="js-only hourly-toggle"><input type="checkbox" id="hide-empty-hours"> Hide hours without coverage from table</label>'
@@ -174,9 +256,26 @@ def html_report(report, presentation=None):
         '<label>Minimum spectral SNR (dB)<input id="snr-min" type="number" step="any"></label>'
         '<label>Quality<select id="quality"><option value="">All qualities</option></select></label>'
         '<label>Classification<select id="classification"><option value="">All classifications</option></select></label>'
-        '<label>Search<input id="search" type="search" placeholder="Candidate or session"></label>'
+        '<label>Review queue<select id="review-queue"><option value="">All review states</option>'
+        '<option value="pending">Pending (draft if present)</option></select></label>'
+        + ('<label>Automatic suggestion<select id="auto-suggestion"><option value="">All suggestions</option></select></label>'
+           '<label>Evidence<select id="evidence"><option value="">All evidence states</option>'
+           '<option value="conflict">Conflicting evidence</option></select></label>' if suggestions is not None else '')
+        + ('<label>v0.2 suggestion<select id="refined-suggestion"><option value="">All suggestions</option></select></label>'
+           '<label>Comparison<select id="refinement-state"><option value="">All comparison states</option>'
+           '<option value="changed">Changed suggestion</option><option value="unchanged">Unchanged suggestion</option>'
+           '<option value="not compared">Not compared</option></select></label>' if refinement is not None else '')
+        + ('<label>v0.3 suggestion<select id="v3-suggestion"><option value="">All suggestions</option></select></label>'
+           '<label>v0.3 vs v0.2<select id="v3-state"><option value="">All comparison states</option>'
+           '<option value="changed">Changed suggestion</option><option value="unchanged">Unchanged suggestion</option>'
+           '<option value="not compared">Not compared</option></select></label>' if v3_view is not None else '')
+        + '<label>Search<input id="search" type="search" placeholder="Candidate or session"></label>'
         '<div class="actions"><button type="reset">Reset filters</button><button type="button" id="export">Export candidate data (CSV)</button></div></form>'
-        '<p id="filter-error" class="notice" role="alert" hidden></p></details><p id="filtered-count" role="status"></p></section>'
+        '<p id="filter-error" class="notice" role="alert" hidden></p></details><p id="filtered-count" role="status"></p>'
+        + ('<p id="filtered-suggestions" role="status"></p>' if suggestions is not None else '')
+        + ('<p id="filtered-refinement" role="status"></p>' if refinement is not None else '')
+        + ('<p id="filtered-v3" role="status"></p>' if v3_view is not None else '')
+        + '</section>'
         '<section class="panel js-only" id="distributions"><h2>Filtered event distributions</h2>'
         '<div class="chart-grid"><div><h3>Apparent Doppler · Hz</h3><p id="doppler-note"></p><div id="doppler-chart" class="chart"></div></div>'
         '<div><h3>Detection duration · seconds</h3><div id="duration-chart" class="chart"></div></div>'
@@ -190,12 +289,22 @@ def html_report(report, presentation=None):
         + '<div class="js-only"><label class="mobile-sort">Sort candidates <select id="mobile-sort">'
         '<option value="utc_start:asc">UTC time</option><option value="peak_bin_snr_db:desc">Strongest first</option>'
         '<option value="duration_s:desc">Longest first</option><option value="doppler_peak_hz:asc">Doppler</option>'
-        '<option value="candidate_id:asc">Candidate ID</option></select></label>'
+        '<option value="candidate_id:asc">Candidate ID</option>'
+        + ('<option value="auto_suggestion:asc">Automatic suggestion</option>' if suggestions is not None else '')
+        + ('<option value="refined_suggestion:asc">v0.2 suggestion</option>' if refinement is not None else '')
+        + ('<option value="v3_suggestion:asc">v0.3 suggestion</option>' if v3_view is not None else '')
+        + '</select></label>'
         '<div class="table-wrap candidate-table"><table id="candidates"><thead><tr>'
         + "".join(f'<th scope="col"><button type="button" data-sort="{key}">{label}</button></th>' for key, label in [
             ("candidate_id", "Candidate ID"), ("session_id", "Session"), ("version", "Version"),
             ("utc_start", "UTC start"), ("duration_s", "Duration s"), ("peak_bin_snr_db", "SNR dB"),
             ("doppler_peak_hz", "Doppler Hz"), ("quality", "Quality"), ("classification", "Classification")])
+        + ('<th scope="col"><button type="button" data-sort="auto_suggestion">Automatic suggestion</button></th>'
+           if suggestions is not None else '')
+        + ('<th scope="col"><button type="button" data-sort="refined_suggestion">v0.2 suggestion</button></th>'
+           if refinement is not None else '')
+        + ('<th scope="col"><button type="button" data-sort="v3_suggestion">v0.3 suggestion</button></th>'
+           if v3_view is not None else '')
         + '<th scope="col">Spectrogram</th></tr></thead><tbody></tbody></table></div>'
         '<div id="candidate-cards" class="mobile-cards"></div>'
         '<div class="actions"><button type="button" id="export-reviews" disabled>Export manual reviews (CSV)</button>'
@@ -206,9 +315,16 @@ def html_report(report, presentation=None):
         '<dialog id="viewer" aria-labelledby="viewer-title"><div class="viewer-toolbar"><div class="viewer-header"><h2 id="viewer-title">Candidate viewer</h2>'
         '<button type="button" id="viewer-close" aria-label="Close candidate viewer">Close</button></div>'
         '<p id="viewer-position"></p><div class="actions viewer-nav"><button type="button" id="viewer-prev">Previous candidate</button>'
-        '<button type="button" id="viewer-next">Next candidate</button></div></div>'
+        '<button type="button" id="viewer-next">Next candidate</button>'
+        '<button type="button" id="viewer-next-pending">Next pending</button></div></div>'
         '<p id="viewer-details"></p><div id="spectrogram" role="status"></div>'
-        '<div class="viewer-review"><label>Draft classification<select id="review-classification">'
+        + ('<section class="suggestion-detail" id="viewer-suggestion" aria-label="Automatic suggestion"></section>'
+           if suggestions is not None else '')
+        + ('<section class="suggestion-detail" id="viewer-refinement" aria-label="Classifier comparison"></section>'
+           if refinement is not None else '')
+        + ('<section class="suggestion-detail" id="viewer-v3" aria-label="v0.3 classifier comparison"></section>'
+           if v3_view is not None else '')
+        + '<div class="viewer-review"><label>Draft classification<select id="review-classification">'
         '<option>pending</option><option>meteor_probable</option><option>aircraft</option><option>carrier</option>'
         '<option>broadband_rfi</option><option>unknown</option></select></label>'
         '<label>Draft notes<textarea id="review-notes" rows="3"></textarea></label>'
@@ -236,6 +352,7 @@ button,input,select,textarea{font:inherit;color:var(--text);background:var(--pan
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:.7rem}.filters label{display:flex;flex-direction:column;font-size:.85rem;font-weight:600;gap:.2rem}.actions{display:flex;gap:.4rem;align-items:end;flex-wrap:wrap}
 .chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:1rem}.session-chart{grid-column:1/-1}.chart{overflow-x:auto;min-height:3rem}.chart svg{display:block;width:100%;min-width:450px;max-height:300px}svg text{fill:var(--text);font-size:11px}svg .bar{fill:var(--accent)}svg .valid{fill:var(--accent2)}svg .missing{fill:var(--border)}svg .shade{fill:var(--border);opacity:.4}svg .warn{fill:var(--warn)}
 .table-wrap{overflow:auto;max-width:100%;margin:.6rem 0}table{border-collapse:collapse;min-width:100%;font-size:.85rem}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--border);padding:.5rem;overflow-wrap:anywhere}th{color:var(--muted);white-space:nowrap}th button{font-weight:700;min-height:0;border:0;padding:.1rem;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:100%;height:auto}a{color:var(--accent)}details{border-bottom:1px solid var(--border);padding:.5rem}summary{cursor:pointer;font-weight:600}dialog{width:min(95vw,1100px);max-height:92vh;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:.7rem}dialog::backdrop{background:#000a}.viewer-header{display:flex;align-items:center;justify-content:space-between;gap:1rem}.viewer-review{display:grid;gap:.5rem;margin:.7rem 0}.viewer-review label{display:grid;gap:.2rem}#spectrogram img{display:block;max-height:55vh;margin:auto}.js-only{display:none}.js .js-only{display:block}.js #static-events{display:none}
+.suggestion-detail{padding:.75rem;border:1px solid var(--border);border-radius:.5rem;margin:.75rem 0}.suggestion-detail h3{margin:0}
 :root[data-theme="dark"]{--bg:#0b1523;--panel:#17263a;--accent:#78d5ff;--accent2:#70e1d0}
 body,main,.panel,.card,.chart-grid>*{min-width:0}body{overflow-wrap:anywhere}main{max-width:1600px}.panel{overflow:hidden}.card strong{font-size:clamp(1rem,2vw,1.3rem);overflow-wrap:anywhere}.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
 button,input,select,textarea{max-width:100%;min-width:0}button,select{min-height:2.75rem}button:disabled{opacity:.55;cursor:not-allowed}.actions{align-items:center}.actions label{min-width:0;overflow-wrap:anywhere}.hourly-toggle{margin:.5rem 0}.hourly-toggle input{min-height:0;width:1.2em;height:1.2em}
@@ -252,6 +369,20 @@ JAVASCRIPT = r"""
   const data = JSON.parse(document.getElementById("report-data").textContent);
   const presentation = JSON.parse(document.getElementById("presentation-data").textContent);
   const events = Array.isArray(data.events) ? data.events : [];
+  const suggestionData = presentation.suggestions || null;
+  const autoRows = new Map(Object.entries(suggestionData ? suggestionData.rows : {}));
+  const autoLabel = e => (autoRows.get(e.candidate_id) || {}).combined_suggestion || "not analyzed";
+  const refinementData = suggestionData ? suggestionData.refinement || null : null;
+  const refinedRows = new Map(Object.entries(refinementData ? refinementData.rows : {}));
+  const refinedLabel = e => (refinedRows.get(e.candidate_id) || {}).v2_suggestion || "not compared";
+  const refinementState = e => !refinedRows.has(e.candidate_id) ? "not compared" :
+      refinedRows.get(e.candidate_id).changed === "yes" ? "changed" : "unchanged";
+  const v3Data = suggestionData ? suggestionData.v3 || null : null;
+  const v3Rows = new Map(Object.entries(v3Data ? v3Data.rows : {}));
+  const v3Label = e => (v3Rows.get(e.candidate_id) || {}).v3_suggestion || "not compared";
+  const v3State = e => !v3Rows.has(e.candidate_id) ? "not compared" :
+      v3Rows.get(e.candidate_id).v3_changed === "yes" ? "changed" : "unchanged";
+  const conflict = e => String((autoRows.get(e.candidate_id) || {}).combined_reason || "").startsWith("conflicting_");
   const sessions = Array.isArray(data.sessions) ? data.sessions : [];
   const hourly = Array.isArray(data.hourly) ? data.hourly : [];
   const bySession = new Map(sessions.map(s => [s.session_id, s]));
@@ -266,7 +397,7 @@ JAVASCRIPT = r"""
     const rounded=Math.round(n*1000)/1000, hours=Math.floor(rounded/3600), minutes=Math.floor((rounded%3600)/60), seconds=rounded-hours*3600-minutes*60;
     return `${hours} h ${minutes} min ${seconds.toFixed(3)} s (exact: ${value(v)} s)`;
   };
-  const field = (event, key) => key === "version" ? value((bySession.get(event.session_id) || {}).detector_version) : value(event[key]);
+  const field = (event, key) => key === "v3_suggestion" ? v3Label(event) : key === "refined_suggestion" ? refinedLabel(event) : key === "auto_suggestion" ? autoLabel(event) : key === "version" ? value((bySession.get(event.session_id) || {}).detector_version) : value(event[key]);
   function optionList(id, values) {
     const select = $(id);
     [...new Set(values.map(value))].sort().forEach(v => {
@@ -277,6 +408,9 @@ JAVASCRIPT = r"""
   optionList("version", sessions.map(s => s.detector_version));
   optionList("quality", events.map(e => e.quality));
   optionList("classification", events.map(e => e.classification));
+  if(suggestionData) optionList("auto-suggestion",[...suggestionData.labels,"not analyzed"]);
+  if(refinementData) optionList("refined-suggestion",[...suggestionData.labels,"not compared"]);
+  if(v3Data) optionList("v3-suggestion",[...suggestionData.labels,"not compared"]);
   const svgNS = "http://www.w3.org/2000/svg";
   function svgNode(name, attrs, text) {
     const n = document.createElementNS(svgNS, name);
@@ -346,6 +480,13 @@ JAVASCRIPT = r"""
         && (!$("version").value || field(e,"version") === $("version").value)
         && (!$("quality").value || value(e.quality) === $("quality").value)
         && (!$("classification").value || value(e.classification) === $("classification").value)
+        && (!$("review-queue").value || isPending(e))
+        && (!suggestionData || !$("auto-suggestion").value || autoLabel(e) === $("auto-suggestion").value)
+        && (!suggestionData || !$("evidence").value || conflict(e))
+        && (!refinementData || !$("refined-suggestion").value || refinedLabel(e) === $("refined-suggestion").value)
+        && (!refinementData || !$("refinement-state").value || refinementState(e) === $("refinement-state").value)
+        && (!v3Data || !$("v3-suggestion").value || v3Label(e) === $("v3-suggestion").value)
+        && (!v3Data || !$("v3-state").value || v3State(e) === $("v3-state").value)
         && (!start || (sec !== null && sec >= seconds(start)))
         && (!end || (sec !== null && sec < seconds(end)))
         && numericBounds(e,"duration_s","duration-min","duration-max")
@@ -386,6 +527,7 @@ JAVASCRIPT = r"""
   }
   let sortKey="utc_start", descending=false, shown=[];
   const drafts = new Map(), imported = new Set(), unsaved = new Set();
+  const isPending = e => ((drafts.get(e.candidate_id) || {}).classification || e.classification || "pending") === "pending";
   const validClasses = new Set(["pending","meteor_probable","aircraft","carrier","broadband_rfi","unknown"]);
   const byCandidate = new Map(events.map(e => [e.candidate_id,e]));
   let lastExport=null, viewerIndex = -1, viewerTrigger = null;
@@ -440,6 +582,51 @@ JAVASCRIPT = r"""
     img.onerror=()=>{img.remove(); label.textContent=`Spectrogram unavailable in this report package for ${event.session_id}/${event.event_id}.`;};
     img.src=`spectrograms/${encodeURIComponent(event.session_id)}/${encodeURIComponent(event.event_id)}.png`; box.append(img);
   }
+  function nextPending() { return shown.findIndex((e,i)=> i>viewerIndex && isPending(e)); }
+  function showSuggestion(event) {
+    if(!suggestionData)return;
+    const box=$("viewer-suggestion"), row=autoRows.get(event.candidate_id);
+    box.replaceChildren();
+    const heading=document.createElement("h3"); heading.textContent="Experimental automatic suggestion"; box.append(heading);
+    const add=(text)=>{const p=document.createElement("p");p.textContent=text;box.append(p);};
+    if(!row){add("Not analyzed: no verified combined run supplied.");return;}
+    add(row.combined_suggestion+" · "+row.combined_reason);
+    add("Morphology: "+row.morphology_suggestion+" · "+row.morphology_reason);
+    add("Continuous context: "+row.context_suggestion+" · "+row.context_reason);
+    add("Clean context coverage: before "+(Number(row.pre_coverage)*100).toFixed(1)+"% · after "+(Number(row.post_coverage)*100).toFixed(1)+"%");
+    if(row.nearby_candidate_ids)add("Nearby candidate IDs (not merged): "+row.nearby_candidate_ids);
+    const run=suggestionData.runs[event.session_id];
+    add("Classifier v"+run.combined_version+" · executed "+run.executed_utc+" · review required. See classifier provenance for hashes.");
+  }
+  function showRefinement(event) {
+    if(!refinementData)return;
+    const box=$("viewer-refinement"), r=refinedRows.get(event.candidate_id);
+    box.replaceChildren();
+    const h=document.createElement("h3");h.textContent="Experimental v0.1 / v0.2 comparison";box.append(h);
+    const add=t=>{const p=document.createElement("p");p.textContent=t;box.append(p);};
+    if(!r){add("Not compared: no verified refinement supplied.");return;}
+    add("v0.1: "+r.v1_suggestion+" · v0.2: "+r.v2_suggestion+" · "+refinementState(event));
+    add("Reason: "+r.v2_reason);
+    add("Near-peak excess: "+value(r.near_peak_db)+" dB · Late-event median: "+value(r.late_event_median_db)
+        +" dB · Post-end median: "+value(r.post_end_median_db)+" dB · Event frames: "+value(r.event_frames));
+    add("Same logged frequency in session (including this candidate): "+value(r.same_bin_session_count)
+        +" · Other nearby candidates (±60 s, ±2 bins): "+value(r.nearby_frequency_count_60s));
+    add("Independent review required. Frequency recurrence is descriptive, not an automatic rejection.");
+  }
+  function showV3(event) {
+    if(!v3Data)return;
+    const box=$("viewer-v3"), r=v3Rows.get(event.candidate_id);
+    box.replaceChildren();
+    const h=document.createElement("h3");h.textContent="Experimental v0.3 width refinement";box.append(h);
+    const add=t=>{const p=document.createElement("p");p.textContent=t;box.append(p);};
+    if(!r){add("Not compared: no verified v0.3 run supplied.");return;}
+    add("v0.2: "+r.v2_suggestion+" · v0.3: "+r.v3_suggestion+" · "+v3State(event));
+    add("Reason: "+r.v3_reason);
+    add("Total strong bins: "+value(r.median_strong_bins)+" · Local component bins: "+value(r.component_median_bins)
+        +" · Width gate: "+value(r.gate_local_component_width));
+    add("Local peak excess: "+value(r.near_peak_db)+" dB · Active component frames: "+value(r.component_active_frames));
+    add("Independent review required; no manual classification is assigned.");
+  }
   function showViewer(index) {
     if (index < 0 || index >= shown.length) return;
     viewerIndex=index;
@@ -452,6 +639,10 @@ JAVASCRIPT = r"""
     $("review-classification").value=draft ? draft.classification : (validClasses.has(event.classification) ? event.classification : "pending");
     $("review-notes").value=draft ? draft.notes : "";
     $("viewer-prev").disabled=index===0; $("viewer-next").disabled=index===shown.length-1;
+    $("viewer-next-pending").disabled=nextPending()<0;
+    showSuggestion(event);
+    showRefinement(event);
+    showV3(event);
     showSpectrum(event);
   }
   function openViewer(event, trigger) {
@@ -472,6 +663,7 @@ JAVASCRIPT = r"""
   $("viewer-close").addEventListener("click",()=>viewer.close());
   $("viewer-prev").addEventListener("click",()=>showViewer(viewerIndex-1));
   $("viewer-next").addEventListener("click",()=>showViewer(viewerIndex+1));
+  $("viewer-next-pending").addEventListener("click",()=>showViewer(nextPending()));
   viewer.addEventListener("keydown",event=>{
     if (event.key==="Escape") { event.preventDefault(); viewer.close(); return; }
     if (["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName)) return;
@@ -495,6 +687,9 @@ JAVASCRIPT = r"""
     shown.forEach(e=>{
       const row=document.createElement("tr");
       ["candidate_id","session_id","version","utc_start","duration_s","peak_bin_snr_db","doppler_peak_hz","quality","classification"].forEach(k=>makeCell(row,k==="utc_start" && Number.isFinite(Date.parse(e[k])) ? new Date(e[k]).toISOString() : k==="classification" && drafts.has(e.candidate_id) ? `${field(e,k)} (draft: ${drafts.get(e.candidate_id).classification})` : field(e,k)));
+      if(suggestionData)makeCell(row,autoLabel(e)+(conflict(e)?" (conflict)":""));
+      if(refinementData)makeCell(row,refinedLabel(e)+(refinementState(e)==="changed"?" (changed)":""));
+      if(v3Data)makeCell(row,v3Label(e)+(v3State(e)==="changed"?" (changed)":""));
       const td=document.createElement("td"), button=document.createElement("button"); button.type="button"; button.textContent="View"; button.dataset.candidate=e.candidate_id; button.setAttribute("aria-label",`View spectrogram for ${value(e.candidate_id)}`); button.onclick=()=>{viewer.dataset.origin=e.candidate_id;openViewer(e,button);}; td.append(button); row.append(td); tbody.append(row);
       const card=document.createElement("article"); card.className="candidate-card";
       const title=document.createElement("strong"); title.textContent=value(e.event_id); title.title=value(e.candidate_id); card.append(title);
@@ -502,6 +697,9 @@ JAVASCRIPT = r"""
       const details=document.createElement("p"); const time=Date.parse(e.utc_start);
       details.textContent=`${Number.isFinite(time)?new Date(time).toISOString():"unavailable"} · ${durationText(e.duration_s)} · ${value(e.peak_bin_snr_db)} dB · ${value(e.doppler_peak_hz)} Hz`; card.append(details);
       const quality=document.createElement("p"); quality.textContent=`${value(e.quality)} · ${value(e.classification)}${drafts.has(e.candidate_id)?` (draft: ${drafts.get(e.candidate_id).classification})`:""}`; card.append(quality);
+      if(suggestionData){const hint=document.createElement("p");hint.textContent="Automatic: "+autoLabel(e)+(conflict(e)?" (conflict)":"");card.append(hint);}
+      if(refinementData){const hint=document.createElement("p");hint.textContent="v0.2: "+refinedLabel(e)+" · "+refinementState(e);card.append(hint);}
+      if(v3Data){const hint=document.createElement("p");hint.textContent="v0.3: "+v3Label(e)+" · "+v3State(e);card.append(hint);}
       const open=document.createElement("button"); open.type="button"; open.textContent="View candidate"; open.dataset.candidate=e.candidate_id; open.setAttribute("aria-label",`View spectrogram for ${value(e.candidate_id)}`); open.onclick=()=>{viewer.dataset.origin=e.candidate_id;openViewer(e,open);}; card.append(open); cards.append(card);
     });
   }
@@ -520,6 +718,13 @@ JAVASCRIPT = r"""
     const bad=pairs.some(([a,b])=>number($(a).value)!==null && number($(b).value)!==null && number($(a).value)>number($(b).value)) || ($("time-start").value && $("time-end").value && $("time-start").value >= $("time-end").value);
     $("filter-error").hidden=!bad; $("filter-error").textContent=bad?"Invalid range: minimum/start must precede maximum/end. UTC end is exclusive.":"";
     const list=bad?[]:filtered(); $("filtered-count").textContent=`${list.length} filtered candidate(s) of ${events.length} available records. Filtered counts are not normalized rates.`;
+    if(suggestionData){
+      const labels=[...suggestionData.labels,"not analyzed"];
+      const tally=labels.map(label=>label+": "+list.filter(e=>autoLabel(e)===label).length);
+      $("filtered-suggestions").textContent="Filtered automatic suggestions: "+tally.join(" · ")+" · conflicts: "+list.filter(conflict).length;
+    }
+    if(refinementData) $("filtered-refinement").textContent="Filtered comparison: "+["changed","unchanged","not compared"].map(state=>state+": "+list.filter(e=>refinementState(e)===state).length).join(" · ");
+    if(v3Data) $("filtered-v3").textContent="Filtered v0.3 comparison: "+["changed","unchanged","not compared"].map(state=>state+": "+list.filter(e=>v3State(e)===state).length).join(" · ");
     renderTable(list); dopplerChart(list); histogram(list,"duration_s",[0.1,0.5,1,10],"seconds","duration-chart"); histogram(list,"peak_bin_snr_db",[13,20,30,40],"dB","snr-chart"); sessionChart(list); highlights(list);
     if(focusedCandidate && !viewer.open)focusCandidate(focusedCandidate);
   }

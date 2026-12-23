@@ -1,6 +1,6 @@
 # Roadmap
 
-Status snapshot: 2026-12-22. Priorities are provisional; this document is not a
+Status snapshot: 2026-12-23. Priorities are provisional; this document is not a
 release announcement or a commitment to delivery dates.
 
 | Stage | Status | Exit criterion |
@@ -8,7 +8,7 @@ release announcement or a commitment to delivery dates.
 | P0 — Preserve campaign observations | Active | Sessions backed up, coverage and interruptions documented; original outputs preserved |
 | P1 — Stabilize acquisition | Hotfix deployed; sustained validation pending | 1.1.1 software regression passes and sustained Raspberry Pi acquisition is documented |
 | P2 — Validate scientific performance | Planned | Sensitivity and false-candidate measurements reported with conditions and uncertainty |
-| P3 — Reproducible offline analysis | Planned | Versioned derived outputs, provenance and tests; no mutation of live detections |
+| P3 — Reproducible offline analysis | Combined triage and opt-in dashboard prototypes | Versioned derived outputs, provenance and tests; no mutation of live detections |
 | P4 — Decouple archive writes if justified | Proposal | Bounded writer and measured benefit without DSP/schema regression |
 | P5 — Multi-SDR support | Proposal | Airspy parity first, tested RTL-SDR adapter second |
 | P6 — Campaign reporting | Development | Reproducible hourly exposure, classifications, uncertainty and figures |
@@ -44,6 +44,38 @@ release announcement or a commitment to delivery dates.
   where it is unavailable.
 
 ## P3: Offline analysis
+
+- Independent v0.2.0 comparison is available on stable closed copies:
+  additional short/decaying transient hints and frequency recurrence
+  diagnostics. Preserve the v0.1 baseline; evaluate on the development sample
+  and a separate preselected held-out sample before changing classification
+  policy. The 100-candidate AI-assisted blind comparison is now recorded in
+  [held-out validation](docs/classifier-heldout-validation.md); expert
+  validation remains pending. Retire these sessions from future independent
+  evaluation if their results inform new rules. A separate spectral diagnostic
+  now measures individual cleanliness gates and contiguous local component
+  width versus total strong-bin occupancy. Run it on desktop closed copies
+  and investigate the results. Experimental v0.3.0 now implements only the
+  width-gate refinement selected in the
+  [blinded development review](docs/classifier-v03-development-review-run01.md).
+  Its rule replay on saved diagnostics reproduces the 17 projected promotions.
+  The maintainer completed full source replay; see [replay run 01](docs/classifier-v03-replay-run01.md).
+  Freeze the version before a new independent holdout; do not tune further
+  on these three sessions.
+  An opt-in dashboard comparison view for v0.1/v0.2/v0.3 is available on stable copies;
+  validate its behavior independently of acquisition and keep its paired
+  counts distinct from manual review and scientific rates.
+
+- Experimental event-only [morphology suggestions](docs/offline-classification.md)
+  are available for closed copies; validate on independent reviewed samples before
+  integrating into reporting. A separate continuous-context prototype now records
+  persistent/drifting hints and nearby candidate links; robust aircraft association
+  and scientific validation remain planned.
+- An independent combination tool now joins completed event and context runs
+  with provenance checks and conservative, explainable rules. Opt-in
+  dashboard integration now displays independently verified combined outputs
+  without changing scientific totals or manual labels. Reference samples and
+  independent evaluation remain planned.
 
 - Define a derived-run manifest with detector version, source session,
   archived input hashes, algorithm parameters and output schema version.

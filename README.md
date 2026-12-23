@@ -703,3 +703,70 @@ See the [LICENSE](LICENSE) file for the project's license terms.
 ---
 
 Developed by **EA6AJT — Palma de Mallorca, Balearic Islands, Spain (JM19HN)**.
+
+## Experimental offline morphology suggestions
+
+Use `classify.py` on a stable copy of a closed session, not on the active
+acquisition installation. It writes independent suggestions and a manifest
+without changing original detections or manual review. See
+[offline classification](docs/offline-classification.md) for the command,
+provisional rules and scientific limitations.
+
+The independent `classify_context.py` tool adds experimental continuous
+context hints and nearby candidate links. It writes a separate manifest and CSV;
+see the same [offline classification guide](docs/offline-classification.md).
+
+The third experimental tool, `classify_combined.py`, joins the two completed
+runs for the same stable session copy, verifies provenance and produces
+separate, explainable triage suggestions. No automated label becomes a manual
+decision or a confirmed meteor count. See the same guide for the three-step
+workflow, including conflict handling and limitations.
+
+Daily HTML reports accept repeatable `--combined-run` options for completed
+combined runs on the same closed copies. Suggestions, conflicts and
+provenance appear separately from manual decisions. The default scientific
+JSON/CSV outputs and statistics do not change; scheduled reports do not run
+classification. See the [offline classification guide](docs/offline-classification.md)
+for the opt-in dashboard workflow.
+
+The optional `classify_v2.py` refinement compares preserved v0.1 suggestions
+against additional duration, decay and very-short-transient criteria, with
+frequency recurrence diagnostics and a separate manifest. It requires
+verified upstream runs on stable closed copies and does not change the
+detector or scientific report schemas. For daily HTML reports, supply
+repeatable `--refinement-run` options alongside the matching
+`--combined-run` options to display paired v0.1/v0.2 comparisons, change
+filters and per-candidate evidence. See the [offline classification guide](docs/offline-classification.md).
+
+The frozen v0.2.0 candidate-only comparison against a blind AI-assisted
+visual review of 100 stratified candidates from three reserved sessions is
+recorded in [held-out validation](docs/classifier-heldout-validation.md).
+This supports further investigation, not a validated physical meteor
+classifier. The evaluated sessions must not serve as an independent test
+for a later version informed by their results.
+
+Use the optional `diagnose_spectrum.py` diagnostic on stable desktop copies
+to investigate individual frozen v0.2 gates and local contiguous spectral
+components versus total strong bins. It verifies and replays v0.2 without
+producing new suggestions; see the [offline classification guide](docs/offline-classification.md).
+
+
+The separate experimental `classify_v3.py` refinement replays frozen v0.2
+and replaces only the total strong-bin width gate for additional promotions.
+It uses the local contiguous component width and retains all other gates
+and existing non-unknown suggestions. See the [offline classification guide](docs/offline-classification.md)
+and [blinded development review](docs/classifier-v03-development-review-run01.md).
+The three development-session diagnostic tables reproduce the 17 projected
+promotions; the maintainer's full source replay is recorded in
+[replay run 01](docs/classifier-v03-replay-run01.md). Independent evaluation
+remains pending. Daily HTML reports optionally accept repeatable
+`--v3-run` options alongside the corresponding `--combined-run` and
+`--refinement-run` options. Scientific counts, scheduling and detector
+behavior remain unchanged.
+
+## Multi-session campaign report
+
+An experimental offline report combines explicitly selected closed copies
+with the frozen v0.3 classifier and archived UTC exposure. See the
+[campaign report guide](docs/campaign-report.md). Run on a separate
+computer, never the active campaign receiver.

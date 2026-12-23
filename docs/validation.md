@@ -1,6 +1,6 @@
 # Verification and validation plan
 
-Status: 2026-12-22. Test categories below are distinct. A proposed gate
+Status: 2026-12-23. Test categories below are distinct. A proposed gate
 is not evidence that it has been passed.
 
 ## Current evidence
@@ -12,6 +12,39 @@ is not evidence that it has been passed.
 | Detector 1.1.1 ARM64 software tests | Maintainer-reported 26/26 tests passed on Raspberry Pi, commit `5de0b38`, 21 December 2026; software tests only |
 | Detector 1.1.1 production deployment | 21 December 2026, 19:47:50 UTC; systemd override and session metadata confirm version 1.1.1, effective queue 512 blocks, Airspy library 1.6.8, firmware R6.0.0-CD; sustained operational validation pending |
 | Observation dashboard | Maintainer-reported Windows x64/Python 3.11.9: 89/89 tests including browser tests; Linux x86_64/Python 3.12.16 independent review: 84 passed, five browser tests skipped. Target-Pi resource validation pending. |
+
+The independent v0.2.0 comparative refinement was exercised on Linux x86_64
+with Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0 and Matplotlib 3.10.8:
+177 discovered tests, 171 passed, six optional browser tests skipped because
+a usable Chromium executable was unavailable; zero failures. Seventeen new
+tests exercise the refinement rules, recurrence, provenance and output
+isolation. The maintainer subsequently reported on 23 December 2026 that
+the Windows test run discovered 177 tests: 171 passed, zero failed, six
+optional browser tests skipped because Playwright was not installed.
+The subsequent real-data manifest records Windows AMD64, Python 3.11.9
+and NumPy 1.24.4. The maintainer subsequently reported a green GitHub Actions run.
+A smoke run on two historical detector 1.0.0 closed copies processed seven
+original candidates; one ambiguous v0.1 suggestion changed to meteor-like.
+This verifies execution only, not improvement or classification accuracy.
+The maintainer reprocessed the two detector 1.1.1 development sessions
+(118 candidates), with 19 additional meteor-like suggestions. The exported
+run manifests, tables and v0.1 baseline checksums were independently
+cross-checked. See [offline classification](offline-classification.md) for
+the descriptive 53-candidate comparison and limitations; no held-out
+scientific or hardware validation has yet been established.
+
+The optional dashboard comparison was exercised on Linux x86_64,
+Python 3.12.16: 194 discovered tests, 187 passed, seven optional browser
+tests skipped because Chromium was unavailable, zero failures. Seventeen
+new tests cover paired views, input isolation, rejection of stale or
+inconsistent artifacts, unchanged scientific outputs and optional browser
+interaction. JavaScript syntax was checked, not live browser behavior.
+A metadata-only smoke report with the actual exported run01/run02 artifacts
+verified 55 paired candidates (eight changes) for 21 December UTC and
+63 paired candidates (11 changes) for 22 December UTC, respectively.
+The latter report also contained 644 candidates without a refinement.
+Spectra were not included in that smoke test; it validates report linkage
+and UTC-day selection only, not detection performance or Pi deployment.
 
 The regression baseline is from 1.0.0. The CI target is Python 3.11 on
 Ubuntu and Windows x86_64. The maintainer reported both CI checks passing
