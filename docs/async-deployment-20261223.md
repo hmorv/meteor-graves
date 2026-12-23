@@ -114,7 +114,8 @@ metadata. Preserve all prior observations and record the UTC intervention.
 Do not remove the earlier 1.1.1 drop-in.
 
 Treat version 1.1.1 and 1.2.0-dev as separate provenance strata.
-The existing campaign report rejects 1.2.0-dev; explicit compatibility and
-async integrity tests are required before extending it. No stable release,
+At deployment the campaign report rejected 1.2.0-dev. Subsequent offline
+compatibility is documented separately in [campaign reporting](campaign-report.md);
+real closed-copy validation remains pending. No stable release,
 scientific sensitivity claim or demonstrated resolution of overflow follows
 from the initial field evidence.

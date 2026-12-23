@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Extend the offline campaign report to cleanly closed experimental 1.2.0-dev
+  observations. Require async terminal publication/index conservation, exclude
+  failed or incomplete sessions, and split mixed-version runs into separately
+  normalized strata (manifest schema 2). Expand detector-version admission
+  in three classifier entry points and pin the new exact hashes; scientific
+  rules remain unchanged. No acquisition, scheduler or daily dashboard change.
+
 - Record the ARM64 software and paced synthetic checks and the authorized
   experimental 1.2.0-dev field deployment of 23 December 2026, including
   maintenance boundaries, initial archive evidence, rollback and pending

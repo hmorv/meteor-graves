@@ -790,6 +790,9 @@ behavior remain unchanged.
 ## Multi-session campaign report
 
 An experimental offline report combines explicitly selected closed copies
-with the frozen v0.3 classifier and archived UTC exposure. See the
+with the v0.3 classifier rules and archived UTC exposure. Supports 1.1.1
+and cleanly closed experimental 1.2.0-dev sessions, with separate version
+strata and no pooled rates. The async session terminal accounting must pass
+strict publication and index checks. See the
 [campaign report guide](docs/campaign-report.md). Run on a separate
 computer, never the active campaign receiver.

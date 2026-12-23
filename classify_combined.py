@@ -165,7 +165,7 @@ def run(session, morphology, context, output, allow_simulation=False):
         raise ValueError("require separate source/run directories and a fresh output outside them")
     meta_raw, events_raw = (read_small(session/k) for k in ("session.json", "events.csv"))
     meta = decode_json(meta_raw)
-    if meta.get("version") not in {"1.0.0", "1.1.0", "1.1.1"}:
+    if meta.get("version") not in {"1.0.0", "1.1.0", "1.1.1", "1.2.0-dev"}:
         raise ValueError("unsupported detector version")
     simulation = bool(meta.get("simulation", False)) or session.name.endswith("_SIM")
     if simulation and not allow_simulation:

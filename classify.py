@@ -189,7 +189,7 @@ def run(session, output, allow_simulation=False):
     meta_raw = read_small(session / "session.json")
     event_raw = read_small(session / "events.csv")
     meta = json.loads(meta_raw, parse_constant=reject_nonfinite)
-    if not isinstance(meta, dict) or meta.get("version") not in {"1.0.0", "1.1.0", "1.1.1"}:
+    if not isinstance(meta, dict) or meta.get("version") not in {"1.0.0", "1.1.0", "1.1.1", "1.2.0-dev"}:
         raise ValueError("unsupported detector metadata version")
     simulation = bool(meta.get("simulation", False)) or session.name.endswith("_SIM")
     if simulation and not allow_simulation:

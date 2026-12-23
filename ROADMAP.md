@@ -131,10 +131,10 @@ remain pending.
   point-in-time inputs for active sessions, including resource isolation.
 - **Proposed, separate task:** design and validate live acquisition monitoring
   with independently timestamped health and explicit stale/unknown states.
-- Extend campaign reporting to explicitly validate 1.2.0-dev closed copies,
-  including async publication/index conservation and terminal failure evidence.
-  Preserve version-stratified exposure and results, with no silent pooling.
-  The existing campaign report intentionally accepts only 1.1.1.
+- Campaign reporting now admits cleanly closed 1.2.0-dev copies with explicit
+  async publication/index conservation checks, separate version strata and
+  no silent pooling. Validate on real closed copies after the current field
+  trial; no new classification rules or daily dashboard changes.
 - Prepare a reproducible Ursids report and plan a separate Quadrantids campaign.
 - Include equivalent UTC windows, valid exposure, flagged and reviewed counts,
   representative positive and contaminated spectra and explicit limitations.

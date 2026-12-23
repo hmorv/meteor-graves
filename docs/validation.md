@@ -59,6 +59,21 @@ after the Windows temporary-path test correction (`fa196b7`). Browser
 tests were optional in that workflow; desktop CI does not certify receiver
 performance. The 1.1.1 deployment record is distinct from the dashboard tests.
 
+## Version-stratified campaign report compatibility
+
+The 1.2.0-dev closed-copy admission update was exercised on Linux x86_64,
+Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0, Matplotlib 3.10.8.
+The full suite discovered 301 tests: 293 passed, eight optional Chromium
+tests skipped, zero failures (28.568 s). The campaign module contributed
+15 passing tests, eight new. Fixtures verify identical suggestion and
+exposure results for equivalent sync/async inputs, independent strata within
+the same UTC hour, empty candidate inventories, rejection of inconsistent
+writer counters, terminal failure, unexpected archive artifacts, missing
+or duplicate event acknowledgement, unsupported metadata and overlap or
+configuration mismatch. These are synthetic software tests, not scientific
+or field validation. Windows/Python 3.11 CI and real closed 1.2.0-dev replay
+remain pending. No changes to acquisition code or the production service.
+
 ## Gate A — Software regression
 
 - Run `python -m unittest discover -v` in the pinned environment.
