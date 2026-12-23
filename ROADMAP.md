@@ -95,8 +95,10 @@ See [archive writer proposal](docs/archive-writer-architecture.md) and
 Preserve the Airspy baseline before introducing another receiver or sample
 conditioning stage. A [deterministic stall comparison](docs/archive-stress.md)
 now exercises both publication modes under virtual arrivals and compares
-completed outputs to a no-stall reference. Wall-clock paced stress and
-ARM64 storage qualification remain separate gates.
+completed outputs to a no-stall reference. The separate
+[wall-clock paced stress harness](docs/archive-stress-realtime.md) now adds
+independent paced arrivals, controls and resource measurements. Desktop
+reproduction and ARM64 storage qualification remain separate gates.
 
 ## P6: Reporting and external comparison
 

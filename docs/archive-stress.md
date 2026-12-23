@@ -90,7 +90,9 @@ the effect of compression, GIL contention, metadata writes, kernel I/O
 or competing services on the running consumer. An actual write may stall
 both paths indirectly. The next stages are wall-clock paced synthetic runs
 with measured callback scheduling, actual isolated ARM64 storage trials
-and long operational qualification. No production settings or deployment
+and long operational qualification. The separate
+[wall-clock paced stress harness](archive-stress-realtime.md) is now implemented.
+No production settings or deployment
 changes follow automatically from this result.
 
 ## Development run 01
@@ -122,4 +124,12 @@ These are conditional synthetic results, not estimates of actual field
 restarts or a reason to increase capacity without memory/latency tests.
 
 Full local suite: 286 tests run, 278 passed, eight skipped, no failures.
-The pinned Windows/Python 3.11 run and CI for this change remain pending.
+The maintainer subsequently supplied a Windows x64/Python 3.11.9 matrix
+with matching source SHA-256 hashes, 20 comparisons and ten completed
+references. All 12 clean comparison rows reported reference equality;
+all eight expected terminal rows reproduced the Linux stop causes.
+The busy async rejection was again at arrival 2772 with eight accepted
+and indexed jobs. The quiet 60-second run peaked at 1,763,208 payload
+bytes (three jobs). The maintainer reported green GitHub Actions. Only
+JSON/CSV were supplied for this external check; original arrays were
+not independently inspected.

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Correct paced stress harness clock and deadline waiting after the Windows
+  timing run showed coarse quantization. Use the monotonic performance
+  counter and bounded sleeps, record clock diagnostics in schema 2, and
+  retain the original timing-quality limits. No acquisition changes.
+
+- Add a hardware-free wall-clock paced synthetic IQ stress harness with
+  separate producer/consumer, injected real waits, paired paced controls,
+  fast science references, scheduling quality gates and CPU/queue/RSS
+  diagnostics. No detector changes or hardware qualification.
+
 - Add an isolated deterministic synthetic IQ stall comparison for sync and
   async publication, with 1–60 second virtual arrival schedules, quiet/busy
   profiles, bounded rejection checks, reference equality and JSON/CSV outputs.

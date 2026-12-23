@@ -347,7 +347,9 @@ For isolated development, `--async-writes` enables the experimental
 The synchronous 1.1.1 path remains the default. Do not deploy it during
 the active campaign. The [archive stress comparison](docs/archive-stress.md)
 uses a virtual arrival clock to reproduce synchronous overflow and
-exercise asynchronous recovery and backpressure without a receiver.
+exercise asynchronous recovery and backpressure without a receiver. The
+[wall-clock paced stress harness](docs/archive-stress-realtime.md) adds
+independent arrivals, pacing controls and CPU/queue measurements.
 
 For separate development runs, the experimental `--profile-writes` flag
 adds a monotonic timing sidecar; see [archive timing](docs/archive-timing.md).
