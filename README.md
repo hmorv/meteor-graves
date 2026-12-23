@@ -728,3 +728,9 @@ provenance appear separately from manual decisions. The default scientific
 JSON/CSV outputs and statistics do not change; scheduled reports do not run
 classification. See the [offline classification guide](docs/offline-classification.md)
 for the opt-in dashboard workflow.
+
+The optional `classify_v2.py` refinement compares preserved v0.1 suggestions
+against additional duration, decay and very-short-transient criteria, with
+frequency recurrence diagnostics and a separate manifest. It requires
+verified upstream runs on stable closed copies and does not change the
+detector or dashboard schemas. See the [offline classification guide](docs/offline-classification.md).

@@ -45,6 +45,12 @@ release announcement or a commitment to delivery dates.
 
 ## P3: Offline analysis
 
+- Independent v0.2.0 comparison is available on stable closed copies:
+  additional short/decaying transient hints and frequency recurrence
+  diagnostics. Preserve the v0.1 baseline; evaluate on the development sample
+  and a separate preselected held-out sample before changing classification
+  policy. A dedicated dashboard comparison view remains proposed.
+
 - Experimental event-only [morphology suggestions](docs/offline-classification.md)
   are available for closed copies; validate on independent reviewed samples before
   integrating into reporting. A separate continuous-context prototype now records

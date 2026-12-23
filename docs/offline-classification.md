@@ -1,6 +1,6 @@
 # Experimental offline candidate classification
 
-Status: three analytical milestones (each version 0.1.0) and experimental dashboard integration. Not a validated
+Status: three analytical milestones (each version 0.1.0), experimental dashboard integration and independent v0.2.0 comparison. Not a validated
 meteor classifier. No change to acquisition, live candidates, review
 decisions, dashboard, daily statistics or production services.
 
@@ -338,3 +338,120 @@ artifact. Report-wide exposure, raw candidate rates and manually assessed
 probable echo counts are untouched. No scheduled updater, service or detector
 change is included. This is a desktop offline workflow until independently
 validated.
+
+## Experimental comparative refinement v0.2.0
+
+The independent `classify_v2.py` tool implements a fifth, opt-in milestone.
+The three v0.1 executables and their output schemas are unchanged. The new
+tool recombines verified v0.1 morphology and context runs in temporary
+storage, checks the upstream context code hashes against the current
+checkout, rehashes the available continuous archives against their inventory
+and verifies event archives against v0.1 hashes before deriving features.
+A changed, missing or unavailable continuous archive aborts the refinement.
+Original event archives already marked unavailable by v0.1 stay unknown.
+As before, use a stable, closed source copy; this is not a transactional
+snapshot or an authenticity guarantee. It reads the full archived inventory
+and is not intended for the active campaign Pi.
+
+```bash
+python classify_v2.py --session copied-sessions/SESSION_ID --closed-copy --morphology-dir analysis/SESSION_ID/morphology --context-dir analysis/SESSION_ID/context --output-dir analysis/SESSION_ID/refinement-v02
+```
+
+Use existing matching v0.1 runs, or create them with the commands above.
+Choose a fresh output directory outside all input directories. Synthetic
+inputs still require explicit `--allow-simulation`. Keep the old combined
+run; no existing result is overwritten.
+
+The experiment only revisits v0.1 combined `unknown / ambiguous_evidence`.
+It preserves other v0.1 suggestions, including flags, unavailable evidence,
+persistent or drifting context, and conflicting evidence. This iteration
+does not attempt to downgrade weak v0.1 meteor-like suggestions. Positive
+refinement requires all of the following: usable clean local context, no
+broad event/context frames, a peak on the grid away from its edges, at least
+80% localized event frames, median at most five strong bins, quiet pre-event
+context, no nearby candidate links, and pre/post occupancy at most 20% in
+the continuous context. The absence of a specific continuous pattern is
+not itself evidence of a meteor.
+
+Additional rules, in order (provisional engineering thresholds, not
+calibrated probabilities):
+
+| Suggestion / reason | Additional evidence |
+|---|---|
+| meteor_like / strong_localized_very_short_transient | 2–3 event frames all localized, at least 20 dB near-peak excess above archived global noise, quiet local post-context |
+| meteor_like / localized_transient_with_decay | At least four frames, duration at most 10 s, at least 20 dB near-peak excess; post-context endpoint below 8 dB and at least 4 dB below peak, plus a 4 dB drop to the late-event median or a decaying occupied local post-context |
+| unknown | Otherwise; flat long signals or insufficiently clean evidence are not promoted |
+
+The limits do not assert physical meteor lifetime or statistical
+significance. Adjacent FFT frames overlap. The amplitude fade is a
+descriptive criterion; it can also occur in non-meteor signals. Local post
+context is limited to 0.5 s, and the post endpoint is the median of the final
+third of its available clean frames. Consequently real long echoes may
+remain unknown. The algorithm never merges candidates or changes live
+segmentation.
+
+New outputs are independent:
+
+- `comparison.csv`: original identity, baseline and refined suggestions and
+  reasons, explicit change and review flags, original event archive hash,
+  amplitude and occupancy features, descriptive slope/span of localized
+  strong frame maxima, and frequency recurrence counts.
+- `frequency_bins.csv`: counts of original events at each exact logged
+  apparent peak-frequency value (including flagged events). The comparison
+  table additionally includes same-frequency session counts and other
+  candidates within ±60 s and ±2 bins (with CSV rounding tolerance).
+  These diagnostics are descriptive only; no special frequency band is
+  automatically vetoed. The slope is a least-squares fit to localized
+  maxima, not a velocity estimate or an independent continuous track.
+- `manifest.json`: completion marker, hashes of the outputs, original
+  metadata/events, upstream manifests/tables, regenerated baseline CSV,
+  code hashes, explicit parameters, candidate and change counts, environment.
+
+The current dashboard continues to accept the original v0.1 combined output;
+it does **not** load the new comparison artifact. Integrating a versioned
+refinement view remains a separate milestone. Original report schemas,
+manual decisions, counts, exposure, rates and detector remain unchanged.
+
+### Development and evaluation protocol
+
+A preliminary blind visual AI review of 53 stratified candidates from two
+interrupted detector 1.1.1 sessions found 17/22 v0.1 meteor-like suggestions
+visually compatible, and 8/30 v0.1 unknowns visually compatible. Neither
+review nor these proportions establish physical truth or classifier accuracy.
+These observations motivate the new hypotheses; the review sample is a
+development set, not a held-out test. Do not place private observation files
+or review keys in the repository.
+
+On 23 December 2026 the maintainer ran the frozen v0.2.0 refinement on all
+118 candidates from those two closed detector 1.1.1 copies (64 and 54
+candidates). The v0.1 baseline and upstream run checksums match the preserved
+results. Output hashes and candidate identities were independently checked
+against the exported tables; original NPZ bytes were not independently
+re-examined during this result comparison.
+
+| Suggestion | v0.1.0 | v0.2.0 |
+|---|---:|---:|
+| meteor_like | 22 | 41 |
+| unknown | 95 | 76 |
+| carrier_like | 1 | 1 |
+
+All 19 changes are unknown to meteor-like (16 decay hints, three very-short
+hints). Five changes are within the previously reviewed stratified sample;
+all five were visually assessed as meteor probable. The other 14 changed
+candidates have not undergone that blind visual assessment. Agreement with
+the 53 AI-assisted visual decisions increases from 40/53 to 45/53; agreement
+among the 25 visually probable candidates increases from 17/25 to 22/25.
+The five v0.1 meteor-like suggestions visually assessed as unknown remain
+unchanged. Three visually probable candidates remain unknown.
+
+These are descriptive development-set results, not estimates of accuracy,
+sensitivity, precision, false-positive rate or field improvement. The
+review influenced the development hypotheses, the sample was stratified,
+and only five human decisions were available. Freeze v0.2.0 as tested
+without adjusting thresholds to recover the remaining three cases.
+
+Freeze the new parameters before running an independently selected sample
+from later sessions (including non-triggered windows and uncertain examples
+under the scientific methodology). Preserve the v0.1 and v0.2 outputs
+and report disagreements by stratum. A changed suggestion is not necessarily
+an improvement; manual/expert review and independent evidence remain required.

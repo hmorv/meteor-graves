@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add independent v0.2.0 offline comparative refinement of v0.1 candidate
+  triage: strong localized very-short and decaying transient hints,
+  descriptive amplitude, Doppler and frequency recurrence diagnostics,
+  verified upstream/archive provenance and side-by-side results. Preserve
+  v0.1 executables, original reports and manual decisions. Experimental;
+  real-data evaluation and dashboard integration are pending.
+
 - Opt-in combined classifier suggestions in the offline daily HTML dashboard:
   verified run/source identity and checksums, separate per-category counts,
   filters, conflict flags, viewer reasoning and provenance. Distinguish
