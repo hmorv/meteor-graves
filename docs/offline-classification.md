@@ -554,3 +554,52 @@ trace that drifts away from the neighborhood can be missed. The existing
 total strong-bin width still determines v0.2 behavior. The diagnostic
 does not modify suggestions, labels, science reports, or production
 acquisition and does not establish classifier or detector performance.
+
+
+### Experimental v0.3 width-only refinement
+
+Run on stable closed desktop copies, with the original morphology, context
+and frozen v0.2 refinement directories. Do not run on the campaign receiver.
+
+```bash
+python classify_v3.py --session copied-sessions/SESSION_ID --closed-copy --morphology-dir analysis/SESSION_ID-morphology --context-dir analysis/SESSION_ID-context --refinement-dir analysis/SESSION_ID-refinement --output-dir analysis/SESSION_ID-v03
+```
+
+This command regenerates the verified diagnostic in scratch, including an
+unchanged v0.2 replay, instead of trusting edited diagnostic CSVs. The output
+must be fresh and separate from the four input directories. Simulation
+requires explicit `--allow-simulation`. Sources must remain closed and
+unchanged; no snapshot of active sessions is provided.
+
+Only a v0.2 unknown with ambiguous v0.1 evidence can be promoted. The
+original total-width gate must have failed and all other original cleanliness,
+context and short/extended promotion gates must pass. Replace the failed
+width check with a median contiguous local component width of at most five
+bins, using active frames only, as defined above. A missing component is
+not evaluable. The 8 dB strong-cell threshold, 20 dB minimum local peak,
+context vetoes, duration and decay rules remain unchanged. No prior
+non-unknown suggestion is downgraded or relabeled.
+
+Outputs:
+
+- `comparison_v03.csv`: all diagnostic columns, unchanged, plus
+  v3_suggestion, v3_reason, v3_changed (relative to v0.2), and
+  gate_local_component_width.
+- `diagnostic_manifest.json`: the regenerated diagnostic provenance.
+- `manifest.json`: completion marker, schema and refinement versions,
+  source/upstream/frozen hashes, algorithm and diagnostic code hashes,
+  parameters, environment, counts and output checksums.
+
+The new filename/schema is intentionally distinct from the existing dashboard
+v0.2 input. No v0.3 dashboard support or changes to scientific outputs are
+included.
+
+See [blinded development review](classifier-v03-development-review-run01.md)
+for the 40-candidate review. Executing the v0.3 decision function on the
+existing checksum-verified 936-row diagnostic tables reproduced the 17
+projected promotions (10, 4 and 3 by session), increasing meteor-like
+suggestions from 258 to 275; unknown from 634 to 617, carrier-like unchanged
+at 44. This is diagnostic-table replay, not an end-to-end rerun from the
+original field NPZ files. Full source replay by the maintainer and fresh
+independent human-reviewed evaluation remain necessary. None of these
+suggestions are confirmed meteors or shower-specific rates.

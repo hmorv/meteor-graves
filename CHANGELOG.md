@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add independent experimental v0.3.0 width-only comparative refinement.
+  Replay frozen v0.2 and regenerate spectral diagnostics from source; allow
+  additional promotions only when the local contiguous component median is
+  at most five bins and every other frozen gate passes. Keep prior suggestions,
+  provenance and manual decisions separate. The saved 936-row development
+  diagnostic replay yields 17 additional suggestions; full source replay
+  and independent field evaluation remain pending. No acquisition changes.
+
 - Add a separate experimental spectral diagnostic for frozen v0.2 runs.
   Verify provenance and replay decisions, expose individual cleanliness and
   promotion gates, and measure contiguous local strong-bin components versus

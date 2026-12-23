@@ -55,8 +55,12 @@ release announcement or a commitment to delivery dates.
   evaluation if their results inform new rules. A separate spectral diagnostic
   now measures individual cleanliness gates and contiguous local component
   width versus total strong-bin occupancy. Run it on desktop closed copies
-  and investigate the results before proposing v0.3 rules; freeze new rules
-  before a new holdout.
+  and investigate the results. Experimental v0.3.0 now implements only the
+  width-gate refinement selected in the
+  [blinded development review](docs/classifier-v03-development-review-run01.md).
+  Its rule replay on saved diagnostics reproduces the 17 projected promotions.
+  Verify full source replay and freeze the version before a new independent
+  holdout; do not tune further on these three sessions.
   An opt-in dashboard comparison view is available on stable copies;
   validate its behavior independently of acquisition and keep its paired
   counts distinct from manual review and scientific rates.

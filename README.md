@@ -749,3 +749,13 @@ Use the optional `diagnose_spectrum.py` diagnostic on stable desktop copies
 to investigate individual frozen v0.2 gates and local contiguous spectral
 components versus total strong bins. It verifies and replays v0.2 without
 producing new suggestions; see the [offline classification guide](docs/offline-classification.md).
+
+
+The separate experimental `classify_v3.py` refinement replays frozen v0.2
+and replaces only the total strong-bin width gate for additional promotions.
+It uses the local contiguous component width and retains all other gates
+and existing non-unknown suggestions. See the [offline classification guide](docs/offline-classification.md)
+and [blinded development review](docs/classifier-v03-development-review-run01.md).
+The three development-session diagnostic tables reproduce the 17 projected
+promotions; full source replay and independent evaluation remain pending.
+No dashboard, scientific counts, scheduling or detector behavior changes.
