@@ -763,3 +763,10 @@ remains pending. Daily HTML reports optionally accept repeatable
 `--v3-run` options alongside the corresponding `--combined-run` and
 `--refinement-run` options. Scientific counts, scheduling and detector
 behavior remain unchanged.
+
+## Multi-session campaign report
+
+An experimental offline report combines explicitly selected closed copies
+with the frozen v0.3 classifier and archived UTC exposure. See the
+[campaign report guide](docs/campaign-report.md). Run on a separate
+computer, never the active campaign receiver.

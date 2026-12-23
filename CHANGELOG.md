@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add an opt-in offline multi-session campaign report using explicit closed
+  detector 1.1.1 copies and the frozen v0.3 classifier chain. Verify
+  archive inventories and timing/validity against health metadata, reject
+  overlapping or incompatible sessions, and export UTC hourly/daily
+  candidate suggestions, coverage, provenance and a plot. No detector,
+  manual-label or scheduler changes.
+
 - Add opt-in v0.3 comparison to the daily HTML dashboard. Require matching
   verified v0.1 and v0.2 runs; validate whole-session frozen rows, hashes,
   diagnostic evidence and counts. Show three-version paired daily counts,
