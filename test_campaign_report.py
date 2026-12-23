@@ -13,7 +13,7 @@ from observation import iso_timestamp
 
 class CampaignTests(unittest.TestCase):
     def make_session(self, root, name="20270115T075950Z_abcdef", offset=0, asynchronous=False, empty=False):
-        p=root/name
+        p=root.resolve()/name
         (p/"events").mkdir(parents=True)
         (p/"spectra").mkdir()
         row, arrays, event, hop, spacing=fixture()
