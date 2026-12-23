@@ -27,10 +27,18 @@ The review directory also contains optional generated PNGs.
 | session.json | Effective acquisition settings, versions, timing and receiver information |
 | events.csv | Original candidate records and event spectral archive paths |
 | health.jsonl | Health, exposure, sample-loss, archive, error and shutdown records |
+| archive_timing.jsonl | Optional development-only timing sidecar (see [archive timing](archive-timing.md)); not a scientific data file |
 | spectra/*.npz | Continuous analyzed-band spectra |
 | events/*.npz | Candidate spectra with available context |
 | review/hourly.csv | Derived exposure and raw candidate statistics |
 | review/manual_review.csv | Editable candidate classifications and notes |
+
+Experimental async mode records version `1.2.0-dev`, writer limits in
+`session.json` and optional `async_archive` accounting in the terminal
+health record. See [async detector](async-detector.md) for the fields,
+publication order and partial-session limitations. NPZ and event CSV
+science fields are unchanged. Keep experimental sessions separate from
+the 1.1.1 observation campaign.
 
 The original acquisition files must not be changed after a session closes.
 Review outputs are derived; manual classifications require separate backup.
@@ -81,6 +89,12 @@ to a durable destination. Record the session ID, original version/commit
 and SHA-256 checksums of the acquired files. Verify the copy before relying
 on it. Do not treat files being actively written as a final snapshot.
 Keep source archives and derived outputs separate.
+
+By default, the development daily reporter reads only the `utc_unix`, `valid`, and
+optional `broadband` arrays from each archive; it does not decompress the
+spectral power matrix. With `--with-spectrograms`, it additionally reads the
+candidate event spectral matrices to produce separate PNGs. Its derived files and interpretation of
+overlaps and missing inputs are described in [offline reporting](offline-reporting.md).
 
 Proposed layout for future offline reprocessing (not implemented):
 

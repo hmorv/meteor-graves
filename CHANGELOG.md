@@ -1,6 +1,182 @@
 # Changelog
 
-## 1.1.1 (development hotfix; not released)
+## Unreleased
+
+- Extend the offline campaign report to cleanly closed experimental 1.2.0-dev
+  observations. Require async terminal publication/index conservation, exclude
+  failed or incomplete sessions, and split mixed-version runs into separately
+  normalized strata (manifest schema 2). Expand detector-version admission
+  in three classifier entry points and pin the new exact hashes; scientific
+  rules remain unchanged. No acquisition, scheduler or daily dashboard change.
+
+- Record the ARM64 software and paced synthetic checks and the authorized
+  experimental 1.2.0-dev field deployment of 23 December 2026, including
+  maintenance boundaries, initial archive evidence, rollback and pending
+  qualification. Documentation only; no detector or classifier changes.
+
+- Correct paced stress harness clock and deadline waiting after the Windows
+  timing run showed coarse quantization. Use the monotonic performance
+  counter and bounded sleeps, record clock diagnostics in schema 2, and
+  retain the original timing-quality limits. No acquisition changes.
+
+- Add a hardware-free wall-clock paced synthetic IQ stress harness with
+  separate producer/consumer, injected real waits, paired paced controls,
+  fast science references, scheduling quality gates and CPU/queue/RSS
+  diagnostics. No detector changes or hardware qualification.
+
+- Add an isolated deterministic synthetic IQ stall comparison for sync and
+  async publication, with 1–60 second virtual arrival schedules, quiet/busy
+  profiles, bounded rejection checks, reference equality and JSON/CSV outputs.
+  No detector changes or real-time or hardware qualification.
+
+- Integrate the bounded writer through an opt-in experimental detector 1.2.0-dev
+  mode. Preserve science output and order NPZ publication before bounded CSV/
+  health acknowledgements; expose failure and shutdown accounting. Default
+  synchronous 1.1.1 behavior retained. No release or campaign deployment.
+
+- Add a standalone bounded FIFO archive writer with owned array payloads,
+  no-replace NPZ publication, fail-stop accounting and drain/timeout behavior.
+  Add deterministic tests for capacity, publication and failure paths.
+  No detector integration, release or deployment.
+
+- Add opt-in development archive timing for the synchronous detector, including
+  monotonic per-attempt stage intervals, nested buffered file API timing,
+  boundary queue snapshots and actual callback failure timing. Separate
+  diagnostic sidecar and tests for science-output equivalence and failures;
+  no asynchronous writer, release or deployment.
+
+- Add a read-only acquisition stall diagnostic and deterministic baseline tests
+  for synchronous event and spectral NPZ writes. Document seven field overflow
+  associations and remaining causal uncertainty. No detector changes.
+
+- Add an opt-in offline multi-session campaign report using explicit closed
+  detector 1.1.1 copies and the frozen v0.3 classifier chain. Verify
+  archive inventories and timing/validity against health metadata, reject
+  overlapping or incompatible sessions, and export UTC hourly/daily
+  candidate suggestions, coverage, provenance and a plot. No detector,
+  manual-label or scheduler changes.
+
+- Add opt-in v0.3 comparison to the daily HTML dashboard. Require matching
+  verified v0.1 and v0.2 runs; validate whole-session frozen rows, hashes,
+  diagnostic evidence and counts. Show three-version paired daily counts,
+  v0.3 filters, transition and width evidence without changing manual
+  classifications, scientific outputs, scheduler or acquisition.
+- Record the maintainer's full v0.3 development source replay (936 candidates,
+  exactly 17 projected promotions). Independent scientific evaluation pending.
+
+- Add independent experimental v0.3.0 width-only comparative refinement.
+  Replay frozen v0.2 and regenerate spectral diagnostics from source; allow
+  additional promotions only when the local contiguous component median is
+  at most five bins and every other frozen gate passes. Keep prior suggestions,
+  provenance and manual decisions separate. The saved 936-row development
+  diagnostic replay yields 17 additional suggestions; full source replay
+  and independent field evaluation remain pending. No acquisition changes.
+
+- Add a separate experimental spectral diagnostic for frozen v0.2 runs.
+  Verify provenance and replay decisions, expose individual cleanliness and
+  promotion gates, and measure contiguous local strong-bin components versus
+  dispersed strong bins. No new classifier suggestions, detector settings or
+  scientific outputs are produced.
+
+- Record the frozen v0.2.0 held-out candidate comparison (936 candidates,
+  100 stratified blind AI-assisted visual reviews), design-weighted
+  descriptive results and proposed v0.3 width-gate diagnostics. No code,
+  thresholds, scientific counts or deployed services changed.
+
+- Add opt-in v0.1/v0.2 paired comparison to the daily HTML dashboard.
+  Verify matching combined runs, source and artifact hashes, whole-session
+  identities and counts, version/policy, exported rule evidence and frequency
+  recurrence. Show daily paired counts, changed/unchanged/not-compared
+  filters, separate labels, evidence and provenance without modifying
+  scientific JSON/CSV outputs, manual decisions or the frozen classifiers.
+  Scheduled reporting and acquisition remain unchanged.
+
+- Add independent v0.2.0 offline comparative refinement of v0.1 candidate
+  triage: strong localized very-short and decaying transient hints,
+  descriptive amplitude, Doppler and frequency recurrence diagnostics,
+  verified upstream/archive provenance and side-by-side results. Preserve
+  v0.1 executables, original reports and manual decisions. Experimental;
+  development-set and held-out candidate comparisons recorded; independent
+  expert/scientific evaluation pending.
+
+- Opt-in combined classifier suggestions in the offline daily HTML dashboard:
+  verified run/source identity and checksums, separate per-category counts,
+  filters, conflict flags, viewer reasoning and provenance. Distinguish
+  unanalyzed candidates from unknown suggestions. Add a draft-aware pending
+  review queue and next-pending viewer navigation. Scientific JSON/CSV,
+  manual labels, exposure/rates and scheduled reporting are unchanged.
+
+- Add independent offline combination of event morphology and continuous
+  context suggestions. Verify matching source and derived-run checksums,
+  schemas, settings and candidate identities; preserve both suggestions and
+  explicit decision reasons. Insufficient or conflicting evidence stays
+  unknown. All candidates still require review; no detector, manual review,
+  reporting or campaign-statistics changes.
+
+- Add independent experimental continuous-spectrum context analysis for closed
+  session copies: persistence and drift hints, coverage, nearby candidate
+  links, and a separate CSV with an archive provenance manifest. No event
+  merging, manual classification, detector or reporting changes.
+
+- Add experimental offline morphology suggestions from event NPZ copies,
+  with independent feature CSV and versioned provenance manifest. Suggestions
+  are not manual decisions or validated meteor classifications; acquisition,
+  reporting schemas and campaign statistics are unchanged.
+
+- Add a configurable total report storage budget including abandoned staging,
+  independent of the per-run work budget; default to a 3072 MiB safety margin
+  and a one-hour snapshot grace period. Add explicit historical report revisions
+  for late closed-session copies without replacing existing reports.
+- Bound report snapshot retention with an open-page grace period, archive older
+  daily packages once, check an explicitly supplied detector reserve and report
+  work budget, and distinguish copied-session, report-generation and unchecked
+  live status. Old HTTP pages can discover a newer snapshot without discarding
+  drafts. Storage checks are best-effort; active-session snapshots and Pi
+  resource safety remain unvalidated.
+- Add locked staged report snapshots, atomic snapshot selection, UTC rollover
+  checks, a status JSON snapshot and non-installed 15-minute systemd examples.
+  Add provenance-checked incremental PNG reuse and browser-tab draft recovery.
+  Publication and reporting load have not been validated on the campaign Pi.
+- Improve the standalone dashboard for mobile and desktop, including responsive
+  charts, candidate cards, compact durations and clearer review draft save state.
+  Scientific calculations, JSON v2 and scientific CSV formats are unchanged.
+- The maintainer reports testing the previous interactive reporting implementation
+  on Raspberry Pi on 21 December 2026 using two historical detector 1.0.0
+  sessions. The new mobile presentation and concurrent automated reporting load
+  remain unvalidated on Raspberry Pi; sustained detector 1.1.1 validation remains
+  pending.
+- Add opt-in candidate spectrogram packaging, a keyboard-accessible viewer,
+  separate CSV review drafts with conflict checks, and a static report index.
+  Add a temporary read-only local HTTP server restricted to report files.
+  These tools remain development software.
+- Add a standalone interactive daily HTML presentation with report-wide
+  coverage, filtered event charts and candidate explorer, light/dark themes,
+  optional packaged spectrogram viewing and static no-JavaScript tables.
+  The existing JSON schema, CSV outputs, exposure and rate calculations remain
+  unchanged. Browser presentation is development software, not field-validated.
+- Add read-only observation status and UTC daily reporting tools. Reports
+  union archived frame-centred exposure, disclose missing or incompatible
+  data, withhold ambiguous rates, preserve manual classifications, and
+  separate raw candidates from reviewed probable echoes.
+- Add reporting tests and document the reporting method and limitations.
+  Independent review reported successful offline analysis of two real
+  detector 1.0.0 session copies and verified 108 original files unchanged.
+  This independent review did not establish sustained detector 1.1.1 validation.
+- Preserve incomplete sessions when health/metadata indicate they may affect
+  the day, and withhold affected rates. Compare receiver-source metadata and
+  distinguish unknown compatibility from matching recorded settings.
+- Avoid unnecessary historical archive reads using consistent detector health
+  records, with a fallback when timing information is ambiguous. The report
+  JSON schema version is now 2 and hourly CSV includes compatibility status.
+
+## 1.1.1 (deployed hotfix; not formally released)
+
+- The maintainer reports 26/26 software tests passing on the reference
+  Raspberry Pi (ARM64) at commit `5de0b38` on 21 December 2026. Production
+  restarted at 19:47:50 UTC via a systemd override; the new session metadata
+  confirmed detector 1.1.1, effective queue capacity 512 blocks, Airspy library
+  1.6.8 and firmware R6.0.0-CD. This records deployment, not sustained
+  operational or scientific validation. See the campaign intervention log.
 
 - Preserve the detector's FFT, window, overlap, frequency correction, noise
   baseline, broadband veto, event segmentation, and default threshold.
@@ -25,8 +201,8 @@
   read-modify-replace race between concurrent review processes.
 - Run the pinned Python 3.11 test suite on Ubuntu and Windows x86_64.
 - Distinguish the historical detector 1.0.0 field acquisition from the
-  detector 1.1.0 queue measurements and the unvalidated detector 1.1.1
-  development version.
+  detector 1.1.0 queue measurements and the subsequently deployed detector 1.1.1
+  hotfix. Sustained validation remains pending.
 - Increase the default bounded acquisition queue from 64 to 512 blocks, allow
   a validated `queue_capacity_blocks` override from 1 to 4,096, and record the
   effective queue capacity in session metadata. Stop-on-overflow and existing
@@ -44,7 +220,7 @@
 
 - CI on x86_64 is not ARM64/ARMHF, Raspberry Pi, or SDR validation.
 - Weak/short echo sensitivity, multi-seed false-positive rates, long-duration
-  acquisition stability, and detector 1.1.1 field behavior remain unvalidated.
+  acquisition stability, and sustained detector 1.1.1 field behavior remain unvalidated.
 - Archived spectra are quantized and do not contain raw IQ; offline redetection
   and algorithm changes require separately versioned outputs and validation.
 - Concurrent `manual_review.csv` read-modify-replace operations are not locked.

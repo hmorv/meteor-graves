@@ -1,6 +1,6 @@
 # Ursids 2026 — EA6AJT
 
-Status: ongoing as documented on 2026-12-21. This is a campaign plan and
+Status: ongoing as documented on 2026-12-23. This is a campaign plan and
 log scaffold, not a completed scientific report.
 
 ## Reference station
@@ -9,8 +9,11 @@ log scaffold, not a completed scientific report.
 - Passive reception: nominal GRAVES frequency 143.050 MHz.
 - Receiver: Airspy HF+ Discovery; antenna: Diamond X-30; feed line:
   approximately 10 m RG-213; computer: Raspberry Pi 4.
-- The documented campaign starts with detector 1.0.0. Record the actual
-  version and effective settings for each session; do not assume continuity
+- The campaign started with detector 1.0.0. Detector 1.1.0 was subsequently
+  used for early queue measurements, and detector 1.1.1 was deployed at
+  19:47:50 UTC on 21 December 2026 (see intervention log). An authorized
+  experimental 1.2.0-dev deployment followed at 20:58:49 UTC on 23 December. Record actual
+  versions and effective settings for every session; do not assume continuity
   across restarts or upgrades.
 
 ## Planned observation windows
@@ -45,11 +48,21 @@ sustained acquisition stability.
 
 | UTC time | Affected sessions | Change / reason | Previous and new settings | Effect / evidence |
 |---|---|---|---|---|
-| Not yet populated | — | — | — | — |
+| 2026-12-21, approximately 19:29 | Verify from original session records | Transition to detector 1.1.0; operational queue measurements | 1.0.0 → 1.1.0, queue 64 blocks in 1.1.0 | Maintainer-reported deployment; peak occupancy 60/64 and NPZ write latency about 620–624 ms |
+| 2026-12-21 19:47:50 | New session; verify ID and adjacent session boundaries from original records | Deploy bounded-queue hotfix via systemd override | 1.1.0 → 1.1.1, commit `5de0b38`, effective queue 512 blocks | Maintainer reports 26/26 ARM64 software tests passed before restart. New session metadata confirmed version, queue capacity, Airspy library 1.6.8 and firmware R6.0.0-CD. Sustained acquisition validation pending. |
+| 2026-12-23 20:52:52–20:57:22 | Previous 1.1.1 session; original ID to verify | Planned maintenance for isolated ARM64 tests; service stop completed at 20:52:54 | 1.1.1 retained | Service resumed at 20:57:22; exposure boundaries require original records |
+| 2026-12-23 20:58:47–20:58:49 | `20261223T205722Z_a107bb` → `20261223T205849Z_e618b0` | Authorized change after eight reported overflow restarts | 1.1.1 → experimental 1.2.0-dev at `5eb4470`; async limits 8 jobs / 32 MiB; IQ queue unchanged | First archive published 20:59:20.696 UTC, zero reported losses; see [deployment record](../async-deployment-20261223.md) |
+
+Keep the maintenance interruptions and both version strata explicit in
+subsequent analysis. Do not substitute systemd downtime for measured
+valid exposure.
 
 Record calibration, antenna or receiver changes, interruptions, local
 transmissions, potential overload and suspected illumination outages.
-An empty log means no entries have been supplied, not proof of no issues.
+The entries above are maintainer-reported deployment evidence, not a complete
+intervention register or proof of uninterrupted exposure. Automated reporting
+services have not been enabled; retain the original session records to
+reconstruct interruptions and version boundaries.
 
 ## Analysis and closeout
 
