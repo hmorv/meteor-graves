@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Ignore the updater-owned .runtime directory when indexing report packages,
+  preventing a spurious invalid-date warning during snapshot and historical
+  revision generation. Preserve warnings for other malformed packages.
+
 - Admit explicitly selected classifier runs for cleanly closed experimental
   1.2.0-dev copies in the daily HTML dashboard, reusing campaign admission
   and source-inventory checks. Display recorded writer configuration and
