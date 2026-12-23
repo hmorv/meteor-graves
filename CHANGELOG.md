@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add opt-in v0.3 comparison to the daily HTML dashboard. Require matching
+  verified v0.1 and v0.2 runs; validate whole-session frozen rows, hashes,
+  diagnostic evidence and counts. Show three-version paired daily counts,
+  v0.3 filters, transition and width evidence without changing manual
+  classifications, scientific outputs, scheduler or acquisition.
+- Record the maintainer's full v0.3 development source replay (936 candidates,
+  exactly 17 projected promotions). Independent scientific evaluation pending.
+
 - Add independent experimental v0.3.0 width-only comparative refinement.
   Replay frozen v0.2 and regenerate spectral diagnostics from source; allow
   additional promotions only when the local contiguous component median is

@@ -13,7 +13,7 @@ from observation import parse_utc
 from report_assets import contained_path
 
 
-def load_suggestions(report, data_dir, destination, run_dirs, refinement_dirs=()):
+def load_suggestions(report, data_dir, destination, run_dirs, refinement_dirs=(), v3_dirs=()):
     """Return isolated HTML data; reject a malformed/stale requested run."""
     root, destination = Path(data_dir).resolve(), Path(destination).resolve()
     sessions = {s["session_id"]: s for s in report["sessions"]}
@@ -119,13 +119,20 @@ def load_suggestions(report, data_dir, destination, run_dirs, refinement_dirs=()
             baselines[sid] = (rows, original, meta, directory, provenance[sid])
         paths.extend(((mp, sha(raw)), (cp, sha(data)), (meta_path, sha(meta_raw)), (rows_path, sha(rows_raw))))
     refinement = None
+    whole_runs = {}
     if refinement_dirs:
         from report_refinement import load_refinement
-        refinement = load_refinement(root, destination, refinement_dirs, baselines, results, paths)
+        refinement = load_refinement(root, destination, refinement_dirs, baselines, results, paths, whole_runs)
+    v3 = None
+    if v3_dirs:
+        from report_v3 import load_v3
+        v3 = load_v3(root, destination, v3_dirs, baselines, whole_runs, results, paths)
     if any(sha(read_small(path)) != checksum for path, checksum in paths):
         raise ValueError("combined run or source changed while verifying report suggestions")
     result = {"schema_version": 1, "rows": results, "runs": provenance,
               "labels": list(LABELS), "loader_sha256": sha(Path(__file__).read_bytes())}
     if refinement is not None:
         result["refinement"] = refinement
+    if v3 is not None:
+        result["v3"] = v3
     return result

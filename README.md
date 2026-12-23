@@ -757,5 +757,9 @@ It uses the local contiguous component width and retains all other gates
 and existing non-unknown suggestions. See the [offline classification guide](docs/offline-classification.md)
 and [blinded development review](docs/classifier-v03-development-review-run01.md).
 The three development-session diagnostic tables reproduce the 17 projected
-promotions; full source replay and independent evaluation remain pending.
-No dashboard, scientific counts, scheduling or detector behavior changes.
+promotions; the maintainer's full source replay is recorded in
+[replay run 01](docs/classifier-v03-replay-run01.md). Independent evaluation
+remains pending. Daily HTML reports optionally accept repeatable
+`--v3-run` options alongside the corresponding `--combined-run` and
+`--refinement-run` options. Scientific counts, scheduling and detector
+behavior remain unchanged.

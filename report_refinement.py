@@ -86,7 +86,7 @@ def verify_row(row, baseline, original, recurrence):
             raise ValueError("inconsistent refinement rule evidence")
 
 
-def load_refinement(root, destination, directories, baselines, selected, paths):
+def load_refinement(root, destination, directories, baselines, selected, paths, whole_runs=None):
     results, runs = {}, {}
     for directory in directories:
         directory = Path(directory).resolve()
@@ -140,5 +140,7 @@ def load_refinement(root, destination, directories, baselines, selected, paths):
             raise ValueError("inconsistent refinement inventory or counts")
         results.update({f"{sid}/{i}": r for i, r in rows.items() if f"{sid}/{i}" in selected})
         runs[sid] = dict(man, manifest_sha256=sha(raw["manifest.json"]))
+        if whole_runs is not None:
+            whole_runs[sid] = (rows, man, directory, sha(raw["manifest.json"]), sha(raw["comparison.csv"]))
         paths.extend((path, sha(raw[name])) for name, path in files.items())
     return {"rows": results, "runs": runs, "loader_sha256": sha(Path(__file__).read_bytes())}

@@ -590,9 +590,9 @@ Outputs:
   source/upstream/frozen hashes, algorithm and diagnostic code hashes,
   parameters, environment, counts and output checksums.
 
-The new filename/schema is intentionally distinct from the existing dashboard
-v0.2 input. No v0.3 dashboard support or changes to scientific outputs are
-included.
+The new filename/schema is distinct from the dashboard v0.2 input.
+Explicit opt-in presentation support is described below. Scientific outputs
+remain unchanged.
 
 See [blinded development review](classifier-v03-development-review-run01.md)
 for the 40-candidate review. Executing the v0.3 decision function on the
@@ -600,6 +600,36 @@ existing checksum-verified 936-row diagnostic tables reproduced the 17
 projected promotions (10, 4 and 3 by session), increasing meteor-like
 suggestions from 258 to 275; unknown from 634 to 617, carrier-like unchanged
 at 44. This is diagnostic-table replay, not an end-to-end rerun from the
-original field NPZ files. Full source replay by the maintainer and fresh
-independent human-reviewed evaluation remain necessary. None of these
+original field NPZ files. The maintainer subsequently completed full source replay; see
+[replay run 01](classifier-v03-replay-run01.md). Fresh independent
+human-reviewed evaluation remains necessary. None of these
 suggestions are confirmed meteors or shower-specific rates.
+
+### Opt-in v0.3 dashboard comparison
+
+For each session present on the requested UTC day, supply its verified
+combined, frozen v0.2 and v0.3 run directories:
+
+```bash
+python daily_report.py --date 2026-12-22 --data-dir copied-sessions --output-dir reports-v03 --with-spectrograms --combined-run analysis/SESSION_ID-combined --refinement-run analysis/SESSION_ID-refinement --v3-run analysis/SESSION_ID-v03
+```
+
+Repeat each option per session. A supplied v0.3 run requires its matching
+v0.1 and v0.2 comparison, distinct directories, and a matching observation
+session. Only the candidates on the requested UTC date appear in the
+comparison; whole-session manifest counts remain in the provenance detail.
+Missing v0.3 coverage is "not compared", not "unknown". The separate v0.1 /
+v0.2 comparison remains available, and the v0.3 section compares all three
+versions over the identical v0.3 paired set. Its changed status is relative
+to v0.2. Filters, candidate table, mobile cards and viewer expose v0.3
+suggestions, transitions and component width evidence. Review drafts remain
+independent; scientific CSV and JSON outputs are unchanged.
+
+The loader verifies output hashes, matching frozen v0.2 rows, upstream
+provenance, local v0.3/diagnostic code hashes, reconstructed diagnostic CSV
+hash, inventory, counts and exported decision evidence. It does not read
+the archived NPZ spectra or independently rerun the analysis. Keep the
+original stable copies and full upstream classifier artifacts for replay.
+The supplied artifacts are not cryptographically signed. No classifier runs
+are triggered by report generation, and no new scheduler, detector or Pi
+deployment is involved. Independent scientific review remains pending.

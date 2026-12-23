@@ -59,9 +59,10 @@ release announcement or a commitment to delivery dates.
   width-gate refinement selected in the
   [blinded development review](docs/classifier-v03-development-review-run01.md).
   Its rule replay on saved diagnostics reproduces the 17 projected promotions.
-  Verify full source replay and freeze the version before a new independent
-  holdout; do not tune further on these three sessions.
-  An opt-in dashboard comparison view is available on stable copies;
+  The maintainer completed full source replay; see [replay run 01](docs/classifier-v03-replay-run01.md).
+  Freeze the version before a new independent holdout; do not tune further
+  on these three sessions.
+  An opt-in dashboard comparison view for v0.1/v0.2/v0.3 is available on stable copies;
   validate its behavior independently of acquisition and keep its paired
   counts distinct from manual review and scientific rates.
 

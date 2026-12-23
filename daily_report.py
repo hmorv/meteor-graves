@@ -437,7 +437,7 @@ def build_report(data_dir, day, now=None):
 
 
 def write_report(report, data_dir, output_dir, with_spectrograms=False, operation_warnings=None,
-                 combined_runs=(), refinement_runs=()):
+                 combined_runs=(), refinement_runs=(), v3_runs=()):
     if parse_date(report["date_utc"]).isoformat() != report["date_utc"]:
         raise ValueError("Invalid report date.")
     destination = contained_path(output_dir, report["date_utc"])
@@ -445,9 +445,9 @@ def write_report(report, data_dir, output_dir, with_spectrograms=False, operatio
     if destination == data or data in destination.parents or destination in data.parents:
         raise ValueError("Report output must be outside the observation data directory.")
     suggestions = None
-    if combined_runs or refinement_runs:
+    if combined_runs or refinement_runs or v3_runs:
         from report_suggestions import load_suggestions
-        suggestions = load_suggestions(report, data, destination, combined_runs, refinement_runs)
+        suggestions = load_suggestions(report, data, destination, combined_runs, refinement_runs, v3_runs)
     destination.mkdir(parents=True, exist_ok=True)
     for filename in ("summary.json", "events.csv", "hourly.csv", "report.html"):
         path = destination / filename
@@ -488,13 +488,15 @@ def main():
                         help="Completed combined run for a session in this report; repeat per session.")
     parser.add_argument("--refinement-run", type=Path, action="append", default=[],
                         help="Completed v0.2 comparison; requires the matching --combined-run. Repeat per session.")
+    parser.add_argument("--v3-run", type=Path, action="append", default=[],
+                        help="Completed v0.3 comparison; requires matching combined and refinement runs. Repeat per session.")
     args = parser.parse_args()
     try:
         day = parse_date(args.date)
         report = build_report(args.data_dir, day)
         operation_warnings = []
         destination = write_report(report, args.data_dir, args.output_dir,
-                                   args.with_spectrograms, operation_warnings, args.combined_run, args.refinement_run)
+                                   args.with_spectrograms, operation_warnings, args.combined_run, args.refinement_run, args.v3_run)
     except (OSError, ValueError, KeyError, TypeError, csv.Error) as error:
         parser.exit(2, f"ERROR: {error}\n")
     print(f"Report written to {destination}")
