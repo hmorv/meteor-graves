@@ -97,8 +97,11 @@ conditioning stage. A [deterministic stall comparison](docs/archive-stress.md)
 now exercises both publication modes under virtual arrivals and compares
 completed outputs to a no-stall reference. The separate
 [wall-clock paced stress harness](docs/archive-stress-realtime.md) now adds
-independent paced arrivals, controls and resource measurements. Desktop
-reproduction and ARM64 storage qualification remain separate gates.
+independent paced arrivals, controls and resource measurements. The
+maintainer reproduced the planned desktop matrix in Windows runs 02/03
+(1/10 s quiet, 30/60 s quiet and busy); all comparison gates passed,
+including explicit archive-capacity stops. Isolated ARM64 storage and
+sustained operational qualification remain pending.
 
 ## P6: Reporting and external comparison
 

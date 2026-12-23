@@ -205,3 +205,49 @@ stalls, high-activity paced saturation, ARM64 or long-term receiver
 operation. Retain the same timing gates and budgets for the next
 30/60-second quiet and busy paced tests. No production setting changes
 or release follow from this result.
+
+## Windows run 03 — extended paced stress
+
+The supplied schema 2 Windows x64/Python 3.11.9 matrix used the same five
+source hashes, clock, 192 kS/s, 2048-sample blocks and writer limits as
+run 02, and covers both quiet and busy profiles at 30 and 60 seconds.
+All four fast references and eight paced controls completed. All 16
+paced arms passed pacing; all eight injected comparisons passed control
+and gate coverage. Ten complete arms reported reference equivalence.
+The remaining six were the expected four synchronous IQ overflows and
+two async archive-capacity stops.
+
+| Profile | Blocked duration | Sync peak IQ / result | Async peak IQ / jobs | Async result |
+|---|---:|---|---|---|
+| Quiet | 30 s | 512 / overflow | 1 / 3 | Equivalent |
+| Quiet | 60 s | 512 / overflow | 1 / 4 | Equivalent |
+| Busy | 30 s | 512 / overflow | 1 / 8 | Controlled capacity stop |
+| Busy | 60 s | 512 / overflow | 1 / 8 | Controlled capacity stop |
+
+Each synchronous failure rejected exactly 2048 callback samples and
+drained all accepted blocks. The quiet async runs completed with all
+2812 and 5625 callbacks respectively returned inside the gate, no IQ
+discard, and four/five accepted and indexed archive jobs. Peak owned
+payload was 1,763,208 and 3,004,784 bytes respectively. In both busy async
+runs, the metadata acknowledgement limit rejected E000008.npz (119
+event frames) after 2772 callbacks returned during the gate. All eight
+accepted jobs (seven events and one spectrum) were published and indexed,
+no writer failure or cancellation, no pending metadata/bytes and no
+callback or shutdown IQ discard. The stop record separately reports
+1386 buffered spectral frames and 119 buffered event frames, which
+must not be treated as independent IQ loss counts or as a complete
+observation. Peak payload was 1,170,448 bytes, far below the 32 MiB
+limit: metadata/job capacity, not payload memory, caused the stop.
+
+The quiet and busy paced tests reproduced the previously observed
+deterministic outcomes with valid scheduling. The maximum measured
+lateness over all arms was 10.789 ms (busy sync control); the original
+threshold applied unchanged. JSON/CSV consistency, code hashes and
+reported conservation were verified; raw NPZ files were not provided
+for independent array inspection. Together with run 02 this completes
+the planned desktop duration/profile matrix for this configuration.
+It demonstrates bounded behavior under the specified synthetic
+publication sleeps, not immunity to real storage or receiver failure.
+Keep the budgets unchanged pending isolated ARM64 and sustained
+operational qualification. Do not exercise the production Pi during
+an active campaign.
