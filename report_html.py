@@ -203,9 +203,38 @@ def html_report(report, presentation=None):
             + '</pre><p>Artifact hashes, frozen rows, exported evidence and decision consistency checked. '
               'The dashboard does not replay the underlying NPZ spectra. Independent scientific review remains pending.</p></details></section>'
         )
+    def writer_details(session):
+        recorded = (session.get("health") or {}).get("recorded_archive_writer")
+        if recorded is None:
+            return ""
+        configuration = recorded.get("configuration") or {}
+        terminal = recorded.get("terminal_accounting")
+        writer = (terminal or {}).get("writer")
+        writer = writer if isinstance(writer, dict) else {}
+        return (
+            '<h3>Archive writer (recorded)</h3>'
+            + table(["Field", "Value"], [
+                ("Mode", configuration.get("mode")),
+                ("Job limit", configuration.get("max_jobs")),
+                ("Byte limit", configuration.get("max_bytes")),
+                ("Terminal record UTC", recorded.get("terminal_utc")),
+                ("Terminal stop reason", recorded.get("terminal_reason")),
+                ("Terminal writer state", writer.get("state")),
+                ("Accepted jobs", writer.get("accepted")),
+                ("Completed jobs", writer.get("completed")),
+                ("Indexed jobs", (terminal or {}).get("indexed")),
+                ("Failed jobs", writer.get("failed")),
+                ("Cancelled jobs", writer.get("cancelled")),
+                ("Peak jobs", writer.get("peak_jobs")),
+                ("Peak bytes", writer.get("peak_bytes")),
+            ])
+            + f'<p>{escape(recorded["note"])}</p>'
+        )
+
     health_details = "".join(
         f'<details><summary>{escape(s.get("session_id"))} · version {escape(s.get("detector_version"))}</summary>'
-        f'<h3>Health and interruptions</h3><pre>{escape(json.dumps(s.get("health"), indent=2, ensure_ascii=True))}</pre>'
+        + writer_details(s)
+        + f'<h3>Health and interruptions</h3><pre>{escape(json.dumps(s.get("health"), indent=2, ensure_ascii=True))}</pre>'
         f'<h3>Station configuration</h3><pre>{escape(json.dumps(s.get("configuration"), indent=2, ensure_ascii=True))}</pre>'
         f'<h3>Receiver source</h3><pre>{escape(json.dumps(s.get("source"), indent=2, ensure_ascii=True))}</pre></details>'
         for s in sessions

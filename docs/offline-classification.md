@@ -648,3 +648,12 @@ for strict async terminal accounting and separate detector-version strata.
 Standalone classifier execution remains a closed-copy triage operation, not
 a certification of archive completeness. Daily dashboard ingestion of async
 suggestions is not included in this compatibility change.
+
+
+For explicit daily-dashboard presentation of experimental 1.2.0-dev
+classifier runs, use a stable, cleanly closed copy that passes the campaign
+admission checks. The dashboard additionally checks matching terminal
+accounting and source stability, and records the health-log hash. No
+classification rules change; ordinary daily reports may still describe
+open or failed sessions without attaching these async suggestions.
+See [offline reporting](offline-reporting.md#experimental-asynchronous-session-support).

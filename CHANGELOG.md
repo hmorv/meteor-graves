@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Admit explicitly selected classifier runs for cleanly closed experimental
+  1.2.0-dev copies in the daily HTML dashboard, reusing campaign admission
+  and source-inventory checks. Display recorded writer configuration and
+  terminal accounting in session health and status, without inferring live
+  backlog or clean closure. Keep scientific counts and CSV schemas unchanged;
+  no detector, scheduler or field deployment change.
+
 - Extend the offline campaign report to cleanly closed experimental 1.2.0-dev
   observations. Require async terminal publication/index conservation, exclude
   failed or incomplete sessions, and split mixed-version runs into separately

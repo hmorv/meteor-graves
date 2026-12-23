@@ -134,7 +134,11 @@ remain pending.
 - Campaign reporting now admits cleanly closed 1.2.0-dev copies with explicit
   async publication/index conservation checks, separate version strata and
   no silent pooling. Validate on real closed copies after the current field
-  trial; no new classification rules or daily dashboard changes.
+  trial; no new classification rules.
+- Daily dashboard admission of cleanly closed 1.2.0-dev classifier runs and
+  recorded writer diagnostics are implemented. Validate with real closed
+  field copies and stage a separate web deployment before promotion. No
+  live writer backlog telemetry or automated classifier scheduling.
 - Prepare a reproducible Ursids report and plan a separate Quadrantids campaign.
 - Include equivalent UTC windows, valid exposure, flagged and reviewed counts,
   representative positive and contaminated spectra and explicit limitations.
