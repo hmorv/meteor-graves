@@ -2,12 +2,20 @@
 
 ## Unreleased
 
+- Add opt-in v0.1/v0.2 paired comparison to the daily HTML dashboard.
+  Verify matching combined runs, source and artifact hashes, whole-session
+  identities and counts, version/policy, exported rule evidence and frequency
+  recurrence. Show daily paired counts, changed/unchanged/not-compared
+  filters, separate labels, evidence and provenance without modifying
+  scientific JSON/CSV outputs, manual decisions or the frozen classifiers.
+  Scheduled reporting and acquisition remain unchanged.
+
 - Add independent v0.2.0 offline comparative refinement of v0.1 candidate
   triage: strong localized very-short and decaying transient hints,
   descriptive amplitude, Doppler and frequency recurrence diagnostics,
   verified upstream/archive provenance and side-by-side results. Preserve
   v0.1 executables, original reports and manual decisions. Experimental;
-  real-data evaluation and dashboard integration are pending.
+  development-set evaluation recorded; independent scientific evaluation pending.
 
 - Opt-in combined classifier suggestions in the offline daily HTML dashboard:
   verified run/source identity and checksums, separate per-category counts,

@@ -407,10 +407,40 @@ New outputs are independent:
   metadata/events, upstream manifests/tables, regenerated baseline CSV,
   code hashes, explicit parameters, candidate and change counts, environment.
 
-The current dashboard continues to accept the original v0.1 combined output;
-it does **not** load the new comparison artifact. Integrating a versioned
-refinement view remains a separate milestone. Original report schemas,
-manual decisions, counts, exposure, rates and detector remain unchanged.
+### Dashboard comparison
+
+Use the original v0.1 combined run and the matching v0.2 refinement
+explicitly, repeating both options for every paired session on the UTC day:
+
+```bash
+python daily_report.py --data-dir copied-sessions --date 2026-12-22 --output-dir analysis/comparison-reports --with-spectrograms --combined-run analysis/SESSION_ID-combined01 --refinement-run analysis/SESSION_ID-refinement02
+```
+
+Choose a separate report output tree to retain the earlier HTML reports.
+Do not pass a refinement without its matching combined run. The report
+verifies the entire session's candidate identity, source metadata/event
+hashes, artifact hashes (including frequency bins), matching upstream and
+baseline CSV hashes, declared code provenance, version, frozen parameters,
+counts, recurrence and consistency of exported decision evidence. It
+rejects malformed, stale, duplicate or unmatched runs before writing report
+files. The report does not reread upstream files or rehash/replay NPZ
+analyses; hashes and exported evidence are not proof of authenticity or
+physical meteor identity. Keep both original runs and immutable copies.
+
+The comparison panel shows v0.1 and v0.2 counts on the **same paired UTC-day
+subset**; candidates without a supplied refinement are not compared, not
+unknown. Separate filters select v0.2 suggestions and changed, unchanged or
+not-compared candidates. Use the existing pending review filter in
+combination with Changed suggestion to revisit only revised candidates.
+The viewer shows both labels, reasons, amplitude/decay evidence and
+descriptive recurrence (whole-session same-frequency and local ±60 s
+counts). Static comparison tables and provenance remain available without
+JavaScript. Drafts are independent of all suggestions; export drafts for
+durable storage. Candidate and review CSV exports retain their old schemas.
+The original v0.1 panel still describes its own coverage. Original report
+schemas, manual decisions, scientific counts, exposure, rates, scheduled
+reporting and detector remain unchanged. The frozen v0.2 thresholds are
+not altered by dashboard integration.
 
 ### Development and evaluation protocol
 

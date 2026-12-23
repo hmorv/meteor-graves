@@ -13,12 +13,13 @@ from observation import parse_utc
 from report_assets import contained_path
 
 
-def load_suggestions(report, data_dir, destination, run_dirs):
+def load_suggestions(report, data_dir, destination, run_dirs, refinement_dirs=()):
     """Return isolated HTML data; reject a malformed/stale requested run."""
     root, destination = Path(data_dir).resolve(), Path(destination).resolve()
     sessions = {s["session_id"]: s for s in report["sessions"]}
     results, provenance = {}, {}
     paths = []
+    baselines = {}
     for directory in run_dirs:
         directory = Path(directory).resolve()
         if (directory == root or root in directory.parents or directory in root.parents
@@ -114,8 +115,17 @@ def load_suggestions(report, data_dir, destination, run_dirs):
         provenance[sid] = {"combined_version": VERSION, "executed_utc": man["executed_utc"],
                            "manifest_sha256": sha(raw), "combined_csv_sha256": sha(data),
                            "input_sha256": source, "code_sha256": code, "upstream": upstream}
+        if refinement_dirs:
+            baselines[sid] = (rows, original, meta, directory, provenance[sid])
         paths.extend(((mp, sha(raw)), (cp, sha(data)), (meta_path, sha(meta_raw)), (rows_path, sha(rows_raw))))
+    refinement = None
+    if refinement_dirs:
+        from report_refinement import load_refinement
+        refinement = load_refinement(root, destination, refinement_dirs, baselines, results, paths)
     if any(sha(read_small(path)) != checksum for path, checksum in paths):
         raise ValueError("combined run or source changed while verifying report suggestions")
-    return {"schema_version": 1, "rows": results, "runs": provenance,
-            "labels": list(LABELS), "loader_sha256": sha(Path(__file__).read_bytes())}
+    result = {"schema_version": 1, "rows": results, "runs": provenance,
+              "labels": list(LABELS), "loader_sha256": sha(Path(__file__).read_bytes())}
+    if refinement is not None:
+        result["refinement"] = refinement
+    return result

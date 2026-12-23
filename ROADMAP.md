@@ -49,7 +49,9 @@ release announcement or a commitment to delivery dates.
   additional short/decaying transient hints and frequency recurrence
   diagnostics. Preserve the v0.1 baseline; evaluate on the development sample
   and a separate preselected held-out sample before changing classification
-  policy. A dedicated dashboard comparison view remains proposed.
+  policy. An opt-in dashboard comparison view is available on stable copies;
+  validate its behavior independently of acquisition and keep its paired
+  counts distinct from manual review and scientific rates.
 
 - Experimental event-only [morphology suggestions](docs/offline-classification.md)
   are available for closed copies; validate on independent reviewed samples before

@@ -733,4 +733,7 @@ The optional `classify_v2.py` refinement compares preserved v0.1 suggestions
 against additional duration, decay and very-short-transient criteria, with
 frequency recurrence diagnostics and a separate manifest. It requires
 verified upstream runs on stable closed copies and does not change the
-detector or dashboard schemas. See the [offline classification guide](docs/offline-classification.md).
+detector or scientific report schemas. For daily HTML reports, supply
+repeatable `--refinement-run` options alongside the matching
+`--combined-run` options to display paired v0.1/v0.2 comparisons, change
+filters and per-candidate evidence. See the [offline classification guide](docs/offline-classification.md).

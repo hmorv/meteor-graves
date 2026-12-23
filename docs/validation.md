@@ -22,7 +22,7 @@ isolation. The maintainer subsequently reported on 23 December 2026 that
 the Windows test run discovered 177 tests: 171 passed, zero failed, six
 optional browser tests skipped because Playwright was not installed.
 The subsequent real-data manifest records Windows AMD64, Python 3.11.9
-and NumPy 1.24.4. GitHub CI remains pending for this change.
+and NumPy 1.24.4. The maintainer subsequently reported a green GitHub Actions run.
 A smoke run on two historical detector 1.0.0 closed copies processed seven
 original candidates; one ambiguous v0.1 suggestion changed to meteor-like.
 This verifies execution only, not improvement or classification accuracy.
@@ -32,6 +32,19 @@ run manifests, tables and v0.1 baseline checksums were independently
 cross-checked. See [offline classification](offline-classification.md) for
 the descriptive 53-candidate comparison and limitations; no held-out
 scientific or hardware validation has yet been established.
+
+The optional dashboard comparison was exercised on Linux x86_64,
+Python 3.12.16: 194 discovered tests, 187 passed, seven optional browser
+tests skipped because Chromium was unavailable, zero failures. Seventeen
+new tests cover paired views, input isolation, rejection of stale or
+inconsistent artifacts, unchanged scientific outputs and optional browser
+interaction. JavaScript syntax was checked, not live browser behavior.
+A metadata-only smoke report with the actual exported run01/run02 artifacts
+verified 55 paired candidates (eight changes) for 21 December UTC and
+63 paired candidates (11 changes) for 22 December UTC, respectively.
+The latter report also contained 644 candidates without a refinement.
+Spectra were not included in that smoke test; it validates report linkage
+and UTC-day selection only, not detection performance or Pi deployment.
 
 The regression baseline is from 1.0.0. The CI target is Python 3.11 on
 Ubuntu and Windows x86_64. The maintainer reported both CI checks passing
