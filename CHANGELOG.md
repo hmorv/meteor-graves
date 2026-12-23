@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add an isolated deterministic synthetic IQ stall comparison for sync and
+  async publication, with 1–60 second virtual arrival schedules, quiet/busy
+  profiles, bounded rejection checks, reference equality and JSON/CSV outputs.
+  No detector changes or real-time or hardware qualification.
+
 - Integrate the bounded writer through an opt-in experimental detector 1.2.0-dev
   mode. Preserve science output and order NPZ publication before bounded CSV/
   health acknowledgements; expose failure and shutdown accounting. Default

@@ -93,7 +93,10 @@ release announcement or a commitment to delivery dates.
 See [archive writer proposal](docs/archive-writer-architecture.md) and
 [multi-SDR architecture](docs/multi-sdr-architecture.md).
 Preserve the Airspy baseline before introducing another receiver or sample
-conditioning stage.
+conditioning stage. A [deterministic stall comparison](docs/archive-stress.md)
+now exercises both publication modes under virtual arrivals and compares
+completed outputs to a no-stall reference. Wall-clock paced stress and
+ARM64 storage qualification remain separate gates.
 
 ## P6: Reporting and external comparison
 

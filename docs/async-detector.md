@@ -106,6 +106,10 @@ metadata write failure without CSV retry, receiver stop failure, and
 shutdown with a one-job budget. The callback barrier is manually paced
 synthetic data, not a real-time throughput test or receiver test.
 
+The [deterministic archive stress harness](archive-stress.md) compares
+1–60 seconds of virtual arrivals for both modes with no-stall references.
+It does not replace real-time or hardware testing.
+
 Before making async mode the default or releasing 1.2.0, complete
 independent ARM64/storage tests, investigation of latency/CPU/RSS under
 load, signal and service timeout/forced termination recovery, realistic

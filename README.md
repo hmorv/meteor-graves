@@ -345,7 +345,9 @@ Health records also include peak queue occupancy, spectral archive write duratio
 For isolated development, `--async-writes` enables the experimental
 1.2.0-dev bounded NPZ writer; see [async detector](docs/async-detector.md).
 The synchronous 1.1.1 path remains the default. Do not deploy it during
-the active campaign.
+the active campaign. The [archive stress comparison](docs/archive-stress.md)
+uses a virtual arrival clock to reproduce synchronous overflow and
+exercise asynchronous recovery and backpressure without a receiver.
 
 For separate development runs, the experimental `--profile-writes` flag
 adds a monotonic timing sidecar; see [archive timing](docs/archive-timing.md).
