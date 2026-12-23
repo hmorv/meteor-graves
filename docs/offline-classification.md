@@ -495,3 +495,62 @@ proposed separate v0.3 investigation. No thresholds were changed. These
 results are not independent expert confirmation, and the reviewed sessions
 are no longer independent evaluation data for any refinement informed by
 them.
+
+### Spectral gate and local component diagnostic
+
+The independent `diagnose_spectrum.py` tool (diagnostic version 0.1.0,
+not classifier v0.3) requires the existing frozen v0.2 refinement and its
+matching upstream morphology/context directories. Run on a desktop with
+stable closed session copies only, using a fresh output directory:
+
+```bash
+python diagnose_spectrum.py --session copied-sessions/SESSION_ID --closed-copy --morphology-dir analysis/SESSION_ID-morphology --context-dir analysis/SESSION_ID-context --refinement-dir analysis/SESSION_ID-refinement --output-dir analysis/SESSION_ID-spectral-diagnostic
+```
+
+The command verifies output checksums and replays unchanged v0.2 in a
+temporary directory, including upstream/archive inventory verification.
+It checks matching frozen provenance, identities, discrete decisions,
+frequency statistics and numerical features (relative tolerance 1e-7,
+absolute tolerance 1e-6 for nondiscrete features). It aborts on mismatch
+instead of attaching measurements to stale results. The source must stay
+closed and unchanged; this is not an active-session snapshot mechanism.
+Replay can be I/O-intensive, so never run it on the campaign receiver.
+A simulation requires explicit `--allow-simulation` and remains separate
+from field results.
+
+Outputs:
+- `spectral_diagnostics.csv`: one row per original candidate, all original
+  frozen comparison columns unchanged, eligibility, context reason and
+  coverage, independent gate states and local component measurements.
+  Unavailable archives retain their original rows with not-evaluable
+  gates and blank measurements.
+- `manifest.json`: completion marker, hashes of diagnostic and frozen
+  inputs/output, parameter definitions, software environment and gate
+  failure counts among candidates eligible for v0.2 refinement. Gate
+  counts overlap; do not sum them to obtain rejected candidate counts.
+
+Gate values are pass/fail/not_evaluable. They report the individual
+conditions, even if the original ordered decision exited earlier or the
+candidate is not eligible. The cleanliness gate conjunction is checked
+against the frozen implementation; the original decision is replayed.
+A missing continuous occupancy fails the existing quiet-context
+requirement; missing local occupancy/tail metrics are not evaluable.
+
+The spectral measurements use the same strong-cell threshold as v0.2
+(8 dB above archived global noise, not live SNR). Per event frame, choose
+the strongest bin within +/-2 bins of the logged peak; if strong, expand
+to the entire contiguous strong run without bridging holes. Record the
+median/max bin count, median occupied width (bin count times spacing),
+seed span, and strong bins outside the run on active frames. The active
+fraction denominator is all event frames; component statistics use only
+frames with a strong local seed. If none exist, the active fraction is
+zero and width/dispersion metrics are blank, rather than zero-width
+observations. Outside bins may be noise, interference or another part of
+a real signal; the metric does not classify them.
+
+This per-frame neighborhood component is not a time-linked ridge, fitted
+physical bandwidth, trajectory or a new decision rule. In particular, a
+trace that drifts away from the neighborhood can be missed. The existing
+total strong-bin width still determines v0.2 behavior. The diagnostic
+does not modify suggestions, labels, science reports, or production
+acquisition and does not establish classifier or detector performance.

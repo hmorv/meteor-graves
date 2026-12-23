@@ -744,3 +744,8 @@ recorded in [held-out validation](docs/classifier-heldout-validation.md).
 This supports further investigation, not a validated physical meteor
 classifier. The evaluated sessions must not serve as an independent test
 for a later version informed by their results.
+
+Use the optional `diagnose_spectrum.py` diagnostic on stable desktop copies
+to investigate individual frozen v0.2 gates and local contiguous spectral
+components versus total strong bins. It verifies and replays v0.2 without
+producing new suggestions; see the [offline classification guide](docs/offline-classification.md).

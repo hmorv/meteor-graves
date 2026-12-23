@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add a separate experimental spectral diagnostic for frozen v0.2 runs.
+  Verify provenance and replay decisions, expose individual cleanliness and
+  promotion gates, and measure contiguous local strong-bin components versus
+  dispersed strong bins. No new classifier suggestions, detector settings or
+  scientific outputs are produced.
+
 - Record the frozen v0.2.0 held-out candidate comparison (936 candidates,
   100 stratified blind AI-assisted visual reviews), design-weighted
   descriptive results and proposed v0.3 width-gate diagnostics. No code,

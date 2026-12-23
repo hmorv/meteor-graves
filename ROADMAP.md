@@ -52,9 +52,11 @@ release announcement or a commitment to delivery dates.
   policy. The 100-candidate AI-assisted blind comparison is now recorded in
   [held-out validation](docs/classifier-heldout-validation.md); expert
   validation remains pending. Retire these sessions from future independent
-  evaluation if their results inform new rules. Proposed v0.3 work: diagnose
-  individual cleanliness gates and test connected trace width separately from
-  total strong-bin occupancy; freeze new rules before a new holdout.
+  evaluation if their results inform new rules. A separate spectral diagnostic
+  now measures individual cleanliness gates and contiguous local component
+  width versus total strong-bin occupancy. Run it on desktop closed copies
+  and investigate the results before proposing v0.3 rules; freeze new rules
+  before a new holdout.
   An opt-in dashboard comparison view is available on stable copies;
   validate its behavior independently of acquisition and keep its paired
   counts distinct from manual review and scientific rates.
