@@ -1,9 +1,6 @@
 # Proposed bounded archive writer
 
-**Status: opt-in integration deployed in an experimental field trial; sustained hardware qualification pending.** See [deployment record](async-deployment-20261223.md).
-See [standalone archive writer](archive-writer.md) and
-[experimental asynchronous detector](async-detector.md) for the implemented
-contract and limitations. The synchronous path remains the default.
+**Status: proposal only.** No new writer is implemented by this document.
 
 ## Motivation
 
@@ -14,17 +11,10 @@ blocks occupied and NPZ writes taking roughly 620–624 ms. At 192 kS/s and
 when full (excluding object overhead). This absorbs temporary latency, not
 a sustained throughput deficit.
 
-The larger queue did not eliminate field overflows. The
-[2026-12-23 acquisition stall audit](acquisition-stall-audit-20261223.md)
-records seven associations with long writes and a deterministic baseline
-reproduction. This supports proceeding with the bounded writer design,
-not a claim of field validation or proof of the underlying storage cause.
+First validate the larger existing acquisition queue. Introduce a writer
+worker only if measurements justify the added complexity.
 
 ## Proposed flow
-
-Opt-in synchronous stage instrumentation is now implemented; see
-[archive timing](archive-timing.md) for the diagnostic schema, test-only
-CLI and measurement limits. It is not a writer implementation.
 
 ```text
 receiver callback -> bounded IQ queue -> DSP / event segmentation

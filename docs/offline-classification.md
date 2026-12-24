@@ -633,27 +633,3 @@ original stable copies and full upstream classifier artifacts for replay.
 The supplied artifacts are not cryptographically signed. No classifier runs
 are triggered by report generation, and no new scheduler, detector or Pi
 deployment is involved. Independent scientific review remains pending.
-
-
-## Detector 1.2.0-dev compatibility
-
-The morphology, context and combined entry points now admit experimental
-1.2.0-dev metadata alongside previous detector versions. No decision rules,
-thresholds, feature calculations or classifier version labels changed.
-These three source hashes and downstream provenance therefore differ from
-historical frozen runs. Retain the original manifests and regenerate the
-complete chain together using the matching checkout; do not combine runs
-with incompatible source hashes. Use the [campaign report](campaign-report.md)
-for strict async terminal accounting and separate detector-version strata.
-Standalone classifier execution remains a closed-copy triage operation, not
-a certification of archive completeness. Daily dashboard ingestion of async
-suggestions is not included in this compatibility change.
-
-
-For explicit daily-dashboard presentation of experimental 1.2.0-dev
-classifier runs, use a stable, cleanly closed copy that passes the campaign
-admission checks. The dashboard additionally checks matching terminal
-accounting and source stability, and records the health-log hash. No
-classification rules change; ordinary daily reports may still describe
-open or failed sessions without attaching these async suggestions.
-See [offline reporting](offline-reporting.md#experimental-asynchronous-session-support).
