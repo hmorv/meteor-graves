@@ -6,10 +6,10 @@ release announcement or a commitment to delivery dates.
 | Stage | Status | Exit criterion |
 |---|---|---|
 | P0 — Preserve campaign observations | Active | Sessions backed up, coverage and interruptions documented; original outputs preserved |
-| P1 — Stabilize acquisition | Experimental async field trial active | Regression passes and sustained Raspberry Pi acquisition is documented |
+| P1 — Stabilize acquisition | Hotfix deployed; sustained validation pending | 1.1.1 software regression passes and sustained Raspberry Pi acquisition is documented |
 | P2 — Validate scientific performance | Planned | Sensitivity and false-candidate measurements reported with conditions and uncertainty |
 | P3 — Reproducible offline analysis | Combined triage and opt-in dashboard prototypes | Versioned derived outputs, provenance and tests; no mutation of live detections |
-| P4 — Decouple archive writes if justified | Opt-in detector deployed experimentally; sustained hardware validation pending | Bounded writer and measured benefit without DSP/schema regression |
+| P4 — Decouple archive writes if justified | Proposal | Bounded writer and measured benefit without DSP/schema regression |
 | P5 — Multi-SDR support | Proposal | Airspy parity first, tested RTL-SDR adapter second |
 | P6 — Campaign reporting | Development | Reproducible hourly exposure, classifications, uncertainty and figures |
 
@@ -31,14 +31,7 @@ release announcement or a commitment to delivery dates.
 - Measure queue occupancy, NPZ write latency, storage, temperature and
   shutdown/loss accounting in controlled tests.
 - Validate a restart and clean shutdown without overwriting sessions.
-- Seven closed 1.1.1 sessions associate queue overflow with long synchronous
-  NPZ writes; deterministic callback/queue stall baseline added. See
-  [acquisition stall audit](docs/acquisition-stall-audit-20261223.md).
-  Stage timing and bounded writer integration are implemented. After eight
-  reported overflow restarts, the maintainer authorized the experimental
-  1.2.0-dev field trial on 23 December. See the
-  [deployment record](docs/async-deployment-20261223.md). Collect 12/24/72 h
-  evidence before considering release; do not infer stability from startup.
+- Decide whether a writer worker is justified using actual measurements.
 
 ## P2: Scientific verification
 
@@ -96,17 +89,7 @@ release announcement or a commitment to delivery dates.
 See [archive writer proposal](docs/archive-writer-architecture.md) and
 [multi-SDR architecture](docs/multi-sdr-architecture.md).
 Preserve the Airspy baseline before introducing another receiver or sample
-conditioning stage. A [deterministic stall comparison](docs/archive-stress.md)
-now exercises both publication modes under virtual arrivals and compares
-completed outputs to a no-stall reference. The separate
-[wall-clock paced stress harness](docs/archive-stress-realtime.md) now adds
-independent paced arrivals, controls and resource measurements. The
-maintainer reproduced the planned desktop matrix in Windows runs 02/03
-(1/10 s quiet, 30/60 s quiet and busy); all comparison gates passed,
-including explicit archive-capacity stops. Short ARM64 simulation and paced
-quiet-profile tests passed as reported by the maintainer; extended ARM64
-stress, actual storage fault recovery and sustained operational qualification
-remain pending.
+conditioning stage.
 
 ## P6: Reporting and external comparison
 
@@ -129,19 +112,8 @@ remain pending.
   revisions before any deployment.
 - **Proposed, not implemented:** design and validate consistent read-only
   point-in-time inputs for active sessions, including resource isolation.
-- Experimental independent [station telemetry](docs/live-telemetry.md) is
-  implemented with bounded health reads, a separate sample and stale/unknown
-  states. Validate load and a one-shot deployment on the target Pi before
-  scheduling; this does not bind process identity to a session or make a
-  consistent scientific input snapshot.
-- Campaign reporting now admits cleanly closed 1.2.0-dev copies with explicit
-  async publication/index conservation checks, separate version strata and
-  no silent pooling. Validate on real closed copies after the current field
-  trial; no new classification rules.
-- Daily dashboard admission of cleanly closed 1.2.0-dev classifier runs and
-  recorded writer diagnostics are implemented. Validate with real closed
-  field copies and stage a separate web deployment before promotion. No
-  live writer backlog telemetry or automated classifier scheduling.
+- **Proposed, separate task:** design and validate live acquisition monitoring
+  with independently timestamped health and explicit stale/unknown states.
 - Prepare a reproducible Ursids report and plan a separate Quadrantids campaign.
 - Include equivalent UTC windows, valid exposure, flagged and reviewed counts,
   representative positive and contaminated spectra and explicit limitations.

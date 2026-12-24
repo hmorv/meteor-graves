@@ -44,7 +44,6 @@ class SnapshotTests(unittest.TestCase):
             for name in ("report.html", "summary.json", "events.csv", "hourly.csv"):
                 self.assertTrue((result / day / name).is_file())
         self.assertTrue(warnings)
-        self.assertFalse(any(".runtime:" in warning for warning in warnings))
         state = json.loads((result / "status.json").read_text(encoding="utf-8"))
         self.assertEqual(state["report_generation"]["completed_utc"], self.now.isoformat())
         self.assertEqual(state["live_acquisition"]["status"], "not checked")
@@ -275,7 +274,6 @@ class SnapshotTests(unittest.TestCase):
         result = subprocess.run(command + ["2000-01-01"], cwd=Path(__file__).parent,
                                 capture_output=True, text=True, timeout=60, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn(".runtime:", result.stderr)
         revisions = list((self.output / "revisions").iterdir())
         self.assertEqual(len(revisions), 1)
         self.assertIn(str(revisions[0]), result.stdout)

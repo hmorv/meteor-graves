@@ -17,10 +17,6 @@ def report_entries(output_dir):
     for directory in sorted(root.iterdir(), reverse=True):
         if directory.is_symlink() or not directory.is_dir():
             continue
-        # The snapshot updater keeps its temporary environment here until
-        # report generation completes. It is not a daily report package.
-        if directory.name == ".runtime":
-            continue
         try:
             date = dt.date.fromisoformat(directory.name)
             if date.isoformat() != directory.name:
