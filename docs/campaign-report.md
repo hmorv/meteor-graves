@@ -1,12 +1,16 @@
 # Experimental offline campaign report
 
 Run only on a separate computer and on explicit, stable, closed copies of
-detector 1.1.1 observations; never on the active campaign receiver. The
-report does not modify inputs, start acquisition, update manual labels or
-publish results. It reruns the frozen v0.1 morphology/context/combined,
-v0.2 and v0.3 pipelines into a new independent output directory. Classifier
-and dependency source hashes must match the independently evaluated frozen
-chain exactly; do not normalize or edit those files.
+detector 1.1.1 and experimental 1.2.0-dev observations; never on the active
+campaign receiver. The report does not modify inputs, start acquisition,
+update manual labels or publish results. It reruns the v0.1
+morphology/context/combined, v0.2 and v0.3 pipelines into a new independent
+output directory. Three classifier entry points admit the new detector
+metadata version; scientific rules, thresholds and classifier version labels
+are unchanged. Their source hashes have changed and are pinned by the
+campaign tool. Preserve old run manifests as historical records; regenerate
+upstream runs together rather than mixing old and new hashes.
+
 
 Example:
 
@@ -28,6 +32,38 @@ uncovered candidate timestamps cause failure. Archive counts, timing and
 valid/broadband frame counts are cross-checked against health records.
 The code also checks source stat inventories and metadata hashes before
 publication; this is not a substitute for immutable input copies.
+
+## Experimental async admission and stratification
+
+For 1.2.0-dev, require the known schema-1 async writer metadata, a clean
+terminal stop, a closed writer with matching limits and accepted/completed/
+indexed counts equal to the exact event and spectral inventory. Event
+acknowledgements must match the CSV exactly in order. Reject previous stop
+or error records, failed/cancelled/rejected jobs, unindexed or pending work,
+buffered event/spectral frames, temporary artifacts and application/shutdown
+IQ discard. A sub-threshold pending hit count below min_hits is permitted:
+these frames did not constitute an event. Documented controller loss or
+gaps are not automatically equivalent to an archive failure; use only
+recorded valid exposure. Reject unsafe async sessions entirely rather than
+salvaging prefixes in this tool. Original files remain available for a
+separate future recovery workflow.
+
+Multiple versions in one invocation produce separate output directories
+named `1.1.1/` and `1.2.0-dev/`, each with the files below. The root
+schema-2 manifest lists strata, their totals and hashes of their manifests;
+there is no pooled total, rate or plot. Within each stratum the 45-minute
+criterion is evaluated independently, even within a shared UTC hour.
+Configuration must match across versions except the detector version itself;
+async writer budgets must also match within the async stratum. Overlapping
+session spans are rejected across all strata. For single-version runs the
+existing flat layout and aggregate return shape are retained, with a schema-2
+manifest recording the detector version and writer metadata.
+
+The root manifest is required for a complete mixed run: a child manifest
+alone does not certify the entire invocation. This validates reported
+publication conservation and the existing archive/time/validity checks,
+not actual RF continuity, full kernel crash recovery or classifier accuracy.
+The standalone daily dashboard integration is outside this change.
 
 ## Results
 

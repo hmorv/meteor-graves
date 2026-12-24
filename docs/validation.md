@@ -12,6 +12,13 @@ is not evidence that it has been passed.
 | Detector 1.1.1 ARM64 software tests | Maintainer-reported 26/26 tests passed on Raspberry Pi, commit `5de0b38`, 21 December 2026; software tests only |
 | Detector 1.1.1 production deployment | 21 December 2026, 19:47:50 UTC; systemd override and session metadata confirm version 1.1.1, effective queue 512 blocks, Airspy library 1.6.8, firmware R6.0.0-CD; sustained operational validation pending |
 | Observation dashboard | Maintainer-reported Windows x64/Python 3.11.9: 89/89 tests including browser tests; Linux x86_64/Python 3.12.16 independent review: 84 passed, five browser tests skipped. Target-Pi resource validation pending. |
+| Experimental async 1.2.0-dev ARM64 software tests | Maintainer-reported 293 discovered, 285 passed, eight skipped; Python 3.11.2; commit `5eb4470` |
+| Experimental async 1.2.0-dev ARM64 paced simulation | Quiet 1/10 s injected waits and controls; reported reference equivalence for completed arms, expected synchronous overflow at 10 s |
+| Experimental async 1.2.0-dev field startup | 23 December 20:58:49 UTC; first 1407-frame archive published; no reported loss, peak IQ queue 1/512; sustained qualification pending |
+
+See the [deployment record](async-deployment-20261223.md) for the evidence
+and limitations. Software tests, synthetic stress, initial acquisition
+and sustained qualification remain separate gates.
 
 The independent v0.2.0 comparative refinement was exercised on Linux x86_64
 with Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0 and Matplotlib 3.10.8:
@@ -51,6 +58,21 @@ Ubuntu and Windows x86_64. The maintainer reported both CI checks passing
 after the Windows temporary-path test correction (`fa196b7`). Browser
 tests were optional in that workflow; desktop CI does not certify receiver
 performance. The 1.1.1 deployment record is distinct from the dashboard tests.
+
+## Version-stratified campaign report compatibility
+
+The 1.2.0-dev closed-copy admission update was exercised on Linux x86_64,
+Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0, Matplotlib 3.10.8.
+The full suite discovered 301 tests: 293 passed, eight optional Chromium
+tests skipped, zero failures (28.568 s). The campaign module contributed
+15 passing tests, eight new. Fixtures verify identical suggestion and
+exposure results for equivalent sync/async inputs, independent strata within
+the same UTC hour, empty candidate inventories, rejection of inconsistent
+writer counters, terminal failure, unexpected archive artifacts, missing
+or duplicate event acknowledgement, unsupported metadata and overlap or
+configuration mismatch. These are synthetic software tests, not scientific
+or field validation. Windows/Python 3.11 CI and real closed 1.2.0-dev replay
+remain pending. No changes to acquisition code or the production service.
 
 ## Gate A — Software regression
 

@@ -57,12 +57,21 @@ The system preserves continuous spectral data, not just automatically detected e
 
 | Campaign | Date | Status |
 |---|---|---|
-| Ursids | 21–29 December 2026 | In progress; maintainer reports detector 1.1.1 is acquiring |
+| Ursids | 21–29 December 2026 | In progress; experimental detector 1.2.0-dev deployed on 23 December |
 | Quadrantids | January 2027 | Planned |
 
 ## Project status
 
-**Current detector: 1.1.1, deployed on the reference Raspberry Pi. Long-duration operational and scientific validation is pending.**
+**Current field detector: experimental 1.2.0-dev, deployed on the reference
+Raspberry Pi on 23 December 2026 at 20:58:49 UTC. The default CLI remains
+synchronous 1.1.1. Long-duration operational and scientific validation is pending.**
+
+The maintainer authorized a reversible intervention after eight reported
+1.1.1 queue-overflow restarts. The first asynchronous archive was published
+with peak acquisition queue occupancy 1/512 and no reported losses.
+See the [deployment record](docs/async-deployment-20261223.md) for the
+revision, ARM64 tests, initial field evidence and rollback. This is not a
+stable release or evidence that the overflow problem has been resolved.
 
 ### Recorded deployment of detector 1.1.1
 
@@ -341,6 +350,20 @@ Spectral files are written atomically. A power failure may lose the current bloc
 The detector uses a configurable bounded acquisition queue (512 blocks by default) and stops if that queue overflows, a USB error occurs or available storage falls below the configured limit. On queue overflow it records the controller-reported loss separately from the exact callback block rejected by the application queue, and drains already queued blocks before shutdown. If processing fails before queued blocks can be drained, the exact remaining count is recorded separately as pending samples discarded during shutdown; it is not added to the callback-discard total. A stream timeout or an unquantified driver failure is marked as an unknown loss; the software does not invent an estimated sample count. systemd can restart the detector, creating a separate session. Reported sample losses create a new acquisition segment and trigger reinitialization. Unreported sample losses may not be detected.
 
 Health records also include peak queue occupancy, spectral archive write duration, processing elapsed time relative to represented sample time, free space before and after archive writes, and the native Airspy library version when available. The `dropped_samples` value in the libairspyhf callback is reported per delivered transfer, not cumulatively; callback reports are accumulated once. Callback wall-clock versus monotonic-clock offset changes of at least one second are logged as possible clock discontinuities. This diagnostic does not change timestamps or measurement values.
+
+For isolated development, `--async-writes` enables the experimental
+1.2.0-dev bounded NPZ writer; see [async detector](docs/async-detector.md).
+The synchronous 1.1.1 path remains the default. The documented 23 December
+intervention is a specific exception; do not make further unplanned changes
+to the active campaign. The [archive stress comparison](docs/archive-stress.md)
+uses a virtual arrival clock to reproduce synchronous overflow and
+exercise asynchronous recovery and backpressure without a receiver. The
+[wall-clock paced stress harness](docs/archive-stress-realtime.md) adds
+independent arrivals, pacing controls and CPU/queue measurements.
+
+For separate development runs, the experimental `--profile-writes` flag
+adds a monotonic timing sidecar; see [archive timing](docs/archive-timing.md).
+Do not enable it on the active campaign receiver.
 
 ## 5. Storage and processing requirements
 
@@ -764,9 +787,29 @@ remains pending. Daily HTML reports optionally accept repeatable
 `--refinement-run` options. Scientific counts, scheduling and detector
 behavior remain unchanged.
 
+The daily dashboard also accepts opt-in combined/v0.2/v0.3 runs from cleanly
+closed experimental 1.2.0-dev copies. It reuses strict campaign session
+admission and checks terminal writer accounting before presenting suggestions.
+Ordinary reports and status expose recorded writer limits and terminal
+diagnostics (unknown when absent), not live writer backlog. The expensive
+closed-copy check is only used for explicitly requested async classifier runs.
+See [offline reporting](docs/offline-reporting.md) for limitations.
+
+## Experimental station monitor
+
+The optional independent [station telemetry](docs/live-telemetry.md) sampler
+reads bounded metadata/health tails and systemd/hardware status without
+opening spectra. It publishes a small atomic JSON file outside observations
+and reports. An explicitly configured web endpoint displays sample freshness,
+recorded archive counters and acquisition IQ queue diagnostics separately
+from process state. Example timer deployment needs independent Pi validation.
+
 ## Multi-session campaign report
 
 An experimental offline report combines explicitly selected closed copies
-with the frozen v0.3 classifier and archived UTC exposure. See the
+with the v0.3 classifier rules and archived UTC exposure. Supports 1.1.1
+and cleanly closed experimental 1.2.0-dev sessions, with separate version
+strata and no pooled rates. The async session terminal accounting must pass
+strict publication and index checks. See the
 [campaign report guide](docs/campaign-report.md). Run on a separate
 computer, never the active campaign receiver.

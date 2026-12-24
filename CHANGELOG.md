@@ -2,6 +2,70 @@
 
 ## Unreleased
 
+- Add opt-in independent station telemetry: bounded latest-session metadata
+  and health-tail reads, systemd and hardware observations, atomic JSON and
+  a restricted LAN monitor with explicit stale/unavailable states. Include
+  example sampler units (not installed). No detector, scientific report
+  schema, or classifier changes; no field scheduling or deployment.
+
+- Ignore the updater-owned .runtime directory when indexing report packages,
+  preventing a spurious invalid-date warning during snapshot and historical
+  revision generation. Preserve warnings for other malformed packages.
+
+- Admit explicitly selected classifier runs for cleanly closed experimental
+  1.2.0-dev copies in the daily HTML dashboard, reusing campaign admission
+  and source-inventory checks. Display recorded writer configuration and
+  terminal accounting in session health and status, without inferring live
+  backlog or clean closure. Keep scientific counts and CSV schemas unchanged;
+  no detector, scheduler or field deployment change.
+
+- Extend the offline campaign report to cleanly closed experimental 1.2.0-dev
+  observations. Require async terminal publication/index conservation, exclude
+  failed or incomplete sessions, and split mixed-version runs into separately
+  normalized strata (manifest schema 2). Expand detector-version admission
+  in three classifier entry points and pin the new exact hashes; scientific
+  rules remain unchanged. No acquisition, scheduler or daily dashboard change.
+
+- Record the ARM64 software and paced synthetic checks and the authorized
+  experimental 1.2.0-dev field deployment of 23 December 2026, including
+  maintenance boundaries, initial archive evidence, rollback and pending
+  qualification. Documentation only; no detector or classifier changes.
+
+- Correct paced stress harness clock and deadline waiting after the Windows
+  timing run showed coarse quantization. Use the monotonic performance
+  counter and bounded sleeps, record clock diagnostics in schema 2, and
+  retain the original timing-quality limits. No acquisition changes.
+
+- Add a hardware-free wall-clock paced synthetic IQ stress harness with
+  separate producer/consumer, injected real waits, paired paced controls,
+  fast science references, scheduling quality gates and CPU/queue/RSS
+  diagnostics. No detector changes or hardware qualification.
+
+- Add an isolated deterministic synthetic IQ stall comparison for sync and
+  async publication, with 1–60 second virtual arrival schedules, quiet/busy
+  profiles, bounded rejection checks, reference equality and JSON/CSV outputs.
+  No detector changes or real-time or hardware qualification.
+
+- Integrate the bounded writer through an opt-in experimental detector 1.2.0-dev
+  mode. Preserve science output and order NPZ publication before bounded CSV/
+  health acknowledgements; expose failure and shutdown accounting. Default
+  synchronous 1.1.1 behavior retained. No release or campaign deployment.
+
+- Add a standalone bounded FIFO archive writer with owned array payloads,
+  no-replace NPZ publication, fail-stop accounting and drain/timeout behavior.
+  Add deterministic tests for capacity, publication and failure paths.
+  No detector integration, release or deployment.
+
+- Add opt-in development archive timing for the synchronous detector, including
+  monotonic per-attempt stage intervals, nested buffered file API timing,
+  boundary queue snapshots and actual callback failure timing. Separate
+  diagnostic sidecar and tests for science-output equivalence and failures;
+  no asynchronous writer, release or deployment.
+
+- Add a read-only acquisition stall diagnostic and deterministic baseline tests
+  for synchronous event and spectral NPZ writes. Document seven field overflow
+  associations and remaining causal uncertainty. No detector changes.
+
 - Add an opt-in offline multi-session campaign report using explicit closed
   detector 1.1.1 copies and the frozen v0.3 classifier chain. Verify
   archive inventories and timing/validity against health metadata, reject

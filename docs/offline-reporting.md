@@ -432,3 +432,38 @@ for the verification, separate HTML presentation and review workflow.
 The default scientific artifacts, manual exports and automated updater
 remain unchanged. Do not schedule classification or deploy it during the
 campaign without independent validation.
+
+
+## Experimental asynchronous session support
+
+Ordinary daily reports and status remain read-only and do not require a
+closed session. For experimental 1.2.0-dev metadata they add the optional
+`recorded_archive_writer` object (under each session's `health` in daily
+JSON, and under `latest_session` in status JSON). It includes declared
+configuration, terminal UTC/reason and terminal accounting if present in
+the last complete health record. Missing or incomplete terminal data is
+represented by null, not zero. Historical session shapes remain unchanged.
+The HTML session details show selected counters and the full recorded
+health JSON. These are whole-session observations, not live queue depth,
+a clean-closure certification, or proof of zero RF losses. The IQ queue
+and the archive writer queue are separate.
+
+Explicitly selected combined, v0.2 and v0.3 runs on 1.2.0-dev require the
+same strict closed-copy admission as the campaign tool. The dashboard
+checks archive inventory, continuous frame timing/validity, terminal
+publication and index accounting, exact candidate acknowledgements and
+source stability during suggestion verification. The supplied report
+must match terminal accounting; rebuild it from the closed copy if stale.
+The HTML records the health SHA-256, archive count and terminal provenance.
+This verifies closed-copy accounting, not the physical origin of echoes
+or a complete spectral replay of classification evidence. No automatic
+suggestion becomes a manual decision. Mixed detector versions still
+withhold incompatible pooled rates; paired suggestion counts are
+descriptive only.
+
+Use fresh matching classifier artifacts on stable offline copies. The
+additional inspection reads continuous archive timing/validity when async
+suggestions are explicitly requested; do not run it on the live receiver.
+The change does not enable scheduled reporting, alter acquisition, or
+establish Raspberry Pi performance. Stage and validate the web upgrade
+separately before production deployment.

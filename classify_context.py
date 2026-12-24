@@ -230,7 +230,7 @@ def run(session, output, allow_simulation=False):
         raise ValueError("require existing source and a fresh output directory outside it")
     meta_raw, events_raw = (read_small(session / k) for k in ("session.json", "events.csv"))
     meta = json.loads(meta_raw, parse_constant=reject_nonfinite)
-    if not isinstance(meta, dict) or meta.get("version") not in {"1.0.0", "1.1.0", "1.1.1"}:
+    if not isinstance(meta, dict) or meta.get("version") not in {"1.0.0", "1.1.0", "1.1.1", "1.2.0-dev"}:
         raise ValueError("unsupported detector metadata version")
     simulation = bool(meta.get("simulation", False)) or session.name.endswith("_SIM")
     if simulation and not allow_simulation:

@@ -193,6 +193,8 @@ class ReportPublicationTests(unittest.TestCase):
             output = root / "published"
             destination = write_report(test_report_html.ReportHtmlTests().report(), data, output)
             (output / "secret.txt").write_text("private", encoding="utf-8")
+            (output / ".runtime").mkdir()
+            (output / ".runtime" / "temporary.txt").write_text("temporary", encoding="utf-8")
             image = destination / "spectrograms" / "a" / "E1.png"
             image.parent.mkdir(parents=True)
             image.write_bytes(b"synthetic PNG")

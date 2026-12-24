@@ -10,6 +10,8 @@ from pathlib import Path
 
 import numpy as np
 
+from report_writer_health import writer_health
+
 from observation import (
     UTC, archive_index, discover_sessions, finite_number, is_simulation, parse_utc,
     read_events, read_health, read_metadata,
@@ -85,6 +87,7 @@ def session_status(session, now, stale_seconds, scan_archives=True, include_even
         candidate_count = len(events)
     return {
         "session_id": session.name,
+        **writer_health(metadata, records, health_incomplete),
         "detector_version": metadata.get("version"),
         "simulation": False,
         "latest_acquisition_utc": acquisition_utc,

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meteor GRAVES — Station monitor</title>
+<style>
+:root{color-scheme:light dark;--bg:#edf2f6;--panel:#fff;--text:#142635;--muted:#506476;--border:#b8c8d3;--accent:#005d78;--ok:#176b3e;--warn:#985a00}
+@media(prefers-color-scheme:dark){:root{--bg:#101c26;--panel:#192b39;--text:#e5edf5;--muted:#a9bac8;--border:#405361;--accent:#8bd8ef;--ok:#80d2a3;--warn:#ffcc80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1024px;margin:auto;padding:28px 18px 48px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(1.7rem,4vw,2.4rem);margin:.1em 0}h2{font-size:1.15rem;margin:0 0 12px}
+a{color:var(--accent)}p{margin:.5em 0}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:18px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+dl{margin:0;display:grid;gap:7px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+dt{color:var(--muted)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.big{font-size:1.4rem;font-weight:650}.ok{color:var(--ok)}.warn{color:var(--warn)}
+</style></head>
+<body><main>
+<header><div><h1>Station monitor</h1><p class="muted">METEOR GRAVES · Operational telemetry</p></div><a href="/">Daily reports</a></header>
+<section class="panel" aria-live="polite">
+<h2>Telemetry sample</h2><p id="freshness" class="big">Waiting for sample</p>
+<p id="sample-time" class="muted">Unavailable</p>
+<p>Service state and recorded session are independent observations. A recent sample does not establish uninterrupted acquisition.</p>
+</section>
+<div class="grid">
+<section class="panel"><h2>Detector service</h2><dl id="service"></dl></section>
+<section class="panel"><h2>Hardware</h2><dl id="hardware"></dl></section>
+</div>
+<section class="panel"><h2>Latest recorded session</h2><p id="session-freshness" class="muted">Unavailable</p><dl id="session"></dl>
+<p class="muted">Session identity is selected by directory name; it is not bound to the current process.</p></section>
+<div class="grid">
+<section class="panel"><h2>Last recorded archive</h2><dl id="archive"></dl>
+<p class="muted">Cumulative detector values, not verified exposure or confirmed meteors.</p></section>
+<section class="panel"><h2>IQ acquisition queue</h2><dl id="queue"></dl>
+<p class="muted">Values at the archive record. Live writer backlog is unavailable.</p></section>
+</div>
+<section class="panel"><h2>Telemetry notes</h2><ul id="warnings"><li>Awaiting sample.</li></ul></section>
+<noscript><p>JavaScript is required to refresh the live monitor. <a href="/live-status.json">Read the telemetry JSON.</a></p></noscript>
+</main><script>
+"use strict";
+const el=id=>document.getElementById(id);
+const value=(v,suffix="")=>v===null||v===undefined||v===""?"unavailable":String(v)+suffix;
+const decimal=(v,d=2,suffix="")=>typeof v==="number"&&Number.isFinite(v)?v.toFixed(d)+suffix:"unavailable";
+const freshness=(stamp,limit)=>{
+  const age=(Date.now()-Date.parse(stamp))/1000;
+  if(!Number.isFinite(age)||age<0||!Number.isFinite(limit)||limit<=0)return "unknown";
+  return age>limit?"stale":"recent";
+};
+function fields(id,rows){
+  const items=[];
+  for(const [label,val] of rows){
+    const dt=document.createElement("dt"),dd=document.createElement("dd");
+    dt.textContent=label;dd.textContent=val;items.push(dt,dd);
+  }
+  el(id).replaceChildren(...items);
+}
+function display(sample){
+  const known=sample!==null, s=sample||{}, service=s.service||{}, hw=s.hardware||{}, session=s.recorded_session||{}, a=session.archive||{}, q=session.iq_queue||{};
+  const fresh=freshness(s.sample_utc,s.stale_after_s), recordFresh=freshness(session.last_health_utc,s.stale_after_s);
+  el("freshness").textContent=known?"Sample "+fresh+(fresh==="recent"?"":" — values are not current"):"Telemetry unavailable";
+  el("freshness").className="big "+(fresh==="recent"?"ok":"warn");
+  el("sample-time").textContent="Sample UTC: "+value(s.sample_utc);
+  fields("service",[["Active state",value(service.active_state)],["Sub-state",value(service.sub_state)],["PID",value(service.main_pid)],["Restarts",value(service.restarts)]]);
+  fields("hardware",[["Temperature",decimal(hw.temperature_c,1," °C")],["Free storage",decimal(hw.filesystem_free_gib,2," GiB")],["Throttled flags",value(hw.throttled_hex)]]);
+  el("session-freshness").textContent="Recorded health freshness: "+recordFresh;
+  fields("session",[["Session ID",value(session.session_id)],["Detector version",value(session.detector_version)],["Last health UTC",value(session.last_health_utc)],["Record type",value(session.last_health_type)]]);
+  fields("archive",[["Archive record UTC",value(session.last_archive_utc)],["Archived frames",value(a.frames)],["Raw candidates",value(a.events)],["Reported gaps",value(a.gaps)],["Reported lost samples",value(a.controller_reported_lost_samples)],["Internal discards",value(a.internal_discarded_samples)],["Unknown loss events",value(a.unknown_loss_events)],["Write duration",decimal(a.write_duration_s,3," s")],["Processing / real time",decimal(a.processing_realtime_ratio,3)]]);
+  fields("queue",[["Recorded depth",value(q.depth)],["Peak depth",value(q.peak_depth)],["Capacity",value(q.capacity)],["Pending samples",value(q.pending_samples)]]);
+  const warnings=Array.isArray(s.warnings)&&s.warnings.length?s.warnings:[known?"No telemetry reader warnings.":"No current telemetry sample."];
+  el("warnings").replaceChildren(...warnings.map(w=>{const li=document.createElement("li");li.textContent=String(w);return li;}));
+}
+async function refresh(){
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+  try{
+    const response=await fetch("/live-status.json",{cache:"no-store",signal:controller.signal});
+    if(!response.ok)throw new Error("Unavailable");
+    const sample=await response.json();
+    if(sample.schema_version!==1)throw new Error("Unsupported schema");
+    display(sample);
+  }catch(error){display(null);}
+  finally{clearTimeout(timeout);setTimeout(refresh,10000);}
+}
+display(null);refresh();
+</script></body></html>
