@@ -129,8 +129,11 @@ remain pending.
   revisions before any deployment.
 - **Proposed, not implemented:** design and validate consistent read-only
   point-in-time inputs for active sessions, including resource isolation.
-- **Proposed, separate task:** design and validate live acquisition monitoring
-  with independently timestamped health and explicit stale/unknown states.
+- Experimental independent [station telemetry](docs/live-telemetry.md) is
+  implemented with bounded health reads, a separate sample and stale/unknown
+  states. Validate load and a one-shot deployment on the target Pi before
+  scheduling; this does not bind process identity to a session or make a
+  consistent scientific input snapshot.
 - Campaign reporting now admits cleanly closed 1.2.0-dev copies with explicit
   async publication/index conservation checks, separate version strata and
   no silent pooling. Validate on real closed copies after the current field

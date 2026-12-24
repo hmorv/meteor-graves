@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add opt-in independent station telemetry: bounded latest-session metadata
+  and health-tail reads, systemd and hardware observations, atomic JSON and
+  a restricted LAN monitor with explicit stale/unavailable states. Include
+  example sampler units (not installed). No detector, scientific report
+  schema, or classifier changes; no field scheduling or deployment.
+
 - Ignore the updater-owned .runtime directory when indexing report packages,
   preventing a spurious invalid-date warning during snapshot and historical
   revision generation. Preserve warnings for other malformed packages.
