@@ -259,6 +259,7 @@ def html_report(report, presentation=None):
         '<h2 id="overview">Report-wide overview</h2><p>Historical snapshot · generated from available records, not live status.</p>'
         '<section class="panel" aria-label="Independent operational status"><h2>Independent status</h2>'
         '<p id="live-status">Live acquisition: not checked; freshness unknown.</p>'
+        '<p id="live-monitor-link" hidden></p>'
         '<p id="generation-status">Report generation: current publication status unavailable offline.</p>'
         '<p id="copy-status">Copied-session status: unavailable offline; not live telemetry.</p>'
         '<p id="latest-status">Latest publication check unavailable offline.</p></section>'
@@ -884,6 +885,20 @@ JAVASCRIPT = r"""
   }
   document.documentElement.classList.add("js"); restoreDrafts(); draftStatus(); hourlyChart(); update();
   publicationStatus();
+  async function liveMonitorLink() {
+    if(!["http:","https:"].includes(location.protocol))return;
+    try {
+      const response=await fetch("/live-status.json",{cache:"no-store"});
+      if(!response.ok)return;
+      const sample=await response.json();
+      if(sample.schema_version!==1)return;
+      const link=document.createElement("a");
+      link.href="/live.html"; link.textContent="Open independent station monitor";
+      $("live-monitor-link").replaceChildren(link);
+      $("live-monitor-link").hidden=false;
+    } catch(error) { /* Optional endpoint unavailable. */ }
+  }
+  liveMonitorLink();
   let resizeTimer; window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{hourlyChart();update();},100);});
 })();
 """

@@ -795,6 +795,15 @@ diagnostics (unknown when absent), not live writer backlog. The expensive
 closed-copy check is only used for explicitly requested async classifier runs.
 See [offline reporting](docs/offline-reporting.md) for limitations.
 
+## Experimental station monitor
+
+The optional independent [station telemetry](docs/live-telemetry.md) sampler
+reads bounded metadata/health tails and systemd/hardware status without
+opening spectra. It publishes a small atomic JSON file outside observations
+and reports. An explicitly configured web endpoint displays sample freshness,
+recorded archive counters and acquisition IQ queue diagnostics separately
+from process state. Example timer deployment needs independent Pi validation.
+
 ## Multi-session campaign report
 
 An experimental offline report combines explicitly selected closed copies
