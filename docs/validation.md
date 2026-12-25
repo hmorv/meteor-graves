@@ -145,3 +145,17 @@ the maintainer approves a release.
 - Observed outcome and logs/checksums:
 - Pass/fail/not tested:
 - Remaining limitations and reviewer:
+
+## 25 December desktop checkpoint
+
+See [checkpoint](ursids-campaign-checkpoint-20261225.md). A desktop review
+of the supplied ZIP discovered 320 tests; 311 passed and nine optional
+Chromium tests were skipped (executable unavailable), zero failures/errors,
+38.237 s. Linux x86_64, Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0,
+Matplotlib 3.10.8. This does not substitute for the pinned Python 3.11
+Ubuntu/Windows CI or ARM64 hardware qualification. Seven frozen classifier
+hashes and five previously recorded deployed-file hashes match the ZIP;
+running Pi files were not rehashed. The active field trial shows ~30 h 12 min
+of elapsed acquisition at the supplied health record; 72 h and terminal
+writer conservation are pending. No new detector release or scientific
+validation is claimed.
