@@ -1,6 +1,6 @@
 # Ursids 2026 — EA6AJT
 
-Status: ongoing as documented on 2026-12-23. This is a campaign plan and
+Status: ongoing as documented on 2026-12-25. This is a campaign plan and
 log scaffold, not a completed scientific report.
 
 ## Reference station
@@ -76,3 +76,12 @@ reconstruct interruptions and version boundaries.
 
 Keep unpublished observational datasets and sensitive station details out
 of the Git repository. The final report will be a separate derived product.
+
+## 25 December interim checkpoint
+
+See [checkpoint and evidence limitations](../ursids-campaign-checkpoint-20261225.md).
+The current 1.2.0-dev session remains open; reported field stability and
+candidate/exposure totals are preliminary. Preserve all earlier sessions
+and version boundaries. The proposed extension through 10 January 2027
+requires maintainer approval; the existing Ursids observing plan remains
+unchanged. No calibration change, new classifier or shutdown is authorized.

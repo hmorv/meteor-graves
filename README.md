@@ -70,8 +70,12 @@ The maintainer authorized a reversible intervention after eight reported
 1.1.1 queue-overflow restarts. The first asynchronous archive was published
 with peak acquisition queue occupancy 1/512 and no reported losses.
 See the [deployment record](docs/async-deployment-20261223.md) for the
-revision, ARM64 tests, initial field evidence and rollback. This is not a
-stable release or evidence that the overflow problem has been resolved.
+revision, ARM64 tests, initial field evidence and rollback. A
+[25 December interim checkpoint](docs/ursids-campaign-checkpoint-20261225.md)
+records favorable longer-duration evidence, preliminary UTC exposure and
+event morphology on an open session. This is not a stable release or proof
+that the overflow problem has been resolved. Use the existing frozen offline
+pipeline on stable closed copies; keep detector versions separate.
 
 ### Recorded deployment of detector 1.1.1
 

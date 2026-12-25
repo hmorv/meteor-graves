@@ -23,7 +23,9 @@ event archive produces an unknown suggestion with a reason; malformed event
 tables or duplicate identities abort rather than silently dropping rows.
 Explicit --allow-simulation is required for synthetic sessions; never combine
 them with field results. Supported source versions are 1.0.0, 1.1.0, 1.1.1
-with compatible arrays. This is format compatibility, not scientific parity.
+and experimental 1.2.0-dev with compatible arrays (see the compatibility
+section below). This is format compatibility, not scientific parity.
+Campaign reporting has stricter closed-session admission rules.
 
 ## Method and limitations
 
@@ -657,3 +659,10 @@ accounting and source stability, and records the health-log hash. No
 classification rules change; ordinary daily reports may still describe
 open or failed sessions without attaching these async suggestions.
 See [offline reporting](offline-reporting.md#experimental-asynchronous-session-support).
+
+On 25 December, an exploratory direct invocation of the event-only
+morphology function on ten supplied clips returned three meteor_like and
+seven unknown suggestions. See [checkpoint](ursids-campaign-checkpoint-20261225.md).
+This was not a closed-copy classifier run or independent validation, and
+must not be treated as a v0.3 result. Retain the frozen rules, original
+labels and historical evaluation artifacts.

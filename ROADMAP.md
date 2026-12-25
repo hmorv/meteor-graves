@@ -1,6 +1,6 @@
 # Roadmap
 
-Status snapshot: 2026-12-23. Priorities are provisional; this document is not a
+Status snapshot: 2026-12-25. Priorities are provisional; this document is not a
 release announcement or a commitment to delivery dates.
 
 | Stage | Status | Exit criterion |
@@ -150,3 +150,28 @@ remain pending.
 
 Do not deploy a new algorithm simply to meet a campaign date. Release gates
 are described in [validation](docs/validation.md).
+
+## 25 December checkpoint priorities
+
+See [interim checkpoint](docs/ursids-campaign-checkpoint-20261225.md).
+The following work is proposed for review; existing release gates remain.
+
+| Work item | Priority | Exit criterion |
+|---|---|---|
+| MG-A01 Record checkpoint | P0 | Dated evidence; separate cuts; no scientific changes |
+| MG-A02 Preserve inputs | P0 | Verified closed-session archive hashes and UTC/quality/exclusion register |
+| MG-A03 Async field qualification | P0 | Observed 72 h checkpoint, eventual clean terminal accounting and file reconciliation; no forced stop |
+| MG-A04 Frozen closed-copy replay | P1 | 1.1.1 and admitted 1.2.0-dev separate strata; reconcile counts and manifests |
+| MG-A05 Exposure/provenance audit | P1 | NPZ intervals vs metadata estimates; report dependency hashes; boundary, missing and overlap tests |
+| MG-A06 Independent human review | P1 | Preselected stratified candidates and non-triggers; blinded review, weights, uncertainty and agreement |
+| MG-A07 Dominant frequency study | P1 | Continuous context, recurrence and non-trigger occupancy across comparable windows/classes |
+| MG-A08 RF and synthetic validation | P2 | Isolated calibrated reference, sensitivity/false candidate grid, storage fault checks |
+| MG-A09 Campaign interpretation | P2 | Matched UTC windows by version, veto-consistent numerator/denominator, uncertainty and source limits |
+| MG-A10 Desktop performance and reporting gates | P2 | Long-copy benchmark, pinned tests and browser validation, separate Pi load test and consistent snapshot design |
+| MG-A11 Multi-SDR / detector algorithm work | P3 | Airspy baseline and campaign gates complete before new scientific behavior |
+
+No new viewer or replacement classifier is required. Keep v0.3 frozen and
+use existing offline tools. The previous development and independent review
+sets and the 25 December exploratory clips must not serve as fresh holdouts
+for any future rule informed by them. Generalize the blind-package generator
+in a separate tool without changing the historical frozen run.

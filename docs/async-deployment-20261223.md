@@ -119,3 +119,12 @@ compatibility is documented separately in [campaign reporting](campaign-report.m
 real closed-copy validation remains pending. No stable release,
 scientific sensitivity claim or demonstrated resolution of overflow follows
 from the initial field evidence.
+
+## Subsequent evidence (25 December)
+
+The [interim checkpoint](ursids-campaign-checkpoint-20261225.md) records
+the supplied archive heartbeat at 03:11:18.709 UTC, roughly 30 h 12 min
+after session creation, with peak IQ queue 2/512 and zero reported loss
+counters in that record. This is later observational evidence, not a clean
+stop, writer-backlog measurement or completed 72 h qualification. Keep
+the original deployment record and rollback conditions unchanged.
