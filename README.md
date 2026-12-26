@@ -440,7 +440,9 @@ A radio observation alone does not establish a meteoric origin.
 An experimental [observation checkpoint extractor](docs/observation-checkpoints.md)
 can verify a single acknowledged prefix of an open asynchronous session on a
 desktop. The prefix is not a closed observation; daily reports withhold
-affected normalized rates. No incremental transfer or field scheduling yet.
+affected normalized rates. The experimental [incremental desktop store](docs/incremental-observation-sync.md)
+reuses verified NPZ objects across cuts; export builds an independent copy.
+Remote transport, retention and field scheduling are not implemented.
 
 These development tools read observation files without changing them or
 interacting with the acquisition service:

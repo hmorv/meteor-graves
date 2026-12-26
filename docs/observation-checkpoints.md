@@ -12,11 +12,12 @@ Unexpected ordinary file mutations and mismatched inventory fail closed.
 
 The implementation does not control the receiver, edit original records,
 merge sessions, copy reviews, schedule reports, transfer remote data,
-reuse previous copies or prune checkpoints. **Do not run on the active
+reuse previous copies or prune checkpoints (see the separate phase-2
+[incremental desktop store](incremental-observation-sync.md)). **Do not run on the active
 campaign Pi**: the first phase reads every acknowledged NPZ, calculates and
 checks SHA-256, decompresses ZIP members for CRC checking, writes a new
-independent copy, and consumes CPU, I/O and disk. Next phases must implement
-incremental transfer/reuse and separately qualify the resource impact.
+independent copy, and consumes CPU, I/O and disk. The separate phase-2 store implements local incremental reuse; remote
+transfer and independent resource qualification remain pending.
 Do not use a checkpoint as a `--closed-copy` classifier input or as a
 completed campaign session. Existing closed-copy classifier entry points
 may rely on the operator's declaration; this feature does not modify

@@ -14,6 +14,13 @@
   explicitly withhold affected rates. No detector, frozen classifier,
   incremental transfer or field scheduling changes.
 
+- Add a desktop-only incremental store for one open async session:
+  append-only source prefix checks, SHA-256 addressed NPZ objects, staged
+  per-cut manifests, a guarded current pointer, explicit full verification
+  and independent phase-1 export. Reuse unchanged archive identities
+  without rereading their source payloads. No remote transport, retention,
+  field scheduling, detector or classifier change.
+
 - Ignore the updater-owned .runtime directory when indexing report packages,
   preventing a spurious invalid-date warning during snapshot and historical
   revision generation. Preserve warnings for other malformed packages.
