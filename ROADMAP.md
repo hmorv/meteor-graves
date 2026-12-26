@@ -127,8 +127,11 @@ remain pending.
 - Review bounded snapshot retention, separately archived history, total storage
   and per-run budgets, best-effort detector reserve checks and historical
   revisions before any deployment.
-- **Proposed, not implemented:** design and validate consistent read-only
-  point-in-time inputs for active sessions, including resource isolation.
+- Phase 1 [observation checkpoints](docs/observation-checkpoints.md):
+  experimental desktop-only, single-session acknowledgement-prefix copies,
+  verification and conservative partial daily reports. Incremental transfer,
+  multi-session assembly, scientific cutoff policy and Pi resource isolation
+  remain separate planned tasks.
 - Experimental independent [station telemetry](docs/live-telemetry.md) is
   implemented with bounded health reads, a separate sample and stale/unknown
   states. Validate load and a one-shot deployment on the target Pi before

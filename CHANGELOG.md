@@ -8,6 +8,12 @@
   example sampler units (not installed). No detector, scientific report
   schema, or classifier changes; no field scheduling or deployment.
 
+- Add an experimental desktop acknowledgement-prefix checkpoint for one
+  open 1.2.0-dev async session: exact selected bytes, SHA-256 manifest,
+  NPZ CRC checks, source rechecks and staged publication. Daily reports
+  explicitly withhold affected rates. No detector, frozen classifier,
+  incremental transfer or field scheduling changes.
+
 - Ignore the updater-owned .runtime directory when indexing report packages,
   preventing a spurious invalid-date warning during snapshot and historical
   revision generation. Preserve warnings for other malformed packages.
