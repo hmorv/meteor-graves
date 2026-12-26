@@ -256,6 +256,13 @@ def build_report(data_dir, day, now=None):
             for message in local
         ) and not any("ignored invalid event" in message or "duplicate event ID" in message for message in local)
         uncertain = []
+        # A verified acknowledgement-prefix copy is intentionally non-terminal.
+        # It may omit a candidate still accumulating or awaiting publication.
+        marker = contained_path(session, "checkpoint.json")
+        if marker.exists():
+            local.append(f"{session.name}: open observation checkpoint; "
+                         "candidate counts and exposure are partial, rates withheld")
+            events_complete = False
         if not events_complete:
             uncertain.append(potential)
         hop = metadata.get("hop_s")
@@ -330,6 +337,7 @@ def build_report(data_dir, day, now=None):
             ],
             "inputs": [str(session / "session.json"), str(session / "events.csv"),
                        str(session / "health.jsonl"), str(session / "review" / "manual_review.csv")]
+                      + ([str(marker)] if marker.exists() else [])
                       + [str(path) for path in archives],
             "_signature": compatibility_metadata(metadata),
         })
