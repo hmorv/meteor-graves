@@ -132,8 +132,10 @@ remain pending.
   verification and conservative partial daily reports. Phase 2
   [incremental desktop store](docs/incremental-observation-sync.md):
   single-source deduplicated objects, preserved cut history and independent
-  export. Remote transport, retention, multi-session assembly, scientific
-  cutoff policy and Pi resource isolation remain separate planned tasks.
+  export. Phase 3 [remote observation sync](docs/remote-observation-sync.md)
+  implements a read-only SSH helper and paced desktop pull; real SSH and
+  resource validation remain pending. Retention, multi-session assembly
+  and scientific cutoff policy remain separate planned tasks.
 - Experimental independent [station telemetry](docs/live-telemetry.md) is
   implemented with bounded health reads, a separate sample and stale/unknown
   states. Validate load and a one-shot deployment on the target Pi before
@@ -180,3 +182,15 @@ use existing offline tools. The previous development and independent review
 sets and the 25 December exploratory clips must not serve as fresh holdouts
 for any future rule informed by them. Generalize the blind-package generator
 in a separate tool without changing the historical frozen run.
+
+## Repository maintenance (planned)
+
+- Review stale local and remote feature/fix/docs branches periodically.
+  Before deleting any, fetch and prune remote-tracking refs, check merged
+  PRs and ancestry against the intended integration branch (including
+  squash/rebase cases), and confirm there are no unique changes, active
+  reviews, release/revert recovery dependencies or deployed revisions
+  requiring retention. Preserve master, develop, release tags and any
+  operational references. Review candidates with the maintainer, then
+  delete only explicitly approved obsolete local and remote branches;
+  do not force-delete or run automatic bulk deletion.

@@ -442,7 +442,8 @@ can verify a single acknowledged prefix of an open asynchronous session on a
 desktop. The prefix is not a closed observation; daily reports withhold
 affected normalized rates. The experimental [incremental desktop store](docs/incremental-observation-sync.md)
 reuses verified NPZ objects across cuts; export builds an independent copy.
-Remote transport, retention and field scheduling are not implemented.
+An experimental [SSH desktop pull](docs/remote-observation-sync.md) is
+available for lab validation; real SSH, field impact, retention and scheduling remain pending.
 
 These development tools read observation files without changing them or
 interacting with the acquisition service:

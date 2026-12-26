@@ -6,9 +6,9 @@ This desktop-only prototype extends the
 [open acknowledgement-prefix checkpoint](observation-checkpoints.md) protocol.
 A dedicated local store follows exactly one original open detector
 `1.2.0-dev` asynchronous-writer schema 1 session. The source must already be
-accessible through a stable local filesystem path. There is no SSH, SCP,
-network transport adapter, service, timer, live receiver deployment or
-closed-session finalization. A mounted filesystem is not yet qualified;
+accessible through a stable local filesystem path. This local command has no network transport. See the separate phase-3
+[SSH desktop pull](remote-observation-sync.md). No service, timer, live
+receiver deployment or closed-session finalization is provided. A mounted filesystem is not yet qualified;
 its file identity/stat and publication semantics must be tested separately.
 
 Each sync reads the full bounded metadata/log prefixes and stats every
@@ -121,8 +121,8 @@ Use the export's printed bundle path with the existing
 `daily_report.py --data-dir <bundle>/data`. Export deliberately creates a
 full independent copy (no hard links to the object store) and costs I/O,
 time and storage proportional to the complete checkpoint. Direct report
-generation from objects, multi-session assembly, remote transport,
-scheduler integration and retention are separate future tasks. Do not
+generation from objects, multi-session assembly, real remote transport
+validation, scheduler integration and retention are separate future tasks. Do not
 export every fifteen minutes on the Pi. Reports still explicitly withhold
 affected normalized rates because the prefix is non-terminal.
 Manual reviews are not included. Do not pass an export to closed-copy
