@@ -5,7 +5,7 @@ from contextlib import contextmanager
 import csv
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import sys
@@ -207,7 +207,12 @@ def read_checkpoint(root, name, full=False):
         if type(cut.get(key)) is not type(value) or cut[key]!=value:
             raise ValueError(f"Invalid observation marker: {key}")
     origin = state["origin"]
-    if not isinstance(origin.get("path"),str) or not Path(origin["path"]).is_absolute() or Path(origin["path"]).name!=sid:
+    transport = origin.get("transport", "local")
+    parser = PurePosixPath if transport == "ssh-stdio-v1" else Path
+    if (transport not in {"local", "ssh-stdio-v1"}
+            or (transport == "ssh-stdio-v1" and not isinstance(origin.get("host"),str))
+            or not isinstance(origin.get("path"),str) or not parser(origin["path"]).is_absolute()
+            or parser(origin["path"]).name!=sid):
         raise ValueError("Invalid source path")
     return state,payload,raw
 
@@ -215,6 +220,10 @@ def read_checkpoint(root, name, full=False):
 def install_object(root, stage, source, expected, reserve):
     tmp = stage/("object-"+uuid.uuid4().hex)
     checksum = oc.copy_archive(source,tmp,tuple(expected),reserve)
+    return install_prepared(root,tmp,checksum,expected)
+
+
+def install_prepared(root,tmp,checksum,expected):
     target = object_path(root,checksum)
     if target.exists() or target.is_symlink():
         # A previous interrupted operation or equal payload can leave an object.
@@ -241,12 +250,23 @@ def publish_pointer(root, name, stage):
 
 def sync(session, store, *, allow_simulation=False, max_bytes=1024*oc.MIB,
          reserve_bytes=2048*oc.MIB):
-    if type(max_bytes) is not int or max_bytes<=0 or type(reserve_bytes) is not int or reserve_bytes<0:
-        raise ValueError("Invalid storage budget")
     session,root = absolute(session),absolute(store)
     separate(session.parent,root)
+    return sync_from(root, lambda: capture(session,allow_simulation),
+                     lambda root,stage,n,v,reserve: install_object(
+                         root,stage,oc.safe_file(session,n),v,reserve),
+                     lambda payload,origin,inventory: recheck(session,payload,origin,inventory),
+                     max_bytes=max_bytes,reserve_bytes=reserve_bytes)
+
+
+def sync_from(store, capture_fn, install_fn, recheck_fn, *,
+              max_bytes=1024*oc.MIB,reserve_bytes=2048*oc.MIB):
+    """Shared local transaction; transport callbacks must validate their inputs."""
+    if type(max_bytes) is not int or max_bytes<=0 or type(reserve_bytes) is not int or reserve_bytes<0:
+        raise ValueError("Invalid storage budget")
+    root = absolute(store)
     with locked(root,create=True):
-        payload,origin,inventory,cut = capture(session,allow_simulation)
+        payload,origin,inventory,cut = capture_fn()
         prior = current_id(root)
         old_files, old_objects, old_inventory = {},{},{}
         if prior is not None:
@@ -281,10 +301,10 @@ def sync(session, store, *, allow_simulation=False, max_bytes=1024*oc.MIB,
                 if n in old_inventory:
                     files[n],objects[n] = old_files[n],old_objects[n]
                 else:
-                    files[n],objects[n],size = install_object(
-                        root,stage,oc.safe_file(session,n),identity,reserve_bytes)
+                    files[n],objects[n],size = install_fn(
+                        root,stage,n,identity,reserve_bytes)
                     added += size
-            recheck(session,payload,origin,inventory)
+            recheck_fn(payload,origin,inventory)
             if any(ident(object_path(root,files[n]["sha256"]))!=v for n,v in objects.items()):
                 raise ValueError("Cached object changed during synchronization")
             cut["verified_utc"] = oc.now()
@@ -337,7 +357,8 @@ def export(store, output_root, *, checkpoint=None, max_bytes=1024*oc.MIB,
     with locked(root):
         name = selected(root,checkpoint)
         state,payload,raw_state = read_checkpoint(root,name)
-        separate(absolute(state["origin"]["path"]).parent,out)
+        if state["origin"].get("transport","local") == "local":
+            separate(absolute(state["origin"]["path"]).parent,out)
         oc.check_parents(out)
         out.mkdir(exist_ok=True)
         oc.path_identity(out,directory=True)

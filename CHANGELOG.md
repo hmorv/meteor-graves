@@ -21,6 +21,12 @@
   without rereading their source payloads. No remote transport, retention,
   field scheduling, detector or classifier change.
 
+- Add opt-in SSH stdio transport for the incremental desktop store:
+  fixed acknowledgement capture, paced archive reads, per-file transfer
+  digest/CRC checks, final remote source recheck and successful helper
+  exit before commit. Hardware-free protocol tests; real SSH and Pi
+  resource validation pending. No new daemon or acquisition changes.
+
 - Ignore the updater-owned .runtime directory when indexing report packages,
   preventing a spurious invalid-date warning during snapshot and historical
   revision generation. Preserve warnings for other malformed packages.
