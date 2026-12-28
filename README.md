@@ -234,6 +234,8 @@ Check that the service file uses the correct username and installation path. The
 
 ```bash
 sudo cp meteor-graves.service.example /etc/systemd/system/meteor-graves.service
+sudo install -D -m 0644 wait_for_clock_sync.py /usr/local/lib/meteor-graves/wait_for_clock_sync.py
+sudo install -D -m 0644 examples/systemd/30-clock-sync.conf /etc/systemd/system/meteor-graves.service.d/30-clock-sync.conf
 sudo systemctl daemon-reload
 sudo systemctl enable --now meteor-graves.service
 sudo systemctl status meteor-graves.service --no-pager
@@ -250,6 +252,16 @@ sudo systemctl start meteor-graves
 Each launch creates a new session and never overwrites previous observations. If your username or installation directory differs, edit `User`, `WorkingDirectory` and `ExecStart` in the service file before enabling it.
 
 The service restarts the detector after failures. If a persistent USB or disk-space problem occurs, stop the service and resolve the underlying issue. Data are never deleted automatically.
+
+The companion clock-sync drop-in checks `timedatectl` before every service
+start, including automatic restarts. It waits up to 120 seconds per attempt
+and exits unsuccessfully if the host does not explicitly report
+`NTPSynchronized=yes`. The service's restart policy still applies. This
+requires an independently configured, working NTP client. Installing the
+drop-in on an existing station does not require restarting a currently
+healthy acquisition. See [clock synchronization guard](docs/clock-sync-guard.md)
+for compatibility, verification, limitations and rollback. For manual
+acquisition, check clock synchronization separately before starting.
 
 ## 2. Acquisition configuration
 

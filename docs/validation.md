@@ -74,6 +74,18 @@ configuration mismatch. These are synthetic software tests, not scientific
 or field validation. Windows/Python 3.11 CI and real closed 1.2.0-dev replay
 remain pending. No changes to acquisition code or the production service.
 
+## 28 December clock-sync guard software check
+
+On Linux x86_64 with Python 3.11.18, NumPy 1.24.4, SciPy 1.10.1 and
+Matplotlib 3.7.5, the uploaded source snapshot plus the clock-sync guard
+was exercised using `MPLBACKEND=Agg python -m unittest discover -v`.
+379 tests were discovered: 370 passed, nine optional browser tests were
+skipped because Playwright was not installed, and there were zero failures
+(43.449 s). All ten new clock-sync tests passed. The example unit and
+drop-in also passed a static `systemd-analyze verify` check with systemd
+257 on the development host. No live systemd startup, delayed-NTP boot,
+ARM64 receiver operation or UTC accuracy was validated by these checks.
+
 ## Gate A — Software regression
 
 - Run `python -m unittest discover -v` in the pinned environment.
