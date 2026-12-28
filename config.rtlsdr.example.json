@@ -1,0 +1,21 @@
+{
+  "receiver": "rtlsdr",
+  "rtl": {
+    "library": "/absolute/path/to/compatible/librtlsdr.so",
+    "serial": "YOUR_EXACT_USB_SERIAL",
+    "gain_tenths_db": 280,
+    "driver_build": "Enter source tag and commit"
+  },
+  "station": "TEST",
+  "locator": "TEST",
+  "antenna": "Functional test only",
+  "center_hz": 143040000,
+  "sample_rate": 192000,
+  "half_band_hz": 2500,
+  "correction_hz": 0,
+  "gain_mode": "fixed",
+  "attenuation_step": 0,
+  "preamp": 0,
+  "queue_capacity_blocks": 16,
+  "archive_s": 5
+}

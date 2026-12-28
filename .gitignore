@@ -17,3 +17,5 @@ playwright-deps/
 .venv/
 .venv-*/
 /analysis/
+config.rtl-test.json
+rtl-test-data/
