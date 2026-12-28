@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add an optional systemd pre-start synchronization guard, with bounded
+  monotonic polling of `NTPSynchronized`, fail-closed behavior, a reversible
+  drop-in, hardware-free tests and deployment instructions. Include it in
+  the recommended automatic installation. Record the 28 December 2026
+  power-loss and clock-discontinuity evidence. No detector, scientific
+  settings, observation schema or field deployment change.
+
 - Add opt-in independent station telemetry: bounded latest-session metadata
   and health-tail reads, systemd and hardware observations, atomic JSON and
   a restricted LAN monitor with explicit stale/unavailable states. Include

@@ -31,6 +31,12 @@ release announcement or a commitment to delivery dates.
 - Measure queue occupancy, NPZ write latency, storage, temperature and
   shutdown/loss accounting in controlled tests.
 - Validate a restart and clean shutdown without overwriting sessions.
+- A bounded, opt-in systemd clock synchronization guard is implemented
+  with deterministic tests; see [clock sync guard](docs/clock-sync-guard.md).
+  Target-Pi startup validation is pending. Document the 28 December power
+  interruption separately; offline UTC reconstruction, orphan recovery and
+  telemetry warnings remain separate work.
+
 - Seven closed 1.1.1 sessions associate queue overflow with long synchronous
   NPZ writes; deterministic callback/queue stall baseline added. See
   [acquisition stall audit](docs/acquisition-stall-audit-20261223.md).
