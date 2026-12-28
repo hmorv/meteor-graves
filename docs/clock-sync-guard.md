@@ -110,3 +110,24 @@ A root-owned helper left in /usr/local/lib is harmless without the
 drop-in. Removing the drop-in does not restart the detector. If acquisition
 was withheld, restore the previous policy only as an explicit operational
 decision and document the synchronization status and UTC uncertainty.
+
+## Raspberry Pi deployment verification (2026-12-28)
+
+Deployment verified at 12:37:29 UTC on the observing Raspberry Pi 4.
+
+- Windows regression: 379 discovered, 369 passed, 10 skipped.
+- Linux regression: 379 discovered, 370 passed, 9 skipped.
+- ARM64 clock synchronization tests: 10 passed, 0 failed.
+- Installed synchronization helper executed successfully as user pi.
+- Systemd configuration verification passed.
+- Clock synchronization drop-in installed without interrupting acquisition.
+- Detector PID remained unchanged: 2200.
+- Experimental detector 1.2.0-dev and async writer settings preserved.
+- Startup guard timeout: 120 seconds; poll interval: 2 seconds.
+- Systemd startup timeout: 150 seconds.
+- Existing restart delay: 30 seconds.
+- Archive S000029.npz: 1407 valid frames, zero reported gaps or sample losses.
+- Recorded callback offset: +0.373 ms.
+
+Actual service startup with delayed NTP remains pending field validation.
+No deliberate restart was performed during the observing campaign.
