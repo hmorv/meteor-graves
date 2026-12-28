@@ -59,3 +59,56 @@ No guard deployment is claimed in this incident record. Separately audit
 the interrupted publication and all archive checksums on a stable copy,
 and design a reproducible offline UTC correction with documented
 uncertainty. Do not modify the source observations.
+
+## Recovery and UTC reconstruction results
+
+Recovery completed on 28 December 2026 at 12:40 UTC.
+
+### Interrupted archive recovery
+
+- Recovered archive: S013305.npz.
+- Recovered frames: 1,407.
+- Valid recovered exposure: 30.016 seconds.
+- ZIP CRC verification passed.
+- Original and recovered SHA-256:
+  4822f62a2a0016bdf84d7f53f45cd521eb986fe9b6568ed01939a01c7d1e5453
+- Continuity with the preceding archive verified.
+- Original acquisition files preserved unchanged.
+
+### Affected session reconstruction
+
+Session: 20261228T115408Z_d1f0df.
+
+- 54 spectral archives and 24 candidate archives verified.
+- 75,038 total frames and 74,663 valid frames.
+- Valid exposure: 1592.811 seconds.
+- One continuous acquisition segment.
+- Zero reported sample losses.
+- Async writer: 78 accepted, completed and indexed jobs.
+- Recorded clock discontinuity: +84.253846884 seconds.
+- Median callback offset residual: +2.777 milliseconds.
+- Estimated UTC timestamps generated as independent derived outputs.
+- Absolute UTC accuracy was not independently calibrated.
+
+### Estimated exposure gaps
+
+| Cause | Estimated unavailable valid exposure |
+|---|---:|
+| Power interruption and warm-up | 48.366 s |
+| Controlled restart and warm-up | 23.524 s |
+| Total | 71.890 s |
+
+These values are reconstruction estimates, not absolute timing
+measurements. The recovered and reconstructed data remain excluded
+from automatic campaign rates pending explicit scientific admission.
+
+### Operational mitigation
+
+A systemd pre-start synchronization guard was installed without
+interrupting acquisition. Linux, Windows and ARM64 software
+validation passed. Actual startup with delayed NTP remains pending
+field validation.
+
+Original data and derived recovery products were kept separate.
+Recovery manifests, reconstruction code and derived timestamp data
+were backed up independently.
