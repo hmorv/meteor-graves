@@ -21,8 +21,8 @@ from classify_context import archive_header, archive_arrays
 from observation import parse_utc, reject_nonfinite
 import morphology_ridge
 
-VERSION = "0.2.0"
-SCHEMA_VERSION = 2
+VERSION = "0.3.0"
+SCHEMA_VERSION = 3
 PARAMETERS = {
     "context_s": 15.0, "guard_s": .25, "minimum_side_coverage": .95,
     "strong_excess_db": 8.0, "contrast_db": 6.0, "near_bins": 2,
@@ -118,7 +118,7 @@ def measure(pre, event, post, axis, k, hop):
     return result
 
 
-def window_features(row, grid, hop, arrays):
+def window_features(row, grid, hop, arrays, include_review_long=False):
     """Align continuous chunks to the event-centred grid without filling gaps."""
     start, n, side, guard, peak, segment = grid
     cfg = PARAMETERS
@@ -177,7 +177,10 @@ def window_features(row, grid, hop, arrays):
         result[name + "_coverage"] = float(valid.mean())
     if axis is None:
         return result
-    if row["quality"] != "candidate":
+    # review_long is a duration-based live review flag, not a frame-validity
+    # statement. Only explicit offline measurement opt-in admits that flag;
+    # all original data-quality gates below still apply and quality is kept.
+    if row["quality"] != "candidate" and not (include_review_long and row["quality"] == "review_long"):
         return dict(result, feature_status="flagged_live_event")
     if result["event_coverage"] != 1:
         return dict(result, feature_status="incomplete_event")
@@ -204,7 +207,7 @@ def signature(path):
     return stat.st_size, stat.st_mtime_ns, stat.st_ino
 
 
-def run(session, output, allow_simulation=False, event_ids=None):
+def run(session, output, allow_simulation=False, event_ids=None, include_review_long=False):
     session, output = Path(session).resolve(), Path(output).resolve()
     if (not session.is_dir() or output.exists() or output == session
             or session in output.parents or output in session.parents):
@@ -267,7 +270,7 @@ def run(session, output, allow_simulation=False, event_ids=None):
         result = {k: row[k] for k in IDENTITY if k in row}
         result.update(session_id=session.name, detector_version=meta["version"],
                       archive_paths=";".join(selected))
-        result.update(window_features(row, grid, hop, (load(p) for p in selected)))
+        result.update(window_features(row, grid, hop, (load(p) for p in selected), include_review_long))
         results.append(result)
     if (paths != inventory_paths(spectra) or any(signature(p) != signatures[p] for p in paths)
             or read_small(session/"session.json") != meta_raw or read_small(session/"events.csv") != events_raw):
@@ -282,6 +285,10 @@ def run(session, output, allow_simulation=False, event_ids=None):
                     session_id=session.name, detector_version=meta["version"], simulation=simulation,
                     python_version=sys.version, numpy_version=np.__version__, parameters=PARAMETERS,
                     ridge_parameters=morphology_ridge.PARAMETERS,
+                    include_review_long=include_review_long,
+                    allowed_live_qualities=["candidate", "review_long"] if include_review_long else ["candidate"],
+                    review_long_selected_count=sum(r["quality"] == "review_long" for r in results),
+                    review_long_measured_count=sum(r["quality"] == "review_long" and r["feature_status"] == "ok" for r in results),
                     hop_s=hop, bin_hz=spacing, candidate_count=len(results),
                     selected_event_ids=None if event_ids is None else sorted(event_ids),
                     feature_status_counts=dict(Counter(r["feature_status"] for r in results)),
@@ -306,11 +313,13 @@ def main():
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--closed-copy", required=True, action="store_true")
     parser.add_argument("--allow-simulation", action="store_true")
+    parser.add_argument("--include-review-long", action="store_true",
+                        help="Opt in to offline measurements of clean review_long events; preserve live flags")
     parser.add_argument("--event-id", action="append", dest="event_ids",
                         help="Select a candidate; repeat for multiple IDs (default: all)")
     args = parser.parse_args()
     try:
-        manifest = run(args.session, args.output_dir, args.allow_simulation, args.event_ids)
+        manifest = run(args.session, args.output_dir, args.allow_simulation, args.event_ids, args.include_review_long)
     except (OSError, ValueError, TypeError, KeyError, csv.Error, OverflowError,
             zipfile.BadZipFile, EOFError) as error:
         parser.exit(1, f"Morphology measurement failed: {error}\n")

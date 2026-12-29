@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Extend experimental continuous-spectrum morphology measurements (phase 2b,
+  feature version 0.3.0, schema 3). Explicitly opt in to measuring original
+  `review_long` events under the unchanged data-quality gates. Append seed,
+  failed-link and unambiguous-fragment diagnostics without resolving branches
+  or changing previously published schema 2 measurements. No acquisition or
+  classifier changes.
+
 - Extend experimental continuous-spectrum morphology measurements (phase 1b,
   feature version 0.2.0, schema 2) with anchored, consecutive-frame contrast
   ridges, explicit ambiguous/unsupported links, signed robust slopes,

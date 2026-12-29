@@ -1,6 +1,6 @@
-# Experimental continuous-spectrum morphology features (phases 1a and 1b)
+# Experimental continuous-spectrum morphology features (phases 1a, 1b and 2b)
 
-**Status:** measurements only, version 0.2.0 (schema 2), hardware-free tests. This is
+**Status:** measurements only, version 0.3.0 (schema 3), hardware-free tests. This is
 not a new classifier version. `classify.py`, `classify_context.py`, the
 combined rules, frozen v0.2/v0.3 and their validation artifacts remain
 unchanged. No event rejection, re-detection, physical confirmation,
@@ -55,9 +55,12 @@ A fresh output directory outside the source session is mandatory.
   counted in the expected denominator, not replaced with zeros or
   interpolated. No temporal trajectory is fitted across a gap.
 - All event frames and at least 95% of expected frames on **each** context
-  side must be clean. Flagged original events and peak bins off grid or
-  without the full +/-2-bin neighborhood are not evaluable. The gate is
-  intentionally strict and applies to all measurements in both increments.
+  side must be clean. By default, flagged original events are not evaluable. With the explicit
+  development-only `--include-review-long` option, only the original
+  `review_long` flag is admitted in addition to `candidate`; all other
+  quality flags remain excluded. Peak bins off grid or without the full
+  +/-2-bin neighborhood are still not evaluable. The data quality gate
+  remains unchanged for every admitted event.
   Missing/invalid data are not interpreted as absence of interference.
 - The entire spectral inventory is indexed, using bounded reads and
   archive time-axis headers; a malformed header aborts because its unknown
@@ -163,8 +166,9 @@ not tuned thresholds. Absolute frequency and date are not predictors.
 | `ridge_contrast_peak_minus_median_db`, `ridge_contrast_plateau_fraction` | Crest above median contrast and fraction of linked frames within 3 dB of peak contrast |
 | `ridge_contrast_first_quarter_db`, `ridge_contrast_last_quarter_db` | Median contrast in first and last floor(N/4) linked frames |
 
-Only support/stop/edge fields may be populated for an ambiguous link or a
-short supported fragment. Shape and slope fields remain blank. A slope of
+In schema 2, only support/stop/edge fields may be populated for an ambiguous
+link or a short supported fragment. The schema 2 shape and slope fields
+remain blank in schema 3 for these cases. A slope of
 zero is a measured absence of net trend under this estimator, not a carrier
 identification. The ridge follows **only the original event interval**,
 not the guard or longer context. An event-boundary stop is censored: the
@@ -173,6 +177,36 @@ measure true onset/rise/fall times or physical trail lifetime, and the
 early/late slopes are only sweep-to-tail *descriptors*, not confirmation of
 a specific meteor morphology. No raw IQ recovery or adaptive live baseline
 reconstruction is attempted.
+
+## Phase 2b: long-event admission and ambiguity diagnostics
+
+For a frozen development subset, repeat the same command with
+`--include-review-long`. This is not a relabeling or a relaxation of the
+coverage, spectral or frame-quality requirements. Original live quality
+is preserved and the opt-in policy and measured counts are recorded.
+No source label or acceptance decision is produced.
+
+Schema 3 appends diagnostic fields without changing the existing definitions.
+An ambiguous seed is not followed; the number of options and position of
+the provisional strongest seed are diagnostic only. At the first failed
+link in either direction, record competing supported components without
+choosing a branch, widening the step limit or bridging a gap.
+
+| Added feature(s) | Meaning |
+|---|---|
+| `ridge_seed_candidate_count` | Number of supported peaks near the original peak in the selected seed frame; 0 if no seed |
+| `ridge_seed_offset_s`, `ridge_seed_relative_hz`, `ridge_seed_contrast_db` | Seed frame center relative to event start, frequency relative to recorded peak and seed contrast |
+| `ridge_{left,right}_stop_offset_s`, `ridge_{left,right}_stop_options` | Center of first failed frame relative to event start, and number of possible links; 0 for no link; blank at the censored event boundary |
+| `ridge_{left,right}_stop_option_span_hz`, `ridge_{left,right}_stop_contrast_gap_db` | Frequency span of alternatives and strongest-minus-second-strongest contrast, only for two or more options |
+| `ridge_fragment_span_hz`, `ridge_fragment_net_shift_hz`, `ridge_fragment_slope_hz_s`, `ridge_fragment_line_residual_mad_hz` | Existing numerical definitions applied to the uniquely linked fragment only, if >=4 frames |
+| `ridge_fragment_early_slope_hz_s`, `ridge_fragment_late_slope_hz_s`, `ridge_fragment_early_span_hz`, `ridge_fragment_late_span_hz` | First/last thirds of that fragment, only if each has >=4 frames |
+| `ridge_fragment_contrast_median_db`, `ridge_fragment_contrast_iqr_db`, `ridge_fragment_contrast_plateau_fraction`, `ridge_fragment_contrast_first_quarter_db`, `ridge_fragment_contrast_last_quarter_db` | Existing envelope definitions on the fragment only, if >=4 frames |
+
+Fragment measurements may be available even when `ridge_status` is
+`ambiguous_link`; the original schema 2 slope and shape fields remain
+withheld. Interpret fragment offsets and coverage together, not as the
+whole candidate's trajectory. No new guard-region metrics, branch-resolution
+logic or source attribution is introduced.
 
 ## Outputs, provenance and limits
 
@@ -185,8 +219,9 @@ source CSV/metadata and continuous archive SHA-256, code hashes, selection,
 status counts and output digest. Schema 2 appends the phase 1b fields to the
 schema 1 columns and records the separate `ridge_parameters`,
 `ridge_status_counts` (including `not_evaluated` for failed quality gates)
-and module hash. Existing schema 1 outputs remain independently valid; do
-not silently concatenate files of different schema versions. The manifest
+and module hash. Schema 3 appends 25 diagnostics and records the explicit
+long-event admission policy. Existing schema 1 and 2 outputs remain
+independently valid; do not silently concatenate files of different schema versions. The manifest
 is written last; verify the
 CSV digest before accepting any run. The two-entry archive cache bounds
 repeated decompression; each file and expanded NPZ is limited to 64 MiB,
@@ -213,8 +248,10 @@ mutation and output isolation. Phase 1b adds signed sweeps, constant and
 decaying envelopes, sweep-to-tail fixtures, unsupported and ambiguous
 links in both directions, short fragments, translation invariance,
 bounded robust slope, dual-cutoff and cross-archive trajectory tests.
-These test measurement definitions, not
-physical meteor identification. No field performance has been established.
+Phase 2b adds opt-in and unchanged-default quality tests, branch diagnostics,
+short-support abstention and fragment equivalence tests. These test measurement
+definitions, not physical meteor identification. No field classification
+performance has been established.
 
 1. Run this extractor on original continuous archives for the previously
    reviewed Ursids candidate sample. Treat this as a **development** sample;

@@ -156,6 +156,74 @@ class RidgeMeasurementsTests(unittest.TestCase):
         self.assertEqual(r["ridge_status"], "ok")
         self.assertNotIn("ridge_early_span_hz", r)
 
+    def test_ambiguous_link_records_branch_without_promoting_status(self):
+        a = self.fixture([self.k]*12)
+        a[5:, self.k+3] = 19.
+        r = self.measure(a)
+        self.assertEqual(r["ridge_status"], "ambiguous_link")
+        self.assertEqual(r["ridge_right_stop_options"], 2)
+        self.assertAlmostEqual(r["ridge_right_stop_offset_s"], 5.5*self.hop)
+        self.assertEqual(r["ridge_right_stop_option_span_hz"], 3*self.spacing)
+        self.assertEqual(r["ridge_right_stop_contrast_gap_db"], 1.)
+        self.assertEqual(r["ridge_fragment_slope_hz_s"], 0.)
+        self.assertEqual(r["ridge_fragment_contrast_median_db"], 20.)
+        self.assertNotIn("ridge_slope_hz_s", r)
+        self.assertNotIn("ridge_left_stop_options", r)
+
+    def test_backward_branch_reason_and_seed_position(self):
+        a = self.fixture([self.k]*12)
+        a[:5, self.k-4] = 18.
+        a[7, self.k] = 30.
+        r = self.measure(a)
+        self.assertEqual(r["ridge_seed_candidate_count"], 1)
+        self.assertAlmostEqual(r["ridge_seed_offset_s"], 7.5*self.hop)
+        self.assertEqual(r["ridge_seed_relative_hz"], 0.)
+        self.assertEqual(r["ridge_seed_contrast_db"], 30.)
+        self.assertEqual(r["ridge_left_stop_options"], 2)
+        self.assertAlmostEqual(r["ridge_left_stop_offset_s"], 4.5*self.hop)
+        self.assertEqual(r["ridge_left_stop_option_span_hz"], 4*self.spacing)
+        self.assertEqual(r["ridge_left_stop_contrast_gap_db"], 2.)
+        self.assertNotIn("ridge_right_stop_options", r)
+
+    def test_no_link_reports_zero_options_not_censored_boundary(self):
+        a = self.fixture([self.k]*5 + [None] + [self.k]*6)
+        r = self.measure(a)
+        self.assertEqual(r["ridge_right_stop"], "no_link")
+        self.assertEqual(r["ridge_right_stop_options"], 0)
+        self.assertAlmostEqual(r["ridge_right_stop_offset_s"], 5.5*self.hop)
+        self.assertNotIn("ridge_right_stop_contrast_gap_db", r)
+        self.assertNotIn("ridge_left_stop_offset_s", r)
+
+    def test_ambiguous_seed_and_no_seed_are_distinct(self):
+        a = self.fixture([self.k-2]*12)
+        a[:, self.k+2] = 19.
+        r = self.measure(a)
+        self.assertEqual(r["ridge_status"], "ambiguous_seed")
+        self.assertEqual(r["ridge_seed_candidate_count"], 2)
+        self.assertNotIn("ridge_fragment_slope_hz_s", r)
+        no = self.measure(self.fixture([self.k+20]*10))
+        self.assertEqual(no["ridge_seed_candidate_count"], 0)
+        self.assertNotIn("ridge_seed_offset_s", no)
+
+    def test_short_ambiguous_fragment_has_no_shape(self):
+        a = self.fixture([self.k]*10)
+        a[2:, self.k+3] = 19.
+        r = self.measure(a)
+        self.assertEqual(r["ridge_status"], "ambiguous_link")
+        self.assertEqual(r["ridge_linked_frames"], 2)
+        self.assertEqual(r["ridge_right_stop_options"], 2)
+        self.assertNotIn("ridge_fragment_slope_hz_s", r)
+
+    def test_fragment_metrics_agree_with_unambiguous_metrics(self):
+        bins = [self.k+i for i in range(-10, 0, 2)] + [self.k]*13
+        r = self.measure(self.fixture(bins, np.linspace(27., 12., len(bins))))
+        self.assertEqual(r["ridge_status"], "ok")
+        for key in ("span_hz", "net_shift_hz", "slope_hz_s", "line_residual_mad_hz",
+                    "early_slope_hz_s", "late_slope_hz_s", "early_span_hz", "late_span_hz",
+                    "contrast_median_db", "contrast_iqr_db", "contrast_plateau_fraction",
+                    "contrast_first_quarter_db", "contrast_last_quarter_db"):
+            self.assertEqual(r["ridge_"+key], r["ridge_fragment_"+key])
+
     def test_contiguous_cells_form_one_component(self):
         a = self.fixture([self.k]*12)
         a[:, self.k-1] = 19.

@@ -69,6 +69,85 @@ class MorphologyFeaturesTests(unittest.TestCase):
         np.savez_compressed(self.session/"spectra"/name,
                             **{k: v if k == "doppler_axis_hz" else v[selection] for k, v in arrays.items()})
 
+    def review_long_fixture(self):
+        # Campaign-like 15.23 s pulse with full pre/post context. The live
+        # duration flag is independent of valid or missing spectral frames.
+        self.n = 714
+        self.indices = np.arange(-self.offset, self.n + self.offset)
+        self.t = self.start + (self.indices + .5)*self.hop
+        self.inside = (self.indices >= 0) & (self.indices < self.n)
+        self.pre = self.indices < -self.guard
+        self.post = self.indices >= self.n + self.guard
+        self.row = self.event("E000001")
+        self.row["quality"] = "review_long"
+        self.write_events([self.row])
+        a = self.arrays()
+        a["power_db_x10"][self.inside, self.k] = -800
+        return a
+
+    def opted_features(self, *arrays):
+        return mf.window_features(self.row, mf.event_grid(self.row, self.hop),
+                                  self.hop, arrays, include_review_long=True)
+
+    def test_review_long_requires_explicit_opt_in(self):
+        a = self.review_long_fixture()
+        f = self.features(a)
+        self.assertEqual(f["feature_status"], "flagged_live_event")
+        self.assertNotIn("event_near_contrast_peak_db", f)
+        opt = self.opted_features(a)
+        self.assertEqual(opt["feature_status"], "ok")
+        self.assertEqual(opt["event_coverage"], 1.)
+        self.assertEqual(opt["ridge_linked_frames"], self.n)
+        self.assertEqual(opt["ridge_contrast_plateau_fraction"], 1.)
+        self.assertEqual(self.row["quality"], "review_long")
+
+    def test_review_long_invalid_event_still_withheld(self):
+        a = self.review_long_fixture()
+        a["valid"][self.offset] = False
+        f = self.opted_features(a)
+        self.assertEqual(f["feature_status"], "incomplete_event")
+        self.assertNotIn("ridge_fragment_slope_hz_s", f)
+
+    def test_review_long_missing_context_still_withheld(self):
+        a = self.review_long_fixture()
+        a["valid"][:self.side] = False
+        f = self.opted_features(a)
+        self.assertEqual(f["feature_status"], "insufficient_context")
+        self.assertNotIn("event_near_contrast_peak_db", f)
+
+    def test_review_long_off_grid_still_withheld(self):
+        a = self.review_long_fixture()
+        self.row["doppler_peak_hz"] = "1.5"
+        self.assertEqual(self.opted_features(a)["feature_status"], "peak_off_grid_or_edge")
+
+    def test_other_live_flags_are_not_admitted(self):
+        a = self.arrays()
+        for quality in ("gap", "long_limit", "shutdown", "unknown"):
+            with self.subTest(quality=quality):
+                self.row["quality"] = quality
+                f = self.opted_features(a)
+                self.assertEqual(f["feature_status"], "flagged_live_event")
+                self.assertNotIn("event_near_contrast_peak_db", f)
+
+    def test_opt_in_manifest_and_original_flag(self):
+        a = self.review_long_fixture()
+        self.save(a)
+        original = (self.session/"events.csv").read_bytes()
+        man = mf.run(self.session, self.output, include_review_long=True)
+        self.assertEqual(man["review_long_selected_count"], 1)
+        self.assertEqual(man["review_long_measured_count"], 1)
+        self.assertEqual(man["allowed_live_qualities"], ["candidate", "review_long"])
+        self.assertTrue(man["include_review_long"])
+        row, = csv.DictReader((self.output/"morphology_features.csv").read_text().splitlines())
+        self.assertEqual(row["quality"], "review_long")
+        self.assertEqual(row["feature_status"], "ok")
+        self.assertEqual((self.session/"events.csv").read_bytes(), original)
+
+    def test_candidate_numerical_fields_unchanged_by_opt_in(self):
+        a = self.arrays()
+        a["power_db_x10"][self.inside, self.k] = -800
+        self.assertEqual(self.features(a), self.opted_features(a))
+
     def test_isolated_transient(self):
         a = self.arrays()
         a["power_db_x10"][self.inside, self.k] = -800
@@ -184,8 +263,10 @@ class MorphologyFeaturesTests(unittest.TestCase):
         self.assertEqual(float(row["event_near_contrast_peak_db"]), 20)
         self.assertEqual(man["output_sha256"]["morphology_features.csv"], hashlib.sha256(raw).hexdigest())
         self.assertEqual(len(man["archive_inputs"]), 2)
-        self.assertEqual(man["schema_version"], 2)
-        self.assertEqual(man["feature_version"], "0.2.0")
+        self.assertEqual(man["schema_version"], 3)
+        self.assertEqual(man["feature_version"], "0.3.0")
+        self.assertFalse(man["include_review_long"])
+        self.assertEqual(man["allowed_live_qualities"], ["candidate"])
         self.assertEqual(row["ridge_status"], "ok")
         self.assertEqual(int(row["ridge_linked_frames"]), self.n)
         self.assertEqual(float(row["ridge_slope_hz_s"]), 0.)
