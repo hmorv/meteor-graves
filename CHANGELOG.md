@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add an experimental, independent continuous-spectrum morphology feature
+  extractor on stable closed copies: separate pre/post coverage, shared
+  persistent-band and multiband measurements, conservative per-bin context
+  contrast, and local intensity descriptors. Include selected-candidate mode,
+  hashed source inventory and synthetic tests. No classification, acquisition,
+  manual-review or report changes; real-data validation remains pending.
+
 - Add an optional systemd pre-start synchronization guard, with bounded
   monotonic polling of `NTPSynchronized`, fail-closed behavior, a reversible
   drop-in, hardware-free tests and deployment instructions. Include it in
