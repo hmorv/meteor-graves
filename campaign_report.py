@@ -20,6 +20,7 @@ import classify_v2 as v2
 import classify_v3 as v3
 import diagnose_spectrum as diagnostic
 from daily_report import compatibility_metadata, compare_metadata, exposure_by_hour
+from experimental_session import is_experimental_test
 from observation import parse_utc, iso_timestamp, trustworthy_health_clock
 
 LABELS = tuple(combined.LABELS)
@@ -151,6 +152,7 @@ def inspect_session(session):
     records = [combined.decode_json(line) for line in raw.splitlines()]
     events = classify.event_rows((session / "events.csv").read_bytes())
     if (meta.get("simulation") is not False or session.name.endswith("_SIM")
+            or is_experimental_test(session, meta)
             or meta.get("version") not in SUPPORTED
             or not records or records[-1].get("type") != "stop"
             or records[-1].get("events") != len(events)

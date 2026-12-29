@@ -13,6 +13,7 @@ from unittest.mock import patch
 import numpy as np
 
 import detector as detector_module
+import airspy_backend
 from detector import (
     AcquisitionError,
     Airspy,
@@ -260,11 +261,11 @@ class AcquisitionReliabilityTests(unittest.TestCase):
 
         class FakeReceiver:
             fs = 192000
-            rates = [192000]
-            firmware = "test"
-            library_version = "test"
-            settings = {}
             q = BoundedSampleQueue(maxsize=1)
+            profile_writes = False
+
+            def source_metadata(self):
+                return {"type": "fake", "queue_capacity_blocks": self.q.maxsize}
 
             def blocks(self, stop_requested):
                 if not callable(stop_requested):
@@ -411,11 +412,11 @@ class AcquisitionReliabilityTests(unittest.TestCase):
         config = DEFAULTS.copy()
         config["queue_capacity_blocks"] = 23
         with (
-            patch("detector.ctypes.util.find_library", return_value="fake"),
-            patch("detector.C.CDLL", return_value=native_library),
-            patch("detector.log", side_effect=log_messages.append),
+            patch("airspy_backend.ctypes.util.find_library", return_value="fake"),
+            patch("airspy_backend.C.CDLL", return_value=native_library),
+            patch("airspy_backend.log", side_effect=log_messages.append),
             patch.object(
-                detector_module,
+                airspy_backend,
                 "BoundedSampleQueue",
                 wraps=BoundedSampleQueue,
             ) as queue_factory,

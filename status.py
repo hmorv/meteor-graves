@@ -12,6 +12,7 @@ import numpy as np
 
 from report_writer_health import writer_health
 
+from experimental_session import is_experimental_test
 from observation import (
     UTC, archive_index, discover_sessions, finite_number, is_simulation, parse_utc,
     read_events, read_health, read_metadata,
@@ -36,7 +37,7 @@ def latest_field(records, *keys):
 def session_status(session, now, stale_seconds, scan_archives=True, include_events=True):
     warnings = []
     metadata = read_metadata(session, warnings)
-    if is_simulation(session, metadata):
+    if is_simulation(session, metadata) or is_experimental_test(session, metadata):
         return None
     records = read_health(session, warnings)
     events = read_events(session, warnings) if include_events else None

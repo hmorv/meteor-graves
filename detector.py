@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Passive GRAVES meteor echo candidate recorder."""
-import argparse, csv, ctypes as C, ctypes.util, datetime as dt, json, math
-import os, platform, queue, shutil, signal, sys, threading, time, uuid
+import argparse, csv, datetime as dt, json, math
+import os, platform, shutil, signal, sys, time, uuid
 from collections import deque
 from pathlib import Path
 import numpy as np
@@ -10,8 +10,13 @@ import scipy
 from contextlib import nullcontext
 from archive_timing import ArchiveProfiler, stage
 from async_archive import AsyncArchive
+from acquisition import AcquisitionError, BoundedSampleQueue, CleanupError, Receiver
+# Compatibility re-exports for existing callers and regression fixtures.
+from airspy_backend import Airspy, Transfer, CB, LibraryVersion
+from station_log import log, utc
 
 VERSION = "1.1.1"
+RTL_TEST_VERSION = "1.3.0-rtl-dev"
 RADAR = 143050000
 DEFAULTS = dict(center_hz=143040000, half_band_hz=2500, correction_hz=0,
                 threshold_db=13, min_hits=2, release_s=0.25, warmup_s=8,
@@ -19,11 +24,6 @@ DEFAULTS = dict(center_hz=143040000, half_band_hz=2500, correction_hz=0,
                 gain_mode="fixed", attenuation_step=0, preamp=0,
                 station="unspecified", locator="unspecified", antenna="unspecified",
                 sample_rate=0, queue_capacity_blocks=512)
-def utc(t=None):
-    return dt.datetime.fromtimestamp(time.time() if t is None else t, dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
-def log(s):
-    print(utc(), s, flush=True)
-
 def atomic_json(path, value):
     temporary_path = path.with_suffix(".tmp")
     with open(temporary_path, "w", encoding="utf-8") as stream:
@@ -49,252 +49,6 @@ def atomic_npz(path, *, _timing=None, **kw):
 def qdb(p):
     return np.rint(np.clip(p,-300,100)*10).astype(np.int16)
 
-class CleanupError(RuntimeError):
-    def __init__(self, errors):
-        self.errors = errors
-        super().__init__("; ".join(str(error) for error in errors))
-
-class AcquisitionError(RuntimeError):
-    def __init__(self, reason, message, controller_reported_samples=None,
-                 internal_discarded_samples=None, pending_samples=None,
-                 loss_unknown=False, queue_snapshot=None,
-                 pending_samples_disposition="not_drained",
-                 callback_failure_monotonic_ns=None):
-        self.reason = reason
-        self.controller_reported_samples = controller_reported_samples
-        self.internal_discarded_samples = internal_discarded_samples
-        self.pending_samples = pending_samples
-        self.loss_unknown = loss_unknown
-        self.queue_snapshot = queue_snapshot or {}
-        self.pending_samples_disposition = pending_samples_disposition
-        self.recorded = False
-        self.callback_failure_monotonic_ns = callback_failure_monotonic_ns
-        super().__init__(message)
-
-class BoundedSampleQueue:
-    def __init__(self, maxsize):
-        self.maxsize = maxsize
-        self._items = deque()
-        self._condition = threading.Condition()
-        self._max_depth = 0
-        self._max_pending_samples = 0
-
-    def put_nowait(self, item):
-        with self._condition:
-            if len(self._items) >= self.maxsize:
-                raise queue.Full
-            self._items.append(item)
-            self._max_depth = max(self._max_depth, len(self._items))
-            self._max_pending_samples = max(
-                self._max_pending_samples, self._pending_samples()
-            )
-            self._condition.notify()
-
-    def get(self, timeout=None):
-        deadline = None if timeout is None else time.monotonic() + timeout
-        with self._condition:
-            while not self._items:
-                if deadline is None:
-                    self._condition.wait()
-                    continue
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise queue.Empty
-                self._condition.wait(remaining)
-            return self._items.popleft()
-
-    def _pending_samples(self):
-        return sum(len(item[0]) for item in self._items)
-
-    def snapshot(self):
-        with self._condition:
-            return {
-                "depth": len(self._items),
-                "pending_samples": self._pending_samples(),
-                "capacity": self.maxsize,
-                "peak_depth": self._max_depth,
-                "peak_pending_samples": self._max_pending_samples,
-            }
-
-class Transfer(C.Structure):
-    _fields_ = [("device", C.c_void_p), ("ctx", C.c_void_p),
-                ("samples", C.POINTER(C.c_float)), ("sample_count", C.c_int),
-                ("dropped_samples", C.c_uint64)]
-CB = C.CFUNCTYPE(C.c_int, C.POINTER(Transfer))
-
-class LibraryVersion(C.Structure):
-    _fields_ = [("major_version", C.c_uint32), ("minor_version", C.c_uint32),
-                ("revision", C.c_uint32)]
-
-class Airspy:
-    def __init__(self, cfg):
-        name = ctypes.util.find_library("airspyhf")
-        if not name: raise RuntimeError("Install airspyhf and libairspyhf1.")
-        self.lib = C.CDLL(name); self.dev = C.c_void_p()
-        self.q = BoundedSampleQueue(maxsize=cfg["queue_capacity_blocks"]); self.error = None
-        self.started = False
-        self.bind("open",[C.POINTER(C.c_void_p)])
-        for name, args in [
-            ("close",[]), ("stop",[]), ("is_streaming",[]),
-            ("get_samplerates",[C.POINTER(C.c_uint32),C.c_uint32]),
-            ("set_samplerate",[C.c_uint32]),("set_freq",[C.c_uint32]),
-            ("set_hf_agc",[C.c_uint8]),("set_hf_att",[C.c_uint8]),("set_hf_lna",[C.c_uint8]),
-            ("start",[CB,C.c_void_p])]:
-            self.bind(name,[C.c_void_p]+args)
-        if self.lib.airspyhf_open(C.byref(self.dev)) != 0:
-            raise RuntimeError("Could not open Airspy HF+: check USB, permissions, and other processes.")
-        try:
-            self.library_version = self.read_library_version()
-            n=C.c_uint32()
-            self.call("get_samplerates",C.byref(n),0)
-            arr=(C.c_uint32*n.value)()
-            self.call("get_samplerates",arr,n.value)
-            self.rates=sorted(int(v) for v in arr)
-            viable=[r for r in self.rates if r >= 96000]
-            self.fs=cfg["sample_rate"] or min(viable)
-            if self.fs not in viable: raise RuntimeError(f"Unsupported sample rate; available rates: {self.rates}")
-            self.call("set_samplerate",self.fs)
-            self.call("set_freq",cfg["center_hz"])
-            self.settings={}
-            for key, value in [("set_hf_agc",int(cfg["gain_mode"]=="auto")),
-                               ("set_hf_att",cfg["attenuation_step"]),
-                               ("set_hf_lna",cfg["preamp"])]:
-                if cfg["gain_mode"]=="auto" and key!="set_hf_agc": continue
-                rc=getattr(self.lib,"airspyhf_"+key)(self.dev,value)
-                self.settings[key]={"requested":value,"return_code":rc}
-                if rc: log(f"WARNING: control {key} was rejected ({rc}); gain is unverified.")
-            try:
-                fn=self.lib.airspyhf_version_string_read
-                fn.argtypes=[C.c_void_p,C.c_char_p,C.c_uint8]; fn.restype=C.c_int
-                b=C.create_string_buffer(64)
-                self.firmware=b.value.decode(errors="replace") if fn(self.dev,b,64)==0 else "unknown"
-            except AttributeError: self.firmware="unknown"
-            self.cb=CB(self.callback)
-        except BaseException as error:
-            try:
-                self.close()
-            except BaseException as cleanup_error:
-                log(f"ERROR while cleaning up failed receiver initialization: {cleanup_error}")
-                raise error from cleanup_error
-            raise
-    def read_library_version(self):
-        try:
-            fn = self.lib.airspyhf_lib_version
-        except AttributeError:
-            return "unknown"
-        version = LibraryVersion()
-        fn.argtypes = [C.POINTER(LibraryVersion)]
-        fn.restype = None
-        fn(C.byref(version))
-        return f"{version.major_version}.{version.minor_version}.{version.revision}"
-    def bind(self,name,args):
-        f=getattr(self.lib,"airspyhf_"+name); f.argtypes=args; f.restype=C.c_int
-    def call(self,name,*args):
-        rc=getattr(self.lib,"airspyhf_"+name)(self.dev,*args)
-        if rc != 0: raise RuntimeError(f"airspyhf_{name}: {rc}")
-    def callback(self,p):
-        sample_count = None
-        controller_dropped = None
-        try:
-            transfer = p.contents
-            sample_count = int(transfer.sample_count)
-            controller_dropped = int(transfer.dropped_samples)
-            if sample_count <= 0:
-                return 0
-            samples = np.ctypeslib.as_array(
-                transfer.samples, shape=(2 * sample_count,)
-            ).view(np.complex64).copy()
-            wall_stamp = time.time()
-            monotonic_stamp = time.monotonic()
-            self.q.put_nowait(
-                (samples, wall_stamp, controller_dropped, monotonic_stamp)
-            )
-            return 0
-        except queue.Full:
-            failure_ns = time.monotonic_ns() if getattr(self, "profile_writes", False) else None
-            snapshot = self.q.snapshot()
-            self.error = AcquisitionError(
-                "queue_overflow",
-                "Acquisition queue overflow; the stream was stopped.",
-                controller_reported_samples=controller_dropped,
-                internal_discarded_samples=sample_count,
-                pending_samples=snapshot["pending_samples"],
-                queue_snapshot=snapshot,
-                callback_failure_monotonic_ns=failure_ns,
-            )
-            return 1
-        except Exception as e:
-            failure_ns = time.monotonic_ns() if getattr(self, "profile_writes", False) else None
-            snapshot = self.q.snapshot()
-            self.error = AcquisitionError(
-                "callback_error",
-                f"Acquisition callback failed: {e!r}",
-                controller_reported_samples=controller_dropped,
-                internal_discarded_samples=sample_count,
-                pending_samples=snapshot["pending_samples"],
-                loss_unknown=sample_count is None or controller_dropped is None,
-                queue_snapshot=snapshot,
-                callback_failure_monotonic_ns=failure_ns,
-            )
-            return 1
-    def start(self):
-        self.call("start",self.cb,None); self.started=True
-    def stop(self):
-        if self.dev and self.started:
-            self.call("stop")
-            self.started = False
-    def blocks(self, stop_requested=None):
-        self.start()
-        stop_sent = False
-        while True:
-            if stop_requested and stop_requested() and not stop_sent:
-                self.stop()
-                stop_sent = True
-            try: yield self.q.get(timeout=1)
-            except queue.Empty:
-                if self.error:
-                    self.error.pending_samples_disposition = "drained"
-                    raise self.error
-                if stop_requested and stop_requested() and not stop_sent:
-                    self.stop()
-                    stop_sent = True
-                    continue
-                if stop_sent:
-                    return
-                if not self.lib.airspyhf_is_streaming(self.dev):
-                    raise AcquisitionError(
-                        "stream_stopped",
-                        "The Airspy stream stopped unexpectedly.",
-                        loss_unknown=True,
-                        pending_samples=0,
-                        queue_snapshot=self.q.snapshot(),
-                    )
-                raise AcquisitionError(
-                    "stream_timeout",
-                    "No samples were received for one second.",
-                    loss_unknown=True,
-                    pending_samples=0,
-                    queue_snapshot=self.q.snapshot(),
-                )
-    def close(self):
-        errors = []
-        if self.dev:
-            if self.started:
-                try:
-                    self.call("stop")
-                except Exception as error:
-                    errors.append(error)
-                self.started = False
-            try:
-                result = self.lib.airspyhf_close(self.dev)
-                if result != 0:
-                    errors.append(RuntimeError(f"airspyhf_close returned {result}"))
-            except Exception as error:
-                errors.append(error)
-            self.dev=C.c_void_p()
-        if errors:
-            raise CleanupError(errors)
-
 class Recorder:
     event_fields=["id","utc_start","utc_end","duration_s","peak_bin_snr_db",
                   "doppler_peak_hz","doppler_min_hz","doppler_max_hz","hits",
@@ -308,6 +62,12 @@ class Recorder:
                              type(writer_max_bytes) is not int or writer_max_bytes <= 0):
             raise ValueError("Writer budgets must be positive integers")
         self.c=cfg; self.fs=fs; self.sim=simulation
+        self.rtl_test = isinstance(source_meta, dict) and source_meta.get("type") == "rtlsdr_experimental"
+        if cfg.get("receiver", "airspyhf") == "rtlsdr" and not self.rtl_test:
+            raise ValueError("RTL configuration requires explicit experimental RTL source metadata")
+        if self.rtl_test and (simulation or fs != 192000 or
+                              source_meta.get("controller_loss_counter_supported") is not False):
+            raise ValueError("Invalid experimental RTL source capability metadata")
         self.processing_seconds=0.0; self.processed_samples=0
         self.archive_write_seconds=0.0; self.event_write_seconds=0.0
         self.queue_diagnostics={}; self.internal_discarded_samples=0
@@ -321,7 +81,8 @@ class Recorder:
         if not np.any(self.mask) or abs(RADAR+cfg["correction_hz"]-cfg["center_hz"])+cfg["half_band_hz"]>=fs*.4:
             raise ValueError("Frequency band is outside the usable range; check center, sample rate, and correction.")
         self.freq=self.freq[self.mask]
-        self.path=Path(root)/(dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")+"_"+uuid.uuid4().hex[:6]+("_SIM" if simulation else ""))
+        suffix = "_RTL_TEST" if self.rtl_test else ("_SIM" if simulation else "")
+        self.path=Path(root)/(dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")+"_"+uuid.uuid4().hex[:6]+suffix)
         self.path.mkdir(parents=True)
         for d in ["spectra","events"]: (self.path/d).mkdir()
         self.meta=dict(version=VERSION,config=cfg,source=source_meta,simulation=simulation,
@@ -340,6 +101,12 @@ class Recorder:
             self.meta["version"]="1.2.0-dev"
             self.meta["archive_writer"]=dict(schema_version=1, mode="async_experimental",
                                              max_jobs=writer_max_jobs, max_bytes=writer_max_bytes)
+        if self.rtl_test:
+            self.meta.update(version=RTL_TEST_VERSION, experimental_test=True,
+                             scientific_admission=False,
+                             controller_loss_counter_supported=False,
+                             unknown_controller_loss_possible=True,
+                             clock="host callback end corrected by nominal FIR sample-center grid; inferred sample clock thereafter; ADC continuity and USB latency unverified")
         if profile_writes:
             self.meta["archive_timing"] = {"schema_version": 1, "file": "archive_timing.jsonl",
                                            "clock": "time.monotonic_ns"}
@@ -371,6 +138,16 @@ class Recorder:
                 self.hf.close()
                 raise
     def health(self,kind,**kw):
+        if self.rtl_test:
+            kw.update(experimental_test=True, scientific_admission=False,
+                      controller_loss_counter_supported=False,
+                      unknown_controller_loss_possible=True)
+            # Legacy effective-sample counters cannot represent unknown
+            # controller losses or rejected/pending raw native IQ pairs.
+            for field in ("lost_samples", "controller_reported_lost_samples",
+                          "internal_discarded_samples", "pending_samples_discarded_at_shutdown"):
+                if field in kw:
+                    kw[field] = None
         self.hf.write(json.dumps(dict(utc=utc(),type=kind,**kw))+"\n")
     def observe_queue(self,statistics):
         if statistics:
@@ -406,6 +183,14 @@ class Recorder:
             self.unknown_loss_events+=1
         error.recorded=True
     def record_pending_samples_at_shutdown(self,statistics,reason,stop_failed):
+        if self.rtl_test:
+            if stop_failed:
+                self.unknown_loss_events+=1
+                self.health("receiver_stop_failure",reason=reason,
+                            pending_samples_at_shutdown=None,unknown_loss=True,queue=statistics)
+            self.health("rtl_transport_final",reason=reason,stop_failed=stop_failed,
+                        queue=statistics)
+            return
         pending=statistics["pending_samples"]
         if stop_failed:
             self.unknown_loss_events+=1
@@ -457,6 +242,10 @@ class Recorder:
         self.finish_event("gap"); self.flush()
         self.reset(stamp-n/self.fs)
     def feed(self,x,stamp,dropped=0,monotonic_stamp=None):
+        if self.rtl_test and dropped is not None:
+            raise ValueError("RTL block must not invent a controller loss count")
+        if not self.rtl_test and dropped is None:
+            raise ValueError("Unreported controller losses require the experimental RTL source")
         started=time.perf_counter()
         try:
             if self.async_archive is not None:
@@ -740,7 +529,7 @@ def cleanup_resources(receiver,recorder,reason,primary_error=None):
                 if statistics is not None:
                     acquisition_error.pending_samples_disposition = (
                         "drained"
-                        if statistics["pending_samples"] == 0
+                        if statistics.get("pending_native_samples", statistics["pending_samples"]) == 0
                         else "not_drained"
                     )
                 try:
@@ -764,8 +553,8 @@ def cleanup_resources(receiver,recorder,reason,primary_error=None):
         try:
             # Experimental writer sessions must not claim a normal close
             # after a receiver cleanup failure, even when NPZ drain succeeds.
-            final_reason=("error" if failures and getattr(recorder,"async_archive",None) is not None
-                          else reason)
+            final_reason=("error" if failures and (getattr(recorder,"async_archive",None) is not None
+                          or getattr(recorder,"rtl_test",False)) else reason)
             recorder.close(final_reason)
         except Exception as error:
             failures.append(("recorder",error))
@@ -855,6 +644,38 @@ def validate_config(config):
             raise ValueError(
                 f"Configuration field '{key}' must be a non-empty string."
             )
+    validate_receiver_config(config)
+
+
+def validate_receiver_config(config):
+    receiver = config.get("receiver", "airspyhf")
+    if receiver not in ("airspyhf", "rtlsdr"):
+        raise ValueError("Configuration field 'receiver' must be 'airspyhf' or 'rtlsdr'.")
+    if receiver == "airspyhf":
+        if "rtl" in config:
+            raise ValueError("RTL options require receiver='rtlsdr'.")
+        return
+    from rtl_conditioning import OUTPUT_RATE, PASSBAND_HZ
+    from rtlsdr_backend import CENTER_HZ
+    rtl = config.get("rtl")
+    if not isinstance(rtl, dict) or set(rtl) - {"library", "serial", "gain_tenths_db", "driver_build"}:
+        raise ValueError("Require an 'rtl' object with valid library, serial and optional gain/build.")
+    for key in ("library", "serial"):
+        if not isinstance(rtl.get(key), str) or not rtl[key].strip() or "\x00" in rtl[key]:
+            raise ValueError(f"RTL '{key}' must be a nonempty string.")
+    gain = rtl.get("gain_tenths_db", 280)
+    if type(gain) is not int or not 0 <= gain <= 600:
+        raise ValueError("RTL gain_tenths_db must be an integer in 0..600.")
+    if "driver_build" in rtl and (not isinstance(rtl["driver_build"], str) or not rtl["driver_build"].strip()):
+        raise ValueError("RTL driver_build must be a nonempty string.")
+    if config["center_hz"] != CENTER_HZ or config["sample_rate"] != OUTPUT_RATE:
+        raise ValueError("RTL experimental path requires 143040000 Hz center and 192000 effective sample rate.")
+    if config["gain_mode"] != "fixed" or config["attenuation_step"] != 0 or config["preamp"] != 0:
+        raise ValueError("RTL requires fixed gain and no Airspy-specific attenuation or preamp.")
+    if config["queue_capacity_blocks"] > 128:
+        raise ValueError("RTL native queue capacity must be 1..128 blocks.")
+    if abs(RADAR + config["correction_hz"] - CENTER_HZ) + config["half_band_hz"] > PASSBAND_HZ:
+        raise ValueError("RTL analysis band must lie entirely inside the validated FIR passband.")
 
 
 def load_config(path):
@@ -869,11 +690,13 @@ def load_config(path):
             ) from error
         if not isinstance(extra, dict):
             raise ValueError("Configuration file must contain a JSON object.")
-        unknown = set(extra) - set(config)
+        unknown = set(extra) - (set(config) | {"receiver", "rtl"})
         if unknown:
             raise ValueError(
                 f"Unknown configuration fields: {', '.join(sorted(unknown))}."
             )
+        if extra.get("receiver") == "rtlsdr":
+            config.update(sample_rate=192000, queue_capacity_blocks=16)
         config.update(extra)
     validate_config(config)
     return config
@@ -884,6 +707,8 @@ def main():
     ap.add_argument("--config",default=str(Path(__file__).with_name("config.json")))
     ap.add_argument("--out",default="data"); ap.add_argument("--probe",action="store_true")
     ap.add_argument("--simulate",action="store_true"); ap.add_argument("--seconds",type=float,default=0)
+    ap.add_argument("--rtl-test",action="store_true",
+                    help="Explicitly allow a finite, non-scientific RTL test session")
     ap.add_argument("--profile-writes",action="store_true",
                     help="Experimental monotonic archive timing sidecar (test installation only)")
     ap.add_argument("--async-writes",action="store_true",help="Experimental asynchronous NPZ writer (test installation only)")
@@ -900,10 +725,20 @@ def main():
         cfg=load_config(a.config)
         if not math.isfinite(a.seconds) or a.seconds < 0:
             raise ValueError("--seconds must be a finite, non-negative number.")
+        rtl_test = cfg.get("receiver", "airspyhf") == "rtlsdr"
+        if rtl_test != a.rtl_test:
+            raise ValueError("RTL requires both receiver='rtlsdr' in config and --rtl-test.")
+        if rtl_test:
+            if a.simulate or a.profile_writes:
+                raise ValueError("RTL test is incompatible with simulation and synchronous write profiling.")
+            if not a.probe and (not 1 <= a.seconds <= 60 or
+                                Path(a.out).resolve().name != "rtl-test-data"):
+                raise ValueError("RTL test requires --seconds 1..60 and a separate --out directory named rtl-test-data.")
     except ValueError as error:
         ap.error(str(error))
 
-    rx=None; rec=None; stop=False; duration_reached=False
+    rx: Receiver | None = None
+    rec=None; stop=False; duration_reached=False
     primary_error=None; primary_traceback=None; cleanup_errors=[]; stop_reason="completed"
     def halt(*_):
         nonlocal stop; stop=True
@@ -913,10 +748,13 @@ def main():
             fs=192000; source={"type":"synthetic","seed":42}
             blocks=synth(fs,a.seconds or 30,cfg["center_hz"])
         else:
-            rx=Airspy(cfg); fs=rx.fs
-            source=dict(type="airspyhf",rates=rx.rates,firmware=rx.firmware,
-                        library_version=rx.library_version,controls=rx.settings,
-                        queue_capacity_blocks=rx.q.maxsize)
+            if rtl_test:
+                from rtl_receiver import RTLReceiver
+                rx=RTLReceiver(cfg)
+            else:
+                rx=Airspy(cfg)
+            fs=rx.fs
+            source=rx.source_metadata()
             log(json.dumps(source))
             if not a.probe:
                 blocks=rx.blocks(lambda: stop or duration_reached)
@@ -932,6 +770,8 @@ def main():
                              writer_max_bytes=(a.writer_max_mib or 32)*2**20)
             else:
                 rec=Recorder(cfg,fs,a.out,a.simulate,source)
+            if rtl_test:
+                rec.observe_queue(rx.q.snapshot())
             rec.health("start",reason="acquisition_started")
             started=time.monotonic()
             for block in blocks:
@@ -940,6 +780,8 @@ def main():
                     break
                 samples,stamp,dropped=block[:3]
                 monotonic_stamp=block[3] if len(block)>3 else None
+                if rtl_test:
+                    rec.observe_queue(rx.q.snapshot())
                 rec.feed(samples,stamp,dropped,monotonic_stamp)
                 if rx:
                     rec.observe_queue(rx.q.snapshot())
@@ -974,6 +816,12 @@ def main():
         )
         for component,cleanup_error in cleanup_errors:
             log(f"ERROR while cleaning up {component}: {cleanup_error}")
+    if rtl_test and rx is not None and rx.requires_process_exit and __name__ == "__main__":
+        # A non-returning native callback cannot be finalized safely by
+        # Python. Cleanup/health logging above is attempted first.
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(1)
     if primary_error:
         raise primary_error.with_traceback(primary_traceback)
     if cleanup_errors:

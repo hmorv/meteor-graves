@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+- Document both reported ARMhf Pi 3 integrated Blog V4 trials: the
+  16-block queue overflow and 32-block finite test/audit success with
+  insufficient sustained throughput margin. Preserve test-only scientific
+  exclusion; plan separate bounded Raspberry Pi 4 qualification. Evidence
+  and documentation only; no code, configuration or field deployment change.
+
+- Integrate the RTL-SDR transport and conditioning into the existing
+  detector under an explicit finite test-only opt-in. Preserve Airspy
+  defaults and FFT/candidate processing. Record unknown controller loss as
+  null, native queue/sample conservation separately, and nominal FIR
+  sample-center timestamps. Mark test sessions with a distinct version,
+  suffix and admission flag; exclude them from scientific reports,
+  status and review. Add a read-only integrity audit, configuration
+  example, end-to-end fake-native tests and reported Phase 3 hardware
+  evidence. No field deployment, sustained qualification or scientific
+  admission changes.
+
+- Add an experimental native RTL-SDR receiver transport and finite live
+  diagnostic, with explicit library/serial selection, driver readback,
+  bounded raw callback queue, condition-and-account consumer, and guarded
+  async cancellation/close. Unknown controller loss remains explicitly
+  unsupported. Add simulated-driver and lifecycle tests, and record the
+  ARMhf Phase 2 capture replay evidence. No detector/recorder integration,
+  observation schema change, actual live backend qualification or deployment.
+
+- Add standalone experimental RTL-SDR IQ conditioning and read-only capture
+  replay: fixed-coefficient anti-alias FIR, continuous 1.152 MS/s to 192 kS/s
+  decimation, explicit full-support transient and sample-center accounting,
+  coefficient provenance, and hardware-independent tests. No receiver
+  integration, source-selection CLI, scientific detector changes or
+  deployment yet.
+
+- Begin the experimental multi-SDR refactor: extract the shared bounded IQ
+  queue and acquisition errors, move native Airspy bindings into a receiver
+  adapter, and define the existing callback block and receiver interface.
+  Preserve the Airspy default, session source metadata, timestamp policy,
+  regression reference, and scientific processing. No RTL-SDR backend,
+  modified loss policy, hardware qualification or deployment yet.
+
 - Add an optional systemd pre-start synchronization guard, with bounded
   monotonic polling of `NTPSynchronized`, fail-closed behavior, a reversible
   drop-in, hardware-free tests and deployment instructions. Include it in
