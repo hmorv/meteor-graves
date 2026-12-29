@@ -821,7 +821,9 @@ See [offline reporting](docs/offline-reporting.md) for limitations.
 
 For additional **measurements only**, `morphology_features.py` investigates
 persistent bands and local transient contrast using a longer continuous
-context. It neither replaces nor changes the frozen v0.3 classifier. See
+context, and provisional time-linked Doppler ridge and intensity-envelope
+measurements within the recorded event. It neither replaces nor changes
+the frozen v0.3 classifier. See
 [continuous morphology features](docs/continuous-morphology-features.md)
 for the experimental desktop workflow and limitations.
 

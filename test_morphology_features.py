@@ -184,11 +184,34 @@ class MorphologyFeaturesTests(unittest.TestCase):
         self.assertEqual(float(row["event_near_contrast_peak_db"]), 20)
         self.assertEqual(man["output_sha256"]["morphology_features.csv"], hashlib.sha256(raw).hexdigest())
         self.assertEqual(len(man["archive_inputs"]), 2)
+        self.assertEqual(man["schema_version"], 2)
+        self.assertEqual(man["feature_version"], "0.2.0")
+        self.assertEqual(row["ridge_status"], "ok")
+        self.assertEqual(int(row["ridge_linked_frames"]), self.n)
+        self.assertEqual(float(row["ridge_slope_hz_s"]), 0.)
+        self.assertEqual(man["ridge_status_counts"], {"ok": 1})
+        self.assertEqual(man["ridge_parameters"], mf.morphology_ridge.PARAMETERS)
+        self.assertEqual(man["code_sha256"]["morphology_ridge.py"],
+                         hashlib.sha256(Path(mf.morphology_ridge.__file__).read_bytes()).hexdigest())
         self.assertEqual(raw_before, {p: p.read_bytes() for p in raw_before})
         self.assertEqual(json.loads((self.output/"manifest.json").read_text()), man)
         self.assertTrue(all("suggestion" not in col for col in row))
         with self.assertRaises(ValueError):
             mf.run(self.session, self.output)
+
+    def test_sweep_across_archive_boundary(self):
+        a = self.arrays()
+        for frame, b in zip(np.flatnonzero(self.inside), self.k+np.arange(-6, 6)):
+            a["power_db_x10"][frame, b] = -800
+        split = self.offset + 5
+        self.save(a, selection=slice(None, split))
+        self.save(a, "S000002.npz", slice(split, None))
+        man = mf.run(self.session, self.output)
+        row, = csv.DictReader((self.output/"morphology_features.csv").read_text().splitlines())
+        self.assertEqual(row["ridge_status"], "ok")
+        self.assertEqual(int(row["ridge_linked_frames"]), self.n)
+        self.assertAlmostEqual(float(row["ridge_slope_hz_s"]), self.spacing/self.hop)
+        self.assertEqual(man["ridge_status_counts"], {"ok": 1})
 
     def test_overlap_withholds_features(self):
         a = self.arrays()
@@ -219,6 +242,8 @@ class MorphologyFeaturesTests(unittest.TestCase):
         row, = csv.DictReader((self.output/"morphology_features.csv").read_text().splitlines())
         self.assertEqual(row["pre_coverage"], "0.0")
         self.assertEqual(row["pre_near_occupancy"], "")
+        self.assertEqual(row["ridge_status"], "")
+        self.assertEqual(man["ridge_status_counts"], {"not_evaluated": 1})
 
     def test_corrupt_header_aborts(self):
         (self.session/"spectra/S000001.npz").write_bytes(b"not an archive")

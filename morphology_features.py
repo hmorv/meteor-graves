@@ -19,8 +19,10 @@ import numpy as np
 from classify import event_rows, read_small, sha, LIMIT_BYTES
 from classify_context import archive_header, archive_arrays
 from observation import parse_utc, reject_nonfinite
+import morphology_ridge
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
+SCHEMA_VERSION = 2
 PARAMETERS = {
     "context_s": 15.0, "guard_s": .25, "minimum_side_coverage": .95,
     "strong_excess_db": 8.0, "contrast_db": 6.0, "near_bins": 2,
@@ -42,6 +44,7 @@ MEASUREMENTS = [
     "event_near_contrast_iqr_db", "event_near_contrast_first_quarter_db",
     "event_near_contrast_last_quarter_db",
 ]
+MEASUREMENTS += morphology_ridge.FIELDS
 FIELDS = IDENTITY + ["feature_status", "archive_paths"] + COVERAGE + MEASUREMENTS
 
 
@@ -61,7 +64,7 @@ def event_grid(row, hop):
     return start, n, side, guard, peak, int(row["segment"])
 
 
-def measure(pre, event, post, axis, k):
+def measure(pre, event, post, axis, k, hop):
     """All inputs are clean, noise-referenced dB matrices, in UTC order.
 
     Context may contain missing frames (omitted, not interpolated). Event
@@ -109,6 +112,9 @@ def measure(pre, event, post, axis, k):
         quarter = len(event) // 4
         result.update(event_near_contrast_first_quarter_db=float(np.median(contrast_near[:quarter])),
                       event_near_contrast_last_quarter_db=float(np.median(contrast_near[-quarter:])))
+    result.update(morphology_ridge.measure(event, background, axis, k, hop,
+                                           cfg["strong_excess_db"], cfg["contrast_db"],
+                                           cfg["near_bins"]))
     return result
 
 
@@ -182,7 +188,7 @@ def window_features(row, grid, hop, arrays):
             or k + cfg["near_bins"] >= len(axis)):
         return dict(result, feature_status="peak_off_grid_or_edge")
     result.update(measure(*(matrix[slices[name]][clean[slices[name]]]
-                            for name in ("pre", "event", "post")), axis, k),
+                            for name in ("pre", "event", "post")), axis, k, hop),
                   feature_status="ok")
     return result
 
@@ -271,17 +277,19 @@ def run(session, output, allow_simulation=False, event_ids=None):
     writer.writeheader()
     writer.writerows(results)
     data = buffer.getvalue().encode("utf-8")
-    manifest = dict(schema_version=1, feature_version=VERSION,
+    manifest = dict(schema_version=SCHEMA_VERSION, feature_version=VERSION,
                     executed_utc=dt.datetime.now(dt.timezone.utc).isoformat(),
                     session_id=session.name, detector_version=meta["version"], simulation=simulation,
                     python_version=sys.version, numpy_version=np.__version__, parameters=PARAMETERS,
+                    ridge_parameters=morphology_ridge.PARAMETERS,
                     hop_s=hop, bin_hz=spacing, candidate_count=len(results),
                     selected_event_ids=None if event_ids is None else sorted(event_ids),
                     feature_status_counts=dict(Counter(r["feature_status"] for r in results)),
+                    ridge_status_counts=dict(Counter(r.get("ridge_status", "not_evaluated") for r in results)),
                     input_sha256={"session.json": sha(meta_raw), "events.csv": sha(events_raw)},
                     archive_inputs=inputs,
                     code_sha256={name: sha(Path(__file__).with_name(name).read_bytes()) for name in
-                                 ("morphology_features.py", "classify.py", "classify_context.py", "observation.py")},
+                                 ("morphology_features.py", "morphology_ridge.py", "classify.py", "classify_context.py", "observation.py")},
                     output_sha256={"morphology_features.csv": sha(data)},
                     scope="experimental measurements only; no classifications or physical confirmation")
     output.mkdir(parents=True, exist_ok=False)
@@ -307,6 +315,7 @@ def main():
             zipfile.BadZipFile, EOFError) as error:
         parser.exit(1, f"Morphology measurement failed: {error}\n")
     print(json.dumps(manifest["feature_status_counts"], sort_keys=True))
+    print(json.dumps(manifest["ridge_status_counts"], sort_keys=True))
     print("Measurements only; no classification changes.")
 
 

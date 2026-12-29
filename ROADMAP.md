@@ -58,13 +58,14 @@ release announcement or a commitment to delivery dates.
 
 ## P3: Offline analysis
 
-- Experimental continuous-spectrum morphology feature extraction (phase 1a)
-  measures context persistence, multiband structure and local contrast on
-  stable closed copies; [method and validation gates](docs/continuous-morphology-features.md).
-  Keep v0.3 frozen. Review measurements on the Ursids development sample
-  before adding ridge/sweep-to-tail and rectangular-shape diagnostics or
-  proposing a separate decision layer. A new, independently reviewed holdout
-  is required for any later rule evaluation.
+- Experimental continuous-spectrum morphology feature extraction (phases 1a
+  and 1b) measures context persistence, multiband structure, local contrast,
+  time-linked ridge support, signed slopes and intensity-envelope descriptors
+  on stable closed copies; [method and validation gates](docs/continuous-morphology-features.md).
+  Keep v0.3 frozen. The new measurements are provisional, not source labels.
+  Review them on the Ursids development sample before proposing any separate
+  decision layer. A new, independently reviewed holdout is required for any
+  later rule evaluation.
 
 - Independent v0.2.0 comparison is available on stable closed copies:
   additional short/decaying transient hints and frequency recurrence

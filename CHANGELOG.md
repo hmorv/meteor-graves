@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Extend experimental continuous-spectrum morphology measurements (phase 1b,
+  feature version 0.2.0, schema 2) with anchored, consecutive-frame contrast
+  ridges, explicit ambiguous/unsupported links, signed robust slopes,
+  early/late trajectory and intensity-envelope descriptors. Keep phase 1a
+  measurement definitions, input quality gates, and all frozen classifier
+  decisions unchanged. Real-data validation and classification remain pending.
+
 - Add an experimental, independent continuous-spectrum morphology feature
   extractor on stable closed copies: separate pre/post coverage, shared
   persistent-band and multiband measurements, conservative per-bin context

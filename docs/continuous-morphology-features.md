@@ -1,6 +1,6 @@
-# Experimental continuous-spectrum morphology features (phase 1a)
+# Experimental continuous-spectrum morphology features (phases 1a and 1b)
 
-**Status:** measurements only, version 0.1.0, hardware-free tests. This is
+**Status:** measurements only, version 0.2.0 (schema 2), hardware-free tests. This is
 not a new classifier version. `classify.py`, `classify_context.py`, the
 combined rules, frozen v0.2/v0.3 and their validation artifacts remain
 unchanged. No event rejection, re-detection, physical confirmation,
@@ -57,7 +57,7 @@ A fresh output directory outside the source session is mandatory.
 - All event frames and at least 95% of expected frames on **each** context
   side must be clean. Flagged original events and peak bins off grid or
   without the full +/-2-bin neighborhood are not evaluable. The gate is
-  intentionally strict and applies to all measurements this increment.
+  intentionally strict and applies to all measurements in both increments.
   Missing/invalid data are not interpreted as absence of interference.
 - The entire spectral inventory is indexed, using bounded reads and
   archive time-axis headers; a malformed header aborts because its unknown
@@ -66,7 +66,7 @@ A fresh output directory outside the source session is mandatory.
   No timestamp reconstruction, session repair or inference of clock
   accuracy is attempted; source admission for scientific rates is separate.
 
-## Numerical definitions
+## Phase 1a numerical definitions
 
 R(t,f) = archived quantized bin power / 10 - archived `noise_dbfs`
 (in dB). This is not the original adaptive per-bin SNR. The reference
@@ -96,8 +96,83 @@ but cannot identify its source. Nearby candidates may contaminate the
 median; none are silently removed. The near-peak maximum is not a
 coherent Doppler ridge. Intensity quartiles are not a physical decay
 constant or proof of a rectangular pulse. Long events, sweeping signals,
-fragmentation and mixed-source emissions require further descriptors and
+fragmentation and mixed-source emissions require additional descriptors and
 review. Unavailable measurements are empty CSV fields, not numeric zero.
+
+## Phase 1b: time-linked ridge and envelope measurements
+
+The new `morphology_ridge.py` module uses the same complete, clean event
+frames and the same per-bin reference B as phase 1a. It does not change
+phase 1a definitions, gates, thresholds or column order. Within each frame,
+form contiguous runs of bins satisfying **both** R >= 8 dB and C >= 6 dB
+in the same cell. The strongest C bin of each run is its representative
+peak (ties: lower bin). The run length is a count of thresholded cells, not
+calibrated bandwidth. A run can contain unresolved simultaneous signals.
+
+1. Seed one candidate-centred ridge at the supported run peak within +/-2
+   bins of the original recorded peak having the greatest C over the event
+   (ties: earliest frame, then lower bin). If multiple qualifying run peaks
+   are in that neighbourhood at the selected seed frame, report ambiguity.
+   No seed means there is no such supported anchored run, not no signal.
+2. Follow the ridge forward and backward in **consecutive** event frames.
+   A link requires exactly one supported run peak within four bins of the
+   preceding linked peak. Zero choices stop that direction (`no_link`);
+   multiple choices stop it (`ambiguous_link`), without choosing by power.
+   Reaching the first/last recorded event frame is `event_boundary`.
+   No gap is bridged, and the strongest unrelated distant line is ignored.
+3. Require at least four linked frames and no ambiguous link to publish
+   slope or intensity-shape descriptors. The contiguous supported fragment
+   may be much shorter than the event. Report its fraction and offsets;
+   do not interpret a partial track as the complete candidate. The original
+   all-event-frames-clean gate still applies. Support absence is distinct
+   from missing/invalid input.
+4. Signed slope is the median of pairwise frequency differences divided
+   by time separation (Theil–Sen slope). Use at most 32 deterministically
+   equally indexed points spanning the linked fragment, including both ends;
+   residual MAD uses all linked frames. The first and last floor(N/3)
+   points have separate slopes and spans, requiring four frames per third.
+   These describe earlier and later motion, not a fitted turning point.
+5. The contrast envelope samples C at each linked peak (not the varying
+   strongest bin of the full spectrum). Report level, spread and fraction
+   of frames within 3 dB of the fragment peak, plus first/last floor(N/4)
+   contrast medians. A flat high-occupancy envelope can occur in both
+   meteoric and non-meteor signals; it is not a rectangular-pulse label.
+
+At the campaign's nominal resolution (11.71875 Hz/bin, 21.333 ms hop),
+the four-bin link limit corresponds to 46.875 Hz per adjacent frame, about
+2,197 Hz/s. This provisional numerical bound is **not** a physical velocity
+limit or a criterion for meteoric origin. Steeper sweeps, crossings,
+fragmentation and competing components can remain unlinked or ambiguous;
+even a continuous unique link can switch between unresolved sources. The
+first/last thirds and the plateau margin are provisional descriptive choices,
+not tuned thresholds. Absolute frequency and date are not predictors.
+
+| Added feature(s) | Meaning |
+|---|---|
+| `event_dual_near_occupancy` | Fraction of event frames with at least one near-peak cell meeting both cutoffs |
+| `ridge_status` | `no_seed`, `ambiguous_seed`, `ambiguous_link`, `insufficient_support`, or `ok`; blank if phase 1a quality prevents evaluation |
+| `ridge_left_stop`, `ridge_right_stop` | Directional stopping reason; blank without an unambiguous seed |
+| `ridge_linked_frames`, `ridge_event_fraction` | Count and fraction of consecutive uniquely linked event frames; zero without an unambiguous seed |
+| `ridge_start_offset_s`, `ridge_end_offset_s`, `ridge_support_s` | Half-open supported fragment offsets from event start and duration (hop-based) |
+| `ridge_band_edge_frames` | Linked peaks within four bins of the stored band boundary (potential truncation) |
+| `ridge_median_width_bins` | Median contiguous dual-threshold run width on the linked fragment |
+| `ridge_span_hz`, `ridge_net_shift_hz`, `ridge_max_step_hz`, `ridge_same_bin_step_fraction` | Frequency range, signed end minus start shift, largest absolute single-frame step, fraction of steps remaining in the same bin |
+| `ridge_slope_hz_s`, `ridge_line_residual_mad_hz` | Bounded robust line slope and median absolute deviation of frequency residuals |
+| `ridge_early_slope_hz_s`, `ridge_late_slope_hz_s`, `ridge_early_span_hz`, `ridge_late_span_hz` | Signed slopes and frequency ranges of the first and last thirds of the linked fragment (each >=4 frames) |
+| `ridge_excess_peak_db`, `ridge_contrast_peak_db`, `ridge_contrast_median_db`, `ridge_contrast_iqr_db` | Linked peak power relative to archived noise; peak, median and IQR contrast relative to context |
+| `ridge_contrast_peak_minus_median_db`, `ridge_contrast_plateau_fraction` | Crest above median contrast and fraction of linked frames within 3 dB of peak contrast |
+| `ridge_contrast_first_quarter_db`, `ridge_contrast_last_quarter_db` | Median contrast in first and last floor(N/4) linked frames |
+
+Only support/stop/edge fields may be populated for an ambiguous link or a
+short supported fragment. Shape and slope fields remain blank. A slope of
+zero is a measured absence of net trend under this estimator, not a carrier
+identification. The ridge follows **only the original event interval**,
+not the guard or longer context. An event-boundary stop is censored: the
+signal could continue outside the trigger. Thus this increment cannot
+measure true onset/rise/fall times or physical trail lifetime, and the
+early/late slopes are only sweep-to-tail *descriptors*, not confirmation of
+a specific meteor morphology. No raw IQ recovery or adaptive live baseline
+reconstruction is attempted.
 
 ## Outputs, provenance and limits
 
@@ -107,7 +182,12 @@ window archive paths and measurements. It contains no suggestion or manual
 label. `feature_status=ok` means only that the data passed the above
 quality gate. `manifest.json` records exact numerical parameters, versions,
 source CSV/metadata and continuous archive SHA-256, code hashes, selection,
-status counts and output digest. The manifest is written last; verify the
+status counts and output digest. Schema 2 appends the phase 1b fields to the
+schema 1 columns and records the separate `ridge_parameters`,
+`ridge_status_counts` (including `not_evaluated` for failed quality gates)
+and module hash. Existing schema 1 outputs remain independently valid; do
+not silently concatenate files of different schema versions. The manifest
+is written last; verify the
 CSV digest before accepting any run. The two-entry archive cache bounds
 repeated decompression; each file and expanded NPZ is limited to 64 MiB,
 and the aligned float32 window to 64 MiB and 20,000 frames. Temporary
@@ -129,7 +209,11 @@ regular separated persistent bands with a superimposed transient, asymmetric
 background, intensity change, frequency and reference-level invariance,
 guard exclusion, cross-chunk alignment, gaps, invalid frames, different
 segments, shifted grid, overlap, missing/corrupt input, selection, input
-mutation and output isolation. These test measurement definitions, not
+mutation and output isolation. Phase 1b adds signed sweeps, constant and
+decaying envelopes, sweep-to-tail fixtures, unsupported and ambiguous
+links in both directions, short fragments, translation invariance,
+bounded robust slope, dual-cutoff and cross-archive trajectory tests.
+These test measurement definitions, not
 physical meteor identification. No field performance has been established.
 
 1. Run this extractor on original continuous archives for the previously
@@ -137,10 +221,10 @@ physical meteor identification. No field performance has been established.
    compare measured patterns, coverage failures and independent visual
    review, not classification accuracy. Non-triggered control windows are
    not candidate IDs and are outside this first increment.
-2. Add and test time-linked ridge/sweep-to-tail, temporal support and
-   rectangular-envelope descriptors separately, with explicit ambiguity,
-   minimum support, continuity and missing-data policies. Avoid a fixed
-   absolute frequency veto. Do not infer a trajectory from unrelated maxima.
+2. Examine the phase 1b support fractions, ambiguities, early/late slopes
+   and envelopes against that development sample, including very short or
+   steep-sweep candidates. Assess whether additional guard-region metrics
+   or alternative bounded links are warranted before changing definitions.
 3. Only after numerical evidence review, freeze a separate ruleset proposal
    and compare with frozen v0.3. Preserve unknowns. Keep every period and
    session used to design/tune features out of subsequent independent
