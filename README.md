@@ -819,6 +819,16 @@ diagnostics (unknown when absent), not live writer backlog. The expensive
 closed-copy check is only used for explicitly requested async classifier runs.
 See [offline reporting](docs/offline-reporting.md) for limitations.
 
+For additional **measurements only**, `morphology_features.py` investigates
+persistent bands and local transient contrast using a longer continuous
+context, and provisional time-linked Doppler ridge and intensity-envelope
+measurements within the recorded event, including unresolved-link diagnostics
+and optional measurements of original `review_long` events under unchanged
+data-quality gates. It neither replaces nor changes
+the frozen v0.3 classifier. See
+[continuous morphology features](docs/continuous-morphology-features.md)
+for the experimental desktop workflow and limitations.
+
 ## Experimental station monitor
 
 The optional independent [station telemetry](docs/live-telemetry.md) sampler

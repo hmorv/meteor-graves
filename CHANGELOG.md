@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Extend experimental continuous-spectrum morphology measurements (phase 2b,
+  feature version 0.3.0, schema 3). Explicitly opt in to measuring original
+  `review_long` events under the unchanged data-quality gates. Append seed,
+  failed-link and unambiguous-fragment diagnostics without resolving branches
+  or changing previously published schema 2 measurements. No acquisition or
+  classifier changes.
+
+- Extend experimental continuous-spectrum morphology measurements (phase 1b,
+  feature version 0.2.0, schema 2) with anchored, consecutive-frame contrast
+  ridges, explicit ambiguous/unsupported links, signed robust slopes,
+  early/late trajectory and intensity-envelope descriptors. Keep phase 1a
+  measurement definitions, input quality gates, and all frozen classifier
+  decisions unchanged. Real-data validation and classification remain pending.
+
+- Add an experimental, independent continuous-spectrum morphology feature
+  extractor on stable closed copies: separate pre/post coverage, shared
+  persistent-band and multiband measurements, conservative per-bin context
+  contrast, and local intensity descriptors. Include selected-candidate mode,
+  hashed source inventory and synthetic tests. No classification, acquisition,
+  manual-review or report changes; real-data validation remains pending.
 - Document both reported ARMhf Pi 3 integrated Blog V4 trials: the
   16-block queue overflow and 32-block finite test/audit success with
   insufficient sustained throughput margin. Preserve test-only scientific
