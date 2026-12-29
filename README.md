@@ -829,6 +829,12 @@ the frozen v0.3 classifier. See
 [continuous morphology features](docs/continuous-morphology-features.md)
 for the experimental desktop workflow and limitations.
 
+The separate experimental `morphology_components.py` tool uses the
+unchanged quality gate and full-band time-frequency support graphs to
+describe coexisting or ambiguous regions within one original candidate,
+without classifying or counting them as sources. See
+[offline multicomponent analysis](docs/offline-multicomponent-analysis.md).
+
 ## Experimental station monitor
 
 The optional independent [station telemetry](docs/live-telemetry.md) sampler
