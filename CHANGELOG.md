@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add independent offline multicomponent support-region measurements
+  (version 0.1.0, schema 1), with full-band contiguous runs, bounded
+  consecutive-frame graphs retaining unresolved branches, separately
+  reported coexisting regions, one-frame accounting and unchanged
+  phase 2b quality-gate provenance. No source identification, event
+  rejection, live acquisition or classifier changes.
+
 - Extend experimental continuous-spectrum morphology measurements (phase 2b,
   feature version 0.3.0, schema 3). Explicitly opt in to measuring original
   `review_long` events under the unchanged data-quality gates. Append seed,

@@ -58,6 +58,13 @@ release announcement or a commitment to delivery dates.
 
 ## P3: Offline analysis
 
+- Experimental [multicomponent support analysis](docs/offline-multicomponent-analysis.md)
+  retains disconnected simultaneous spectral regions and unresolved
+  graph branches within original candidates without source labels.
+  Review real development cases and small/noisy regions before proposing
+  any decision layer; separate physical evidence and independent
+  validation are required.
+
 - Experimental continuous-spectrum morphology feature extraction (phases 1a,
   1b and 2b) measures context persistence, multiband structure, local contrast,
   time-linked ridge support, signed slopes and intensity-envelope descriptors
