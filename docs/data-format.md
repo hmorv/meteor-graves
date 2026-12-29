@@ -20,7 +20,13 @@ data/YYYYMMDDTHHMMSSZ_UUID/
 ```
 
 Synthetic sessions have a `_SIM` suffix. Never mix them into field totals.
-The review directory also contains optional generated PNGs.
+Real-hardware RTL development recordings use `_RTL_TEST` and version
+`1.3.0-rtl-dev`, with explicit `experimental_test: true` and
+`scientific_admission: false`. These are **not** scientific observations.
+Their NPZ/CSV array layout is unchanged, but their nominal frame time
+is not qualified exposure. See [RTL recorder test](rtl-recorder-test.md)
+for test-only health semantics, native counts and audit. The review
+directory also contains optional generated PNGs.
 
 | File | Meaning |
 |---|---|

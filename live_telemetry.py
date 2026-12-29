@@ -12,6 +12,7 @@ import stat
 import subprocess
 import sys
 
+from experimental_session import is_experimental_test
 from observation import UTC, parse_utc, reject_nonfinite
 from report_assets import atomic_bytes
 
@@ -128,7 +129,7 @@ def latest_session(data):
         if len(raw) > META_BYTES:
             raise ValueError("Oversize metadata")
         meta = parse_object(raw)
-        if meta.get("simulation") is not False:
+        if meta.get("simulation") is not False or is_experimental_test(session, meta):
             raise ValueError("Not explicit real observation")
         version = meta.get("version")
         result["detector_version"] = version if isinstance(version, str) and len(version) <= 40 else None

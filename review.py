@@ -194,6 +194,9 @@ def review(session, plots=False, archive=None):
     if not session.is_dir():
         raise ValueError(f"Session directory does not exist: {session}")
     metadata = load_session_metadata(session)
+    from experimental_session import is_experimental_test
+    if is_experimental_test(session, metadata):
+        raise ValueError("Experimental RTL test: scientific review and hourly totals are not admitted.")
     events = read_events(session)
     out = session / "review"
     out.mkdir(exist_ok=True)

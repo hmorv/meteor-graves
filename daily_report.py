@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
+from experimental_session import is_experimental_test
 from observation import (
     UTC, archive_index, discover_sessions, finite_number, is_simulation, iso_timestamp,
     read_classifications, read_events, read_health, read_metadata,
@@ -237,6 +238,9 @@ def build_report(data_dir, day, now=None):
             contained_path(session, *parts)
         local = []
         metadata = read_metadata(session, local)
+        if is_experimental_test(session, metadata):
+            warnings.append(f"{session.name}: excluded experimental test session (not scientific observation data)")
+            continue
         if is_simulation(session, metadata):
             excluded_simulations.append(session.name)
             continue
@@ -424,7 +428,8 @@ def build_report(data_dir, day, now=None):
         event.pop("_timestamp")
     generated = (now or dt.datetime.now(UTC)).astimezone(UTC).isoformat()
     source_files = [Path(__file__), Path(__file__).with_name("observation.py"),
-                    Path(__file__).with_name("report_writer_health.py")]
+                    Path(__file__).with_name("report_writer_health.py"),
+                    Path(__file__).with_name("experimental_session.py")]
     provenance = {
         "report_schema_version": REPORT_VERSION,
         "generated_utc": generated, "data_directory": str(Path(data_dir).resolve()),
