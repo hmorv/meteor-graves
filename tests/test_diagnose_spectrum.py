@@ -6,7 +6,7 @@ import numpy as np
 import classify
 import classify_v2 as v2
 import diagnose_spectrum as diagnostic
-import test_classify_v2
+from tests import test_classify_v2
 
 
 class ComponentTests(unittest.TestCase):

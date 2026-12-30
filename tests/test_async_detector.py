@@ -12,7 +12,7 @@ import numpy as np
 
 import async_archive
 import detector
-import test_detector
+from tests import test_detector
 from archive_writer import WriterFull, WriterFailed
 
 

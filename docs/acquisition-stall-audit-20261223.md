@@ -82,6 +82,10 @@ a write that failed before emitting health has no completed latency record.
 
 ## Deterministic reproduction
 
+For checkouts using the reorganized test package, use
+`python -m unittest tests.test_archive_stalls tests.test_diagnose_acquisition -v`.
+The original command below is retained as historical evidence.
+
 ```powershell
 .\.venv\Scripts\python.exe -m unittest test_archive_stalls test_diagnose_acquisition -v
 ```

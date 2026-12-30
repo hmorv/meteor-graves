@@ -58,7 +58,7 @@ known or unknown acquisition discontinuities.
 ## Standalone validation
 
 ```sh
-python -m unittest -v test_rtl_conditioning
+python -m unittest -v tests.test_rtl_conditioning
 python validate_rtl_iq.py path/to/capture.iq --expected-sha256 HASH
 ```
 

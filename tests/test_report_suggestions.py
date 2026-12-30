@@ -17,7 +17,7 @@ from classify_combined import run
 from daily_report import build_report, parse_date, write_report
 from report_suggestions import load_suggestions
 from report_html import html_report
-import test_classify_combined as fixtures
+from tests import test_classify_combined as fixtures
 
 
 class SuggestionTests(unittest.TestCase):

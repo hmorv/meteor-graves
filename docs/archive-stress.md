@@ -11,7 +11,7 @@ read observation sessions, or start a service.
 Use a fresh output directory (creation fails if the directory exists).
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest test_stress_archive -v
+.\.venv\Scripts\python.exe -m unittest tests.test_stress_archive -v
 .\.venv\Scripts\python.exe stress_archive.py `
     --output-dir C:\meteor-graves-validation\archive-stress-run01 `
     --seconds 1 5 10 30 60 --profiles quiet busy `

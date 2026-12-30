@@ -109,7 +109,7 @@ completed. A worker error is never a successful close.
 
 ## Verification and next gate
 
-`python -m unittest test_archive_writer -v` uses real local NPZ writes
+`python -m unittest tests.test_archive_writer -v` uses real local NPZ writes
 and deterministic barriers. Tests cover ownership/FIFO, job and byte
 pressure including in-flight work, input validity, no overwrite even with
 a target creation race, timeout and repeat close, disk-space guard,

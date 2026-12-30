@@ -105,7 +105,7 @@ class DetectorRegressionTests(unittest.TestCase):
             )
 
     def test_synthetic_numerical_and_format_baseline(self):
-        reference_directory = Path(__file__).parent / "tests" / "fixtures"
+        reference_directory = Path(__file__).resolve().parent / "fixtures"
         manifest = json.loads(
             (reference_directory / "detector_v1_0_reference.json").read_text(
                 encoding="utf-8"

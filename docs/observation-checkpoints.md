@@ -91,7 +91,7 @@ suite includes a real, hardware-free asynchronous Recorder with an open
 stream as well as controlled append, failure and corruption cases. Run:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest test_observation_checkpoint -v
+.\.venv\Scripts\python.exe -m unittest tests.test_observation_checkpoint -v
 .\.venv\Scripts\python.exe -m unittest discover -v
 ```
 

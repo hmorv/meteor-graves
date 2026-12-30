@@ -63,7 +63,7 @@ systemctl show meteor-graves.service -p MainPID -p ExecStart -p Restart -p Resta
 From the reviewed development checkout, test without accessing the receiver:
 
 ```bash
-python3 -B -m unittest -v test_clock_sync
+python3 -B -m unittest -v tests.test_clock_sync
 python3 -B wait_for_clock_sync.py --timeout 5 --poll 1
 ```
 

@@ -94,7 +94,7 @@ must be investigated. Existing IQ loss counters retain their meaning.
 Run the full suite and the targeted integration tests:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest test_async_detector -v
+.\.venv\Scripts\python.exe -m unittest tests.test_async_detector -v
 .\.venv\Scripts\python.exe -m unittest discover -v
 ```
 

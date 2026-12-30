@@ -74,7 +74,7 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(config["queue_capacity_blocks"], 512)
 
     def test_example_configuration_uses_default_queue_capacity(self):
-        config = load_config(Path(__file__).with_name("config.example.json"))
+        config = load_config(Path(__file__).resolve().parents[1] / "config.example.json")
         self.assertEqual(config["queue_capacity_blocks"], 512)
 
     def test_queue_capacity_can_be_overridden_in_existing_config(self):

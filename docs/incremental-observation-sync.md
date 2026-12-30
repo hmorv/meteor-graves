@@ -87,7 +87,7 @@ exercise an actual open synthetic Recorder as well as deterministic
 append, mutation, interruption and export cases without hardware.
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest test_observation_sync -v
+.\.venv\Scripts\python.exe -m unittest tests.test_observation_sync -v
 .\.venv\Scripts\python.exe -m unittest discover -v
 ```
 

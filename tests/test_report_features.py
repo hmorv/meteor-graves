@@ -20,7 +20,7 @@ from daily_report import write_report
 from report_assets import package_spectrograms, safe_id
 from report_index import report_entries, write_index
 from serve_reports import ReportServer, published_file
-import test_report_html
+from tests import test_report_html
 
 
 def snapshot(directory):
@@ -117,7 +117,7 @@ class ReportAssetsTests(unittest.TestCase):
             [sys.executable, "daily_report.py", "--date", "2026-12-21",
              "--data-dir", str(self.data), "--output-dir", str(self.output),
              "--with-spectrograms"],
-            cwd=Path(__file__).parent, capture_output=True, text=True, timeout=60, check=False,
+            cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=60, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         for session in ("a", "b"):

@@ -76,7 +76,7 @@ explicit verification/export for reporting, on the desktop only.
 ## Development validation
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest test_remote_observation_sync -v
+.\.venv\Scripts\python.exe -m unittest tests.test_remote_observation_sync -v
 .\.venv\Scripts\python.exe -m unittest discover -v
 ```
 

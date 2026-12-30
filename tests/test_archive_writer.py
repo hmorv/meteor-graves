@@ -85,7 +85,7 @@ class ArchiveWriterTests(unittest.TestCase):
 
     def test_reference_arrays_match_synchronous_npz(self):
         from detector import atomic_npz
-        fixture = Path(__file__).parent/"tests"/"fixtures"/"detector_v1_0_reference.npz"
+        fixture = Path(__file__).resolve().parent/"fixtures"/"detector_v1_0_reference.npz"
         with np.load(fixture, allow_pickle=False) as source:
             arrays = {key: source[key].copy() for key in source.files}
         size = sum(a.nbytes for a in arrays.values())

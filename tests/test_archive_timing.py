@@ -11,7 +11,7 @@ import numpy as np
 
 import detector
 from archive_timing import ArchiveProfiler
-import test_detector
+from tests import test_detector
 
 
 class ArchiveTimingTests(unittest.TestCase):

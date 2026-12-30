@@ -11,7 +11,7 @@ import numpy as np
 
 import observation_checkpoint as oc
 import observation_sync as sync
-import test_observation_checkpoint as fixtures
+from tests import test_observation_checkpoint as fixtures
 from daily_report import build_report
 
 

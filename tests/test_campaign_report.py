@@ -7,7 +7,7 @@ import numpy as np
 
 import campaign_report as cr
 import classify_v2 as v2
-from test_classify_v2 import fixture
+from tests.test_classify_v2 import fixture
 from observation import iso_timestamp
 
 

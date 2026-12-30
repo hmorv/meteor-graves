@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from observation import UTC
 from serve_reports import ReportServer
-import test_report_features
+from tests import test_report_features
 from update_reports import current_snapshot, generation_lock, tree_size, update_reports
 
 
@@ -272,7 +272,7 @@ class SnapshotTests(unittest.TestCase):
             "--work-budget-mib", "64", "--total-budget-mib", "64",
             "--min-free-mib", "0", "--regenerate-date",
         ]
-        result = subprocess.run(command + ["2000-01-01"], cwd=Path(__file__).parent,
+        result = subprocess.run(command + ["2000-01-01"], cwd=Path(__file__).resolve().parents[1],
                                 capture_output=True, text=True, timeout=60, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn(".runtime:", result.stderr)
@@ -280,7 +280,7 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(len(revisions), 1)
         self.assertIn(str(revisions[0]), result.stdout)
         self.assertTrue((revisions[0] / "2000-01-01" / "report.html").is_file())
-        result = subprocess.run(command + ["2000-1-01"], cwd=Path(__file__).parent,
+        result = subprocess.run(command + ["2000-1-01"], cwd=Path(__file__).resolve().parents[1],
                                 capture_output=True, text=True, timeout=60, check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(len(list((self.output / "revisions").iterdir())), 1)
