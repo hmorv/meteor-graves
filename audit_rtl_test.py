@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import math
 from pathlib import Path
 import zipfile
 
@@ -14,6 +15,39 @@ from rtl_conditioning import DECIMATION, FILTER_LENGTH, INPUT_RATE, OUTPUT_RATE,
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def endurance_duration(meta, records, native_samples):
+    """Check declared bounded mode and nominal-duration plausibility, not RF continuity."""
+    source = meta["source"]
+    markers = [r for r in records if r["type"] == "rtl_endurance_duration_reached"]
+    if "rtl_endurance_test" not in source:
+        require(not markers, "Unexpected endurance duration marker")
+        return None
+    mode = source["rtl_endurance_test"]
+    require(isinstance(mode, dict) and type(mode.get("schema_version")) is int
+            and mode["schema_version"] == 1 and type(mode.get("maximum_seconds")) is int
+            and mode["maximum_seconds"] in (1800, 21600), "Invalid RTL endurance metadata")
+    requested = mode.get("requested_seconds")
+    require(type(requested) in (float, int) and math.isfinite(requested)
+            and 60 < requested <= mode["maximum_seconds"],
+            "Invalid requested endurance duration")
+    require(meta.get("archive_writer", {}).get("mode") == "async_experimental",
+            "Endurance test requires asynchronous archive metadata")
+    require(len(markers) == 1 and markers[0].get("requested_seconds") == requested,
+            "Missing or inconsistent endurance duration marker")
+    elapsed = markers[0].get("elapsed_seconds")
+    require(type(elapsed) in (float, int) and math.isfinite(elapsed)
+            and requested <= elapsed <= requested + 2.0,
+            "Endurance duration limit was not reached within its timing tolerance")
+    nominal = native_samples / INPUT_RATE
+    tolerance = max(0.5, requested * 0.001)
+    require(abs(nominal - requested) <= tolerance,
+            "Endurance nominal native duration outside plausibility tolerance")
+    return dict(schema_version=1, requested_seconds=requested,
+                duration_limit_elapsed_seconds=elapsed, nominal_native_seconds=nominal,
+                nominal_minus_requested_seconds=nominal-requested,
+                nominal_duration_tolerance_seconds=tolerance)
 
 
 def audit(session):
@@ -54,6 +88,7 @@ def audit(session):
     for key in ("pending_native_samples", "rejected_native_samples", "malformed_unpaired_or_empty_bytes"):
         require(t[key] == 0, f"Unexpected native transport count: {key}")
     n = t["accepted_native_samples"]
+    endurance = endurance_duration(meta, records, n)
     out = q["conditioned_output_samples"]
     require(n == t["dequeued_native_samples"] == q["conditioning_native_samples"]
             and t["received_complete_native_samples"] == n + t["post_stop_unaccepted_native_samples"]
@@ -109,7 +144,7 @@ def audit(session):
             valid+=int(a["valid"].sum())
     require(frames==max(0,(out-meta["fft_size"])//meta["hop_samples"]+1),
             "Spectral frames do not match complete FFT windows")
-    return {
+    result = {
         "status":"rtl_test_integrity_ok",
         "session":root.name,
         "scientific_admission":False,
@@ -128,6 +163,25 @@ def audit(session):
         "detector_wall_to_nominal_ratio":stop["processing_realtime_ratio"],
         "scope":"test-only archive integrity and nominal sample grid; neither continuity, RF calibration nor scientific exposure verified",
     }
+
+    if endurance is not None:
+        w = stop["async_archive"]["writer"]
+        depths = [r["queue"]["depth"] for r in archives]
+        endurance.update(
+            archive_sampled_queue_depth_max=max(depths),
+            archive_sampled_queue_depth_first=depths[0],
+            archive_sampled_queue_depth_last=depths[-1],
+            writer_peak_jobs=w["peak_jobs"], writer_max_jobs=w["max_jobs"],
+            writer_max_write_seconds=w["max_write_s"],
+            free_gib_min_after_archive=min(r["free_gib_after"] for r in archives),
+            combined_processing_wall_to_nominal_ratio=(
+                result["conditioning_wall_to_nominal_ratio"] +
+                result["detector_wall_to_nominal_ratio"]),
+            max_host_clock_offset_change_s=q["max_wall_minus_monotonic_change_s"],
+            max_callback_grid_residual_s=q["max_callback_grid_residual_s"],
+        )
+        result["endurance"] = endurance
+    return result
 
 
 if __name__=="__main__":

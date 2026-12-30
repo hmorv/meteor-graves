@@ -720,7 +720,7 @@ For reproducible scientific results, preserve the original source archive or exa
 - Validate staged, locked report publication and status snapshots on the target
   hardware before any scheduled use during acquisition.
 - Comparison with other radio meteor monitoring stations.
-- Multi-SDR acquisition is experimental; see the [architecture](docs/multi-sdr-architecture.md), [standalone RTL-SDR transport diagnostic](docs/rtl-transport-diagnostic.md) and [finite RTL detector test](docs/rtl-recorder-test.md). RTL-SDR is admitted only to isolated development test recordings, not scientific observations.
+- Multi-SDR acquisition is experimental; see the [architecture](docs/multi-sdr-architecture.md), [standalone RTL-SDR transport diagnostic](docs/rtl-transport-diagnostic.md) and [finite RTL detector and bounded endurance tests](docs/rtl-recorder-test.md). RTL-SDR is admitted only to isolated development test recordings, not scientific observations.
 
 ### Future archive-writer architecture (proposal only)
 

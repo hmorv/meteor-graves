@@ -17,6 +17,7 @@ from station_log import log, utc
 
 VERSION = "1.1.1"
 RTL_TEST_VERSION = "1.3.0-rtl-dev"
+RTL_ENDURANCE_MAX_SECONDS = 21600
 RADAR = 143050000
 DEFAULTS = dict(center_hz=143040000, half_band_hz=2500, correction_hz=0,
                 threshold_db=13, min_hits=2, release_s=0.25, warmup_s=8,
@@ -709,6 +710,8 @@ def main():
     ap.add_argument("--simulate",action="store_true"); ap.add_argument("--seconds",type=float,default=0)
     ap.add_argument("--rtl-test",action="store_true",
                     help="Explicitly allow a finite, non-scientific RTL test session")
+    ap.add_argument("--rtl-endurance-test",action="store_true",
+                    help="Additional opt-in for a bounded, async, test-only RTL endurance recording")
     ap.add_argument("--profile-writes",action="store_true",
                     help="Experimental monotonic archive timing sidecar (test installation only)")
     ap.add_argument("--async-writes",action="store_true",help="Experimental asynchronous NPZ writer (test installation only)")
@@ -728,11 +731,18 @@ def main():
         rtl_test = cfg.get("receiver", "airspyhf") == "rtlsdr"
         if rtl_test != a.rtl_test:
             raise ValueError("RTL requires both receiver='rtlsdr' in config and --rtl-test.")
+        if a.rtl_endurance_test and not rtl_test:
+            raise ValueError("--rtl-endurance-test requires the explicit experimental RTL receiver and --rtl-test.")
         if rtl_test:
             if a.simulate or a.profile_writes:
                 raise ValueError("RTL test is incompatible with simulation and synchronous write profiling.")
-            if not a.probe and (not 1 <= a.seconds <= 60 or
-                                Path(a.out).resolve().name != "rtl-test-data"):
+            if a.rtl_endurance_test:
+                if (a.probe or not a.async_writes or not 60 < a.seconds <= RTL_ENDURANCE_MAX_SECONDS
+                        or Path(a.out).resolve().name != "rtl-endurance-test-data"):
+                    raise ValueError(f"RTL endurance test requires --async-writes, --seconds >60..{RTL_ENDURANCE_MAX_SECONDS}, "
+                                     "no --probe, and a separate --out directory named rtl-endurance-test-data.")
+            elif not a.probe and (not 1 <= a.seconds <= 60 or
+                                  Path(a.out).resolve().name != "rtl-test-data"):
                 raise ValueError("RTL test requires --seconds 1..60 and a separate --out directory named rtl-test-data.")
     except ValueError as error:
         ap.error(str(error))
@@ -755,6 +765,9 @@ def main():
                 rx=Airspy(cfg)
             fs=rx.fs
             source=rx.source_metadata()
+            if a.rtl_endurance_test:
+                source=dict(source, rtl_endurance_test=dict(schema_version=1,
+                            requested_seconds=a.seconds, maximum_seconds=RTL_ENDURANCE_MAX_SECONDS))
             log(json.dumps(source))
             if not a.probe:
                 blocks=rx.blocks(lambda: stop or duration_reached)
@@ -785,8 +798,13 @@ def main():
                 rec.feed(samples,stamp,dropped,monotonic_stamp)
                 if rx:
                     rec.observe_queue(rx.q.snapshot())
-                if not a.simulate and a.seconds and time.monotonic()-started>=a.seconds:
-                    duration_reached=True
+                if not a.simulate and a.seconds and not duration_reached:
+                    elapsed=time.monotonic()-started
+                    if elapsed>=a.seconds:
+                        duration_reached=True
+                        if a.rtl_endurance_test:
+                            rec.health("rtl_endurance_duration_reached",
+                                       requested_seconds=a.seconds, elapsed_seconds=elapsed)
             if stop:
                 stop_reason="requested"
             elif duration_reached:
