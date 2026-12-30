@@ -366,6 +366,120 @@ re-examined here. Retain the session, audit, run logs and local
 configuration fingerprint as validation evidence, outside campaign
 data roots.
 
+## Offline RF checks (30 December 2026)
+
+These checks complement the bounded endurance evidence. The receiver
+and detector settings for the GRAVES tests were unchanged. All RTL
+records remain experimental, with scientific admission false.
+
+### Six-hour spectrum and termination control
+
+Exploratory analysis of the exported six-hour diagnostics
+(`rtl-six-hour-diagnostics.zip`, SHA-256
+`25d0523642de99c3fdd2296d1f27411d9060f61bd2084c54726d652fd47a30c6`)
+identified 145 candidates near the nominal center (-97.66 to +19.53 Hz),
+44 along a drifting negative-frequency feature (-613.28 to -519.53 Hz),
+and 12 near +2.14 kHz associated with a comb-like spectrum (mean spacing
+100.78 Hz). An exploratory persistent-context flag was present in 55 of
+the 56 off-center candidates and none of the 145 central candidates.
+These groups and the context rule were explored on the same dataset;
+they do not establish meteor identity or independently validated
+classification performance.
+
+A separate sequential 50-ohm termination / Diamond X-30 antenna /
+50-ohm termination test used the same Blog V4 (bias tee disabled,
+28 dB requested gain), with three nominal 300-second runs:
+
+| Input | Session | Candidates | Median band noise (dBFS/bin) |
+| --- | --- | ---: | ---: |
+| Termination B1 | `20261230T100911Z_1e886b_RTL_TEST` | 0 | -92.69 |
+| Antenna A | `20261230T104730Z_e08718_RTL_TEST` | 4 | -90.64 |
+| Termination B2 | `20261230T105444Z_5581ab_RTL_TEST` | 0 | -92.69 |
+
+The noise statistic is the median of four complete UTC minute-bin
+medians per run, not a calibrated noise figure. The antenna run was
++2.05 dB relative to the mean of the termination runs; its four candidate
+peaks were at -39.06 or -50.78 Hz. All three audits passed. There was a
+substantial non-observing interval between B1 and A. The six-hour comb
+was not reproduced in the control. This supports an input-dependent
+difference in this short experiment, not a false-positive rate,
+absolute sensitivity measurement, or exclusion of internal or local RF
+interference. Preserve `rtl-rf-comparison-results.zip` (SHA-256
+`38463ea69df952bc9d7b93193869eeb156907dbe21a2298b29bdd1d0ead80550`)
+outside scientific data roots.
+
+### Relative receiver frequency comparison
+
+The receivers were alternately connected to the same Diamond X-30,
+without an additional LNA, and tuned to 117.690 MHz to receive the
+Palma-Son Sant Joan DVOR/DME JOA, nominally 117.700 MHz
+([ENAIRE AIP ENR 4.1](https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_4_1_en.html)).
+The independent receive-only probe used the existing native receiver
+adapters on `ac516ebf09f785c1cd74ed17e44ce0f3d1969ec8`, not the GRAVES
+recorder. Each measurement used 30 nominal seconds of warmup and 60
+nominal seconds of measurement at 192 kS/s: 87 complete non-overlapping
+Hann-windowed FFTs of length 131072 (1.46484375 Hz nominal bin spacing;
+59.392 nominal seconds analyzed). Peak estimates used local
+log-parabolic interpolation. The raw spectrum axis was not corrected.
+
+| Run | Start UTC | Median offset from nominal (Hz) | P10-P90 width (Hz) | Peak over own band median (dB) |
+| --- | --- | ---: | ---: | ---: |
+| RTL R1 | 11:11:38 | -294.987 | 2.297 | 39.52 |
+| Airspy A | 11:35:54 | -525.230 | 2.516 | 47.62 |
+| RTL R2 | 12:34:49 | -296.360 | 2.116 | 39.87 |
+
+The preserved spectral and tracking CSVs reproduce the JSON summaries.
+In all runs, two sidebands were within 0.10 Hz of +/-30 Hz relative
+to the dominant carrier, and a second pair was near +/-1024 Hz.
+These common features support identification of the same received
+signal across receivers; no particular origin is asserted for the
+outer pair. The R2-R1 median difference was -1.373 Hz. The equal-weight
+mean RTL offset was -295.673 Hz; RTL minus Airspy was +229.557 Hz,
+or +1.950 ppm relative to the nominal 117.700 MHz frequency.
+The first-to-last 10-second median decreased by 2.18-2.59 Hz across
+the runs (linear slopes approximately -0.043 to -0.053 Hz/s).
+A longer, fixed warmup and repeat measurements should therefore be
+used if tighter stability is required.
+
+The runs were sequential, not simultaneous: approximately 23 and 57
+minutes elapsed between each previous run's end and the next start.
+The maintainer reported an intervening Pi reboot before the Airspy
+run. The two RTL runs used the same station configuration and
+library SHA-256, with zero RTL driver frequency correction and
+28 dB requested gain; Airspy had firmware R6.0.0-CD and library
+1.6.8. No Airspy controller drops were reported; RTL controller
+loss remains unavailable. The Airspy control acknowledgements and
+different receiver gain structures do not establish comparable RF
+sensitivity. The higher Airspy contrast is not a calibrated SNR gain.
+
+The source bundle `rf-frequency-comparison-20261230T111137Z.zip`
+(SHA-256
+`098e93ac29056bce289ebcf6a7a45f5bae03c1109eb1f218cf911d6543944806`)
+contains the three sets of CSV/JSON products and the probe source.
+Its ZIP CRCs, array lengths, nominal frequency spacing, reported
+quantiles and script fingerprints were checked offline. The earlier
+R1 probe SHA-256
+`9c214635a675ede8fac0716e666dc29a64abb8afa5df50293efeb2aa933030e8`
+is recovered exactly by reversing the Airspy-only configuration
+default merge in the included revision (SHA-256
+`4a5ff9dc484ac2f1b891f9281f6539708921f54e3694a530915193476f7afc96`
+for A/R2); the spectral algorithm and RTL path were unchanged.
+This is processed spectral evidence, not a preserved calibrated IQ
+reference recording.
+
+A strictly proportional differential offset would predict about
++279 Hz (RTL minus Airspy) at 143.050 MHz. This is of similar
+magnitude to the roughly +328 Hz difference between the historical
+GRAVES candidate modes (-39 versus -367 Hz), but the historical
+records were not simultaneous, and a single-frequency comparison
+does not establish proportionality or the origin of those modes.
+The comparison supports an instrumental contribution hypothesis,
+not correction of historical data or a measured GRAVES calibration.
+No PPM or detector frequency-axis correction is authorized by this
+test. Repeat at a suitable reference near the observation band if
+available; retain the raw nominal frequency axes and separate
+receiver strata.
+
 ## Remaining work
 
 The reported six-hour Pi 4 endurance trial and sampled host telemetry
@@ -375,8 +489,8 @@ field qualification remain pending.
 A growing queue or combined processing ratio at or above one does not
 demonstrate sustainable operation even if a finite audit passes.
 
-Calibration against a known frequency reference, RF response/gain
-characterization, documented unknown-loss
+Traceable or otherwise independently justified frequency calibration
+near the observation band, RF response/gain characterization, documented unknown-loss
 and exposure policy, admission to reporting and separately authorized
 deployment are distinct gates. Do not remove the finite test guard or
 merge the RTL and Airspy campaign strata merely because these functional
