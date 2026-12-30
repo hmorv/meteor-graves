@@ -1,0 +1,82 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meteor-graves"
+version = "1.3.0.dev0"
+description = "Experimental passive GRAVES meteor echo candidate recorder and analysis tools"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Hugo Moragues Valencia (EA6AJT)"}]
+dependencies = [
+    "numpy>=1.24.4",
+    "scipy>=1.10.1",
+    "matplotlib>=3.7.5",
+    "Pillow>=9",
+]
+
+[project.urls]
+Repository = "https://github.com/hmorv/meteor-graves"
+
+[tool.setuptools]
+# Legacy imports and CLI modules remain necessary for compatibility and
+# frozen-source provenance. Do not include station-local configuration or data.
+include-package-data = false
+py-modules = [
+    "acquisition",
+    "airspy_backend",
+    "archive_timing",
+    "archive_writer",
+    "async_archive",
+    "audit_rtl_test",
+    "campaign_report",
+    "classify",
+    "classify_combined",
+    "classify_context",
+    "classify_v2",
+    "classify_v3",
+    "daily_report",
+    "detector",
+    "diagnose_acquisition",
+    "diagnose_rtlsdr",
+    "diagnose_spectrum",
+    "experimental_session",
+    "live_telemetry",
+    "morphology_components",
+    "morphology_features",
+    "morphology_ridge",
+    "observation",
+    "observation_checkpoint",
+    "observation_sync",
+    "prepare_independent_v03_review",
+    "remote_observation_sync",
+    "report_assets",
+    "report_html",
+    "report_index",
+    "report_refinement",
+    "report_suggestions",
+    "report_v3",
+    "report_writer_health",
+    "review",
+    "rtl_conditioning",
+    "rtl_receiver",
+    "rtlsdr_backend",
+    "serve_reports",
+    "station_log",
+    "status",
+    "stress_archive",
+    "stress_archive_realtime",
+    "update_reports",
+    "validate_rtl_iq",
+    "wait_for_clock_sync",
+]
+
+[tool.setuptools.packages.find]
+include = ["meteor_graves", "meteor_graves.*", "tools"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"meteor_graves.reporting" = ["live_status.html"]

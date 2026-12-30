@@ -1,8 +1,6 @@
-"""Shared station log timestamp formatting."""
-import datetime as dt
-import time
+"""Compatibility import for meteor_graves.station_log."""
+import sys
 
-def utc(t=None):
-    return dt.datetime.fromtimestamp(time.time() if t is None else t, dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
-def log(s):
-    print(utc(), s, flush=True)
+from meteor_graves import station_log as _implementation
+
+sys.modules[__name__] = _implementation
