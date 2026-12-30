@@ -671,6 +671,19 @@ meteor-graves/
 │   │   ├── rtl_receiver.py
 │   │   ├── rtlsdr_backend.py
 │   │   └── rtl_conditioning.py
+│   ├── analysis/
+│   │   ├── __init__.py
+│   │   ├── observation.py
+│   │   ├── classify.py
+│   │   ├── classify_context.py
+│   │   ├── classify_combined.py
+│   │   ├── classify_v2.py
+│   │   ├── classify_v3.py
+│   │   ├── diagnose_spectrum.py
+│   │   ├── morphology_features.py
+│   │   ├── morphology_ridge.py
+│   │   ├── morphology_components.py
+│   │   └── prepare_independent_v03_review.py
 │   └── storage/
 │       ├── __init__.py
 │       ├── archive_writer.py
@@ -723,6 +736,16 @@ The bounded archive writer, asynchronous acknowledgement coordinator and
 archive timing instrumentation are in `meteor_graves/storage/`. Their
 three legacy root imports alias the same module objects. Publication,
 queue limits, error handling and archive formats are unchanged.
+
+The offline classification, spectral diagnostics, morphology and shared
+observation helpers are in `meteor_graves/analysis/`. The moved files
+retain their original bytes (including their imports) and are kept together
+so the frozen classifier chain can check the same source hashes as before.
+Root-level CLI commands and imports remain supported. Run new commands with
+`python -m meteor_graves.analysis.classify` (or the corresponding module).
+Campaign and daily-report provenance identifies the actual implementations,
+not their root compatibility entry points. The report implementation hashes
+may change with the layout while the frozen classifier hashes remain intact.
 
 Engineering diagnostic and validation implementations are in `tools/`.
 Run them from the repository root using `python -m tools.<module>`

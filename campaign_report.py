@@ -19,6 +19,7 @@ import classify_context as context
 import classify_v2 as v2
 import classify_v3 as v3
 import diagnose_spectrum as diagnostic
+import observation
 from daily_report import compatibility_metadata, compare_metadata, exposure_by_hour
 from experimental_session import is_experimental_test
 from observation import parse_utc, iso_timestamp, trustworthy_health_clock
@@ -49,8 +50,9 @@ def sha(path):
 
 
 def check_code():
-    root = Path(__file__).resolve().parent
-    if any(sha(root / n) != h for n, h in FROZEN.items()):
+    modules = (classify, combined, context, v2, v3, diagnostic, observation)
+    sources = {Path(module.__file__).name: Path(module.__file__) for module in modules}
+    if set(sources) != set(FROZEN) or any(sha(sources[n]) != h for n, h in FROZEN.items()):
         raise ValueError("Frozen classifier code differs; do not silently mix versions")
 
 

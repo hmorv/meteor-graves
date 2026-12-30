@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Move the experimental offline classifier chain, spectral diagnostics,
+  morphology features and components, independent review preparation, and
+  shared observation helpers into `meteor_graves/analysis/` byte for byte.
+  Retain legacy root CLI entry points and module aliases. Resolve campaign
+  and daily-report provenance against the imported implementation files,
+  preserving all frozen classifier hashes and manifest keys. No scientific
+  rule, measurement, data schema, acquisition or station deployment changes.
+
 - Move the bounded archive writer, asynchronous archive coordinator and
   archive timing implementation into `meteor_graves/storage/`. Preserve
   the three legacy import names as aliases of the same module objects,

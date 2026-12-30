@@ -6,6 +6,13 @@ decisions, dashboard, daily statistics or production services.
 
 ## Usage
 
+The implementation files now reside in `meteor_graves/analysis/`.
+The frozen classifier, diagnostic and observation-helper bytes and SHA-256
+values are unchanged. Existing root-level commands below continue to work;
+the corresponding `python -m meteor_graves.analysis.<module>` commands
+also work from the checkout root. Use a complete checkout so the legacy
+imports and their actual implementations remain together.
+
 Use a **stable copy of a closed session** on a separate computer. Preserve
 its original data and checksums. The CLI requires explicit acknowledgement
 of this assumption; it cannot establish that a source is closed. Interrupted
