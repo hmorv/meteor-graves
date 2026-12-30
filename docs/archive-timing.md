@@ -17,8 +17,9 @@ From a separate development checkout on the desktop, using synthetic IQ:
 The ordinary unprofiled CLI remains the default. The profile sidecar is
 not created without the explicit flag. No FFT, timestamps, thresholds,
 event logic, scientific arrays, archive file names, compression settings
-or CSV fields are intentionally changed. The new `archive_timing.py`
-module must accompany this development detector. On a separate test Pi,
+or CSV fields are intentionally changed. The implementation is now in
+`meteor_graves/storage/archive_timing.py` with a root compatibility import.
+Use the full development checkout, not individual files. On a separate test Pi,
 use the same flag with synthetic data or an independently available
 receiver after arranging a test; never start a second acquisition from
 the active receiver.

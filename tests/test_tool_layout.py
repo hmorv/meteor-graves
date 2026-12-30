@@ -67,12 +67,14 @@ class ToolLayoutTests(unittest.TestCase):
         expected = {
             "stress_archive.py": sha(ROOT / "tools" / "stress_archive.py"),
             "detector.py": sha(ROOT / "detector.py"),
-            "async_archive.py": sha(ROOT / "async_archive.py"),
-            "archive_writer.py": sha(ROOT / "archive_writer.py"),
+            "async_archive.py": sha(ROOT / "meteor_graves" / "storage" / "async_archive.py"),
+            "archive_writer.py": sha(ROOT / "meteor_graves" / "storage" / "archive_writer.py"),
         }
         self.assertEqual(stress_archive.source_hashes(), expected)
         self.assertNotEqual(expected["stress_archive.py"],
                             sha(ROOT / "stress_archive.py"))
+        for name in ("async_archive.py", "archive_writer.py"):
+            self.assertNotEqual(expected[name], sha(ROOT / name))
         expected["stress_archive_realtime.py"] = sha(
             ROOT / "tools" / "stress_archive_realtime.py")
         self.assertEqual(stress_archive_realtime.source_hashes(), expected)

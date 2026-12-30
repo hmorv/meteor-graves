@@ -12,7 +12,7 @@ it in a new private session directory with existing `events/` and
 `max_bytes` (no production defaults chosen yet).
 
 ```python
-from archive_writer import ArchiveWriter
+from meteor_graves.storage.archive_writer import ArchiveWriter
 
 writer = ArchiveWriter(session_path, max_jobs=8, max_bytes=32 * 1024**2)
 try:
