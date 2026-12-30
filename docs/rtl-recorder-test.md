@@ -107,7 +107,7 @@ process rather than allowing interpreter finalizers to run with a
 potentially active callback. Verify device release before retrying.
 
 After successful exit, inspect the exact new session with
-`audit_rtl_test.py PATH_TO_SESSION`. The read-only audit checks the test
+`python -m tools.audit_rtl_test PATH_TO_SESSION`. The read-only audit checks the test
 marker, terminal transport and writer conservation, null loss semantics,
 indexed NPZ/CSV inventories, ZIP CRC, expected complete FFT windows and
 nominal sample-grid timing. It reports initialized frames and wall-time

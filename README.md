@@ -662,6 +662,14 @@ meteor-graves/
 ├── report_assets.py
 ├── report_index.py
 ├── serve_reports.py
+├── tools/
+│   ├── __init__.py
+│   ├── audit_rtl_test.py
+│   ├── diagnose_acquisition.py
+│   ├── diagnose_rtlsdr.py
+│   ├── stress_archive.py
+│   ├── stress_archive_realtime.py
+│   └── validate_rtl_iq.py
 ├── tests/
 │   ├── __init__.py
 │   ├── test_detector.py
@@ -688,6 +696,17 @@ meteor-graves/
     ├── simulacion_eco_doppler.png
     └── simulacion_events.csv
 ```
+
+Engineering diagnostic and validation implementations are in `tools/`.
+Run them from the repository root using `python -m tools.<module>`
+(for example, `python -m tools.audit_rtl_test --help`).
+The six legacy root-level scripts and imports remain compatibility entry
+points during the migration. They dispatch to the same module implementations
+without changing command-line arguments, return codes, or output schemas.
+The stress harness source-digest manifests retain their existing basename
+keys; the stress-tool digests now identify the actual implementations under
+`tools/`, not the root-level compatibility launchers. Historical recorded
+digests remain associated with their original commits.
 
 The distributed example configuration is generic. Keep each station's `config.json` local and preserve a copy alongside its observation session for reproducibility.
 

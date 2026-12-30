@@ -88,7 +88,7 @@ cd ~/meteor-graves-validation
 /usr/bin/python3 -B -m unittest -v tests.test_rtlsdr_backend tests.test_rtl_conditioning
 
 vcgencmd get_throttled
-timeout -s INT -k 10s 35s /usr/bin/python3 -B diagnose_rtlsdr.py \
+timeout -s INT -k 10s 35s /usr/bin/python3 -B -m tools.diagnose_rtlsdr \
     --library "$HOME/rtl-sdr-dev/install/lib/librtlsdr.so" \
     --serial YOUR_EXACT_SERIAL \
     --driver-build "v2.0.2 (619ac3186ea0ffc092615e1f59f7397e5e6f668c)" \

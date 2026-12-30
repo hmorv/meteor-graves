@@ -66,7 +66,7 @@ which stage (or CPU scheduling or storage contention) caused the delay.
 Run on local copies of closed sessions, not the live receiver:
 
 ```powershell
-.\.venv\Scripts\python.exe diagnose_acquisition.py --closed-copy `
+.\.venv\Scripts\python.exe -m tools.diagnose_acquisition --closed-copy `
     --session C:\validation\closed\session1 `
     --session C:\validation\closed\session2
 ```
