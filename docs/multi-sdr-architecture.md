@@ -9,6 +9,16 @@ loss recorded as null. A finite integrated ARMhf Pi 3 audit has passed after an 
 overflow. Intended-host sustained performance, continuity qualification
 and calibration remain pending.
 
+## Current source layout
+
+The receiver implementations now reside in `meteor_graves/acquisition/`:
+`contracts.py` (formerly `acquisition.py`), `airspy_backend.py`,
+`rtl_receiver.py`, `rtlsdr_backend.py` and `rtl_conditioning.py`.
+Root-level imports are compatibility aliases of the same module objects.
+The phase descriptions below retain their historical source names and
+validation scope. The layout change does not qualify hardware, alter
+acquisition algorithms or admit RTL test recordings to scientific analysis.
+
 ## Separation of responsibilities
 
 Keep receiver control and sample transport outside the DSP engine. A future
