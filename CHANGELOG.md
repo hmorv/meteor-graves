@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Move receiver contracts, the Airspy and RTL-SDR adapters, and RTL IQ
+  conditioning into `meteor_graves/acquisition/`. Keep the five legacy
+  module names as compatibility aliases of the same implementations.
+  Preserve detector source, regression fixtures, filtering coefficients,
+  acquisition behavior, scientific admission, output schemas and station
+  configuration. No field deployment.
+
 - Move six engineering diagnostics and validation implementations into
   `tools/`. Preserve the legacy root scripts and import paths as temporary
   compatibility entry points and use module execution in current examples.

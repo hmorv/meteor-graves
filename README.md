@@ -662,6 +662,15 @@ meteor-graves/
 ├── report_assets.py
 ├── report_index.py
 ├── serve_reports.py
+├── meteor_graves/
+│   ├── __init__.py
+│   └── acquisition/
+│       ├── __init__.py
+│       ├── contracts.py
+│       ├── airspy_backend.py
+│       ├── rtl_receiver.py
+│       ├── rtlsdr_backend.py
+│       └── rtl_conditioning.py
 ├── tools/
 │   ├── __init__.py
 │   ├── audit_rtl_test.py
@@ -696,6 +705,14 @@ meteor-graves/
     ├── simulacion_eco_doppler.png
     └── simulacion_events.csv
 ```
+
+The receiver contracts, Airspy and RTL-SDR adapters, and RTL IQ conditioning
+implementations are in `meteor_graves/acquisition/`. The five former
+root-level modules remain compatibility imports of those same module
+objects, including the shared receiver types. New internal imports can
+use the package paths directly. No package installation is required;
+the checkout remains runnable through the existing root entry points.
+Deploy complete revisions, not individual adapter or launcher files.
 
 Engineering diagnostic and validation implementations are in `tools/`.
 Run them from the repository root using `python -m tools.<module>`
