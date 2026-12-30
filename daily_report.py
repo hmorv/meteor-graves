@@ -12,6 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
+import observation
+
 from experimental_session import is_experimental_test
 from observation import (
     UTC, archive_index, discover_sessions, finite_number, is_simulation, iso_timestamp,
@@ -427,7 +429,7 @@ def build_report(data_dir, day, now=None):
     for event in events:
         event.pop("_timestamp")
     generated = (now or dt.datetime.now(UTC)).astimezone(UTC).isoformat()
-    source_files = [Path(__file__), Path(__file__).with_name("observation.py"),
+    source_files = [Path(__file__), Path(observation.__file__),
                     Path(__file__).with_name("report_writer_health.py"),
                     Path(__file__).with_name("experimental_session.py")]
     provenance = {
