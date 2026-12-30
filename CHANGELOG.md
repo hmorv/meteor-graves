@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add a separate, explicitly opted-in asynchronous RTL endurance test
+  of up to 30 minutes, preserving the ordinary 60-second limit and
+  scientific exclusion. Record monotonic duration-limit evidence and
+  audit nominal duration plausibility, queue/writer and timing diagnostics.
+  No DSP, RF settings, classifier or field service changes. Record the
+  reported Pi 4 short-test evidence; endurance hardware results pending.
+
 - Add independent offline multicomponent support-region measurements
   (version 0.1.0, schema 1), with full-band contiguous runs, bounded
   consecutive-frame graphs retaining unresolved branches, separately

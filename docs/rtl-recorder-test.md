@@ -22,7 +22,7 @@ are rejected. Analysis bins must be entirely within the validated
 DSP frequency-axis correction is distinct and not calibrated by this
 test.
 
-Both configuration selection and `--rtl-test` are mandatory. A live test
+Both configuration selection and `--rtl-test` are mandatory. An ordinary live test
 requires `--seconds` between 1 and 60 and an output root whose resolved
 basename is `rtl-test-data`. Probe-only operation opens and closes
 without creating a session; simulation and synchronous write profiling
@@ -30,6 +30,8 @@ are disallowed in RTL mode. Both synchronous and experimental asynchronous
 NPZ writers are supported. Do not schedule a service or use this path for
 a campaign before qualification. The finite limit and separate output
 directory are intentional development safeguards, not production support.
+A separately opted-in bounded endurance mode is described below; the
+ordinary 60-second guard is unchanged.
 
 ## Accounting and time
 
@@ -184,23 +186,96 @@ their nominal initialized-frame time or candidates to scientific rates.
 Do not infer unknown USB loss, RF sensitivity, frequency calibration or
 true UTC accuracy from the passing audit.
 
+## Reported finite ARM64 Pi 4 tests (30 December 2026)
+
+Following the Ursids acquisition boundary, the maintainer reported three
+successful asynchronous finite runs in a separate Pi 4 checkout of
+`fcda75d`, without antenna or added LNA. The exact Blog V4 USB serial
+was `00000002`; another receiver remained separate. The reported driver
+build was v2.0.2 (619ac3186ea0ffc092615e1f59f7397e5e6f668c),
+with resolved ARM64 library SHA-256
+`48466c4aa53e01da591338efec23dca40ba9fe4afd7b3758a76ce1f83d045782`.
+The native and effective rates, frequency, gain, filter and five-second
+archive period were unchanged from the functional-test configuration.
+The native queue capacity was 16 blocks. All values below are reported
+console/audit evidence, not an independent read of the source sessions.
+
+| Requested duration (s) | 15 | 30 | 60 |
+| --- | ---: | ---: | ---: |
+| Session prefix (UTC) | 20261230T003948Z | 20261230T004135Z | 20261230T004209Z |
+| Nominal conditioned duration (s) | 15.018573 | 30.037240 | 60.017688 |
+| Complete FFT frames | 700 | 1404 | 2810 |
+| Spectral archives | 3 | 6 | 12 |
+| Candidate records | 0 | 1 | 0 |
+| Peak queue occupancy | 1/16 | 1/16 | 1/16 |
+| Conditioning wall/nominal ratio | 0.18331 | 0.18568 | 0.18437 |
+| Detector wall/nominal ratio | 0.09832 | 0.10366 | 0.10549 |
+| Temperature after run (C) | 37.0 | 37.4 | 37.9 |
+
+All three integrity audits passed, controller loss remained unknown and
+scientific admission false. The reported throttle flags were 0x0.
+The combined processing ratios of about 0.28–0.29 and shallow queues
+justify proceeding to a bounded endurance test, but do not establish
+long-term throughput or verified ADC continuity.
+
+## Bounded endurance validation (experimental)
+
+An additional explicit `--rtl-endurance-test` permits a duration greater
+than 60 and at most 1800 seconds, only together with `--rtl-test`,
+`--async-writes` and an isolated output root named
+`rtl-endurance-test-data`. Probe, simulation and synchronous write
+profiling are not supported in this mode. The normal 1–60 second guard
+remains unchanged. The version and scientific quarantine remain the
+same; only endurance sessions add source metadata
+`rtl_endurance_test` (schema 1, requested and maximum seconds) and a
+health record `rtl_endurance_duration_reached` containing the
+monotonic elapsed and requested durations. No DSP or RF setting changes.
+
+For the initial 30-minute test, use the same local Pi 4 configuration,
+receiver serial, library fingerprint, no antenna and no added LNA.
+Verify exclusive access to that receiver, stopped scientific acquisition,
+NTP synchronization, throttling status and sufficient free disk space.
+Keep the separate receiver's workload unchanged and do not install a
+service. Use a unique output directory and external watchdog:
+
+```sh
+cd ~/meteor-graves-rtl-validation
+RUN="$HOME/meteor-graves-validation/pi4-rtl-endurance-$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "$RUN"
+set -o pipefail
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 timeout -s INT -k 15s 1860s \
+    /usr/bin/python3 -B detector.py \
+    --config "$HOME/meteor-graves-validation/config.pi4-rtl-test.json" \
+    --rtl-test --rtl-endurance-test --seconds 1800 --async-writes \
+    --out "$RUN/rtl-endurance-test-data" 2>&1 | tee "$RUN/console.log"
+```
+
+A nonzero exit is a failed trial. On successful exit, audit the exact
+new session and retain the output and host health checks. In addition
+to the existing integrity checks, the audit requires the duration
+marker, a monotonic stop request within two seconds of the target, and
+native nominal duration within max(0.5 seconds, 0.1% of the requested
+duration) of the target. These are engineering plausibility guards,
+not calibrated sample-loss bounds. It also reports archive-sampled
+raw queue occupancy, writer peak and maximum write duration, minimum
+reported free space, combined processing ratio and host timing
+diagnostics. The queue samples are per archive rather than continuous
+and are distinct from the native transport's all-run peak.
+Review sustained queue behavior, writer accounting, thermal and power
+state and throughput margin; a clean audit is not sufficient by itself
+to qualify field acquisition.
+
 ## Remaining work
 
-The next qualification is on the intended Pi 4 after the current
-campaign has been closed or an explicitly authorized observation
-boundary has been reached. Keep the 60 s test guard and phase 4
-quarantine initially. Rebuild or explicitly identify the compatible
-native library for its actual architecture, verify power, free storage,
-NTP state, exact serial and exclusive receiver access; do not assume the
-Pi 3 ARMhf library is usable on ARM64. Repeat the 15 s functional test
-and audit, then bounded 30 and 60 s tests to measure conditioning and
-detector wall-time ratios, queue trend and writer conservation. A queue
-that grows across the run or a combined ratio at or above one does not
+Complete and review the bounded Pi 4 endurance trial before considering
+a longer qualification or RF-connected engineering run. Retain the
+60-second ordinary guard and explicit test-only admission policy.
+A growing queue or combined processing ratio at or above one does not
 demonstrate sustainable operation even if a finite audit passes.
 
 Subsequent longer testing, calibration against a known frequency
 reference, RF response/gain characterization, documented unknown-loss
 and exposure policy, admission to reporting and separately authorized
 deployment are distinct gates. Do not remove the finite test guard or
-merge the RTL and Airspy campaign strata merely because this functional
-test passed.
+merge the RTL and Airspy campaign strata merely because these functional
+tests passed.

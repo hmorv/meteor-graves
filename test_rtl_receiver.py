@@ -5,7 +5,8 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
 import sys
 import signal
 
@@ -22,7 +23,7 @@ import daily_report
 import status
 import campaign_report
 import review
-from audit_rtl_test import audit
+from audit_rtl_test import audit, endurance_duration
 
 
 def configuration(**kwargs):
@@ -69,6 +70,85 @@ class ConfigTests(unittest.TestCase):
                 detector.main()
             self.assertEqual(exc.exception.code, 2)
             native.assert_not_called()
+
+
+    def test_endurance_cli_guards_before_hardware(self):
+        base = ["--rtl-test", "--rtl-endurance-test", "--async-writes",
+                "--seconds", "1800", "--out", "rtl-endurance-test-data"]
+        invalid = [
+            base[:4] + [n] + base[5:] for n in ("0", "60", "1801", "nan", "inf")
+        ] + [
+            [flag for flag in base if flag != f]
+            for f in ("--rtl-test", "--async-writes", "--rtl-endurance-test")
+        ] + [
+            base[:-1] + ["rtl-test-data"],
+            base + ["--probe"],
+            base + ["--simulate"],
+            base + ["--profile-writes"],
+        ]
+        for flags in invalid:
+            with self.subTest(flags=flags), patch("detector.load_config", return_value=configuration()), \
+                    patch("rtl_receiver.NativeRTL") as native, patch.object(sys, "argv", ["detector.py", *flags]), \
+                    self.assertRaises(SystemExit) as exc:
+                detector.main()
+            self.assertEqual(exc.exception.code, 2)
+            native.assert_not_called()
+        with patch("detector.load_config", return_value=detector.DEFAULTS), \
+                patch("detector.Airspy") as airspy, \
+                patch.object(sys, "argv", ["detector.py", "--rtl-endurance-test"]), \
+                self.assertRaises(SystemExit) as exc:
+            detector.main()
+        self.assertEqual(exc.exception.code, 2)
+        airspy.assert_not_called()
+
+    def test_endurance_valid_bounds_reach_receiver(self):
+        for seconds in ("61", "1800"):
+            argv = ["detector.py", "--rtl-test", "--rtl-endurance-test", "--async-writes",
+                    "--seconds", seconds, "--out", "rtl-endurance-test-data"]
+            with self.subTest(seconds=seconds), patch("detector.load_config", return_value=configuration()), \
+                    patch("rtl_receiver.RTLReceiver", side_effect=RuntimeError("test sentinel")) as receiver, \
+                    patch.object(sys, "argv", argv), patch.object(signal, "signal"), \
+                    self.assertRaisesRegex(RuntimeError, "test sentinel"):
+                detector.main()
+            receiver.assert_called_once()
+
+
+class EnduranceAuditTests(unittest.TestCase):
+    def setUp(self):
+        self.mode = dict(schema_version=1, maximum_seconds=1800, requested_seconds=1800.0)
+        self.meta = dict(source=dict(rtl_endurance_test=self.mode),
+                         archive_writer=dict(mode="async_experimental"))
+        self.marker = dict(type="rtl_endurance_duration_reached", requested_seconds=1800.0,
+                           elapsed_seconds=1800.06)
+        self.n = 1800 * INPUT_RATE
+
+    def test_nominal_duration_audit(self):
+        result = endurance_duration(self.meta, [self.marker], self.n)
+        self.assertEqual(result["nominal_native_seconds"], 1800)
+        self.assertEqual(result["nominal_duration_tolerance_seconds"], 1.8)
+        self.assertEqual(result["duration_limit_elapsed_seconds"], 1800.06)
+        self.assertIsNone(endurance_duration({"source": {}}, [], self.n))
+
+    def test_invalid_duration_evidence(self):
+        for records, n in (
+            ([], self.n), ([self.marker, self.marker], self.n),
+            ([dict(self.marker, requested_seconds=61)], self.n),
+            ([dict(self.marker, elapsed_seconds=1799.99)], self.n),
+            ([dict(self.marker, elapsed_seconds=1802.01)], self.n),
+            ([dict(self.marker, elapsed_seconds=float("nan"))], self.n),
+            ([self.marker], self.n - 2*INPUT_RATE),
+            ([self.marker], self.n + 2*INPUT_RATE),
+        ):
+            with self.subTest(records=records, n=n), self.assertRaises(ValueError):
+                endurance_duration(self.meta, records, n)
+        for mode in (None, dict(self.mode, schema_version=True), dict(self.mode, maximum_seconds=3600),
+                     dict(self.mode, requested_seconds=60), dict(self.mode, requested_seconds=1801)):
+            with self.subTest(mode=mode), self.assertRaises(ValueError):
+                endurance_duration(dict(self.meta, source={"rtl_endurance_test": mode}), [self.marker], self.n)
+        with self.assertRaises(ValueError):
+            endurance_duration({"source": {}}, [self.marker], self.n)
+        with self.assertRaises(ValueError):
+            endurance_duration({"source": self.meta["source"]}, [self.marker], self.n)
 
 
 class ReceiverTests(unittest.TestCase):
@@ -195,6 +275,8 @@ class MainTests(unittest.TestCase):
                 self.assertEqual(len(times),expected)
                 audited=audit(path)
                 self.assertEqual(audited["status"],"rtl_test_integrity_ok")
+                self.assertNotIn("endurance", audited)
+                self.assertNotIn("rtl_endurance_test", meta["source"])
                 self.assertEqual(audited["frames"],len(times))
                 self.assertIsNone(audited["controller_reported_lost_native_samples"])
                 first_stamp=native["first_accepted_callback_wall_unix_s"]
@@ -215,6 +297,43 @@ class MainTests(unittest.TestCase):
                 (path/"health.jsonl").write_text("".join(json.dumps(r)+"\n" for r in records))
                 with self.assertRaisesRegex(ValueError,"not null"):
                     audit(path)
+
+    def test_endurance_marker_and_quarantine_with_mocked_timer(self):
+        # Accelerate only the recorder's duration clock. The deliberately
+        # short native prefix must fail the real duration audit.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)/"rtl-endurance-test-data"
+            argv = ["detector.py", "--rtl-test", "--rtl-endurance-test", "--async-writes",
+                    "--seconds", "61", "--out", str(root)]
+            clock = SimpleNamespace(monotonic=Mock(side_effect=[100.0, 100.1, 161.0]),
+                                    perf_counter=time.perf_counter)
+            with patch("detector.load_config", return_value=configuration()), \
+                    patch("rtl_receiver.NativeRTL", return_value=FakeAsync(interval=.11)), \
+                    patch.object(sys, "argv", argv), patch.object(signal, "signal"), \
+                    patch.object(detector, "time", clock):
+                detector.main()
+            path = next(root.iterdir())
+            meta = json.loads((path/"session.json").read_text())
+            self.assertTrue(path.name.endswith("_RTL_TEST"))
+            self.assertTrue(meta["experimental_test"])
+            self.assertFalse(meta["scientific_admission"])
+            self.assertEqual(meta["source"]["rtl_endurance_test"],
+                             dict(schema_version=1, requested_seconds=61.0, maximum_seconds=1800))
+            records = health(path)
+            markers = [r for r in records if r["type"] == "rtl_endurance_duration_reached"]
+            self.assertEqual(len(markers), 1)
+            self.assertEqual(markers[0]["elapsed_seconds"], 61.0)
+            self.assertEqual(records[-1]["reason"], "duration_limit")
+            with self.assertRaisesRegex(ValueError, "nominal native duration"):
+                audit(path)
+            # Exercise the extra metrics on the real mock-native archive,
+            # bypassing only the physical duration plausibility check.
+            with patch("audit_rtl_test.endurance_duration", return_value={"requested_seconds": 61}):
+                audited = audit(path)
+            self.assertFalse(audited["scientific_admission"])
+            self.assertEqual(audited["endurance"]["writer_peak_jobs"], 1)
+            self.assertLessEqual(audited["endurance"]["archive_sampled_queue_depth_max"], 16)
+            self.assertIn("max_callback_grid_residual_s", audited["endurance"])
 
     def test_failed_live_session_stays_test_only_and_raw_rejection_explicit(self):
         with tempfile.TemporaryDirectory() as tmp:

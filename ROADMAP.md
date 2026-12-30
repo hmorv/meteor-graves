@@ -10,7 +10,7 @@ release announcement or a commitment to delivery dates.
 | P2 — Validate scientific performance | Planned | Sensitivity and false-candidate measurements reported with conditions and uncertainty |
 | P3 — Reproducible offline analysis | Combined triage and opt-in dashboard prototypes | Versioned derived outputs, provenance and tests; no mutation of live detections |
 | P4 — Decouple archive writes if justified | Opt-in detector deployed experimentally; sustained hardware validation pending | Bounded writer and measured benefit without DSP/schema regression |
-| P5 — Multi-SDR support | Experimental development | Airspy refactor and RTL test-only recorder integration; finite Pi 3 functional audit passed, Pi 4 performance/continuity/calibration qualification pending |
+| P5 — Multi-SDR support | Experimental development | Airspy refactor and RTL test-only recorder integration; finite Pi 3 and Pi 4 functional audits passed; bounded Pi 4 endurance test implemented, real run and continuity/calibration qualification pending |
 | P6 — Campaign reporting | Development | Reproducible hourly exposure, classifications, uncertainty and figures |
 
 ## P0: Ursids 2026
