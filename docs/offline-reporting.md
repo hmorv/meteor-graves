@@ -18,6 +18,15 @@ verified copy of closed sessions for reproducible results. Reading active
 sessions can produce inconsistent snapshots, and reading archive timing arrays
 can compete with the ongoing acquisition for storage and CPU.
 
+## Current source layout
+
+The report, review, snapshot and server implementations now reside in
+`meteor_graves/reporting/`; read-only status and telemetry reside in
+`meteor_graves/monitoring/`. Their source bytes and output schemas are
+unchanged. The existing root-level CLI commands, imports and systemd examples
+remain compatible with the complete checkout. The live monitor HTML asset
+is alongside the report server implementation, with the same HTTP route.
+
 ## Status
 
 `python status.py --data-dir data [--json] [--stale-seconds 120]` reports the

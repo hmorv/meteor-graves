@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Move reports, review, snapshot publication, read-only report serving and
+  the test-session admission helper into `meteor_graves/reporting/`; move
+  observation status and bounded station telemetry into
+  `meteor_graves/monitoring/`. Keep implementation bytes and the live HTML
+  asset unchanged, together with the existing CLI/import compatibility
+  paths, scientific and presentation provenance, spectrogram cache keys,
+  URLs and schemas. No acquisition, classifier, service or field deployment
+  changes.
+
 - Move the experimental offline classifier chain, spectral diagnostics,
   morphology features and components, independent review preparation, and
   shared observation helpers into `meteor_graves/analysis/` byte for byte.

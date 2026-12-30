@@ -684,6 +684,26 @@ meteor-graves/
 │   │   ├── morphology_ridge.py
 │   │   ├── morphology_components.py
 │   │   └── prepare_independent_v03_review.py
+│   ├── reporting/
+│   │   ├── __init__.py
+│   │   ├── campaign_report.py
+│   │   ├── daily_report.py
+│   │   ├── experimental_session.py
+│   │   ├── report_assets.py
+│   │   ├── report_html.py
+│   │   ├── report_index.py
+│   │   ├── report_refinement.py
+│   │   ├── report_suggestions.py
+│   │   ├── report_v3.py
+│   │   ├── report_writer_health.py
+│   │   ├── review.py
+│   │   ├── serve_reports.py
+│   │   ├── update_reports.py
+│   │   └── live_status.html
+│   ├── monitoring/
+│   │   ├── __init__.py
+│   │   ├── status.py
+│   │   └── live_telemetry.py
 │   └── storage/
 │       ├── __init__.py
 │       ├── archive_writer.py
@@ -746,6 +766,18 @@ Root-level CLI commands and imports remain supported. Run new commands with
 Campaign and daily-report provenance identifies the actual implementations,
 not their root compatibility entry points. The report implementation hashes
 may change with the layout while the frozen classifier hashes remain intact.
+
+Report generation, manual review, spectrograms, snapshot publication and
+the report server are implemented in `meteor_graves/reporting/`. The
+read-only status and independent bounded telemetry sampler are implemented
+in `meteor_graves/monitoring/`. The implementation source bytes and the
+live monitor HTML asset are unchanged. Keep a complete checkout: the HTML
+asset is now alongside the server implementation, while root-level CLI
+commands and imports (including the example systemd commands) continue to
+work. New commands can also use module execution, for example
+`python -m meteor_graves.reporting.daily_report --help` or
+`python -m meteor_graves.monitoring.status --help`. No reporting service
+is enabled or deployed by this layout change.
 
 Engineering diagnostic and validation implementations are in `tools/`.
 Run them from the repository root using `python -m tools.<module>`
