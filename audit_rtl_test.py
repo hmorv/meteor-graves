@@ -27,9 +27,10 @@ def endurance_duration(meta, records, native_samples):
     mode = source["rtl_endurance_test"]
     require(isinstance(mode, dict) and type(mode.get("schema_version")) is int
             and mode["schema_version"] == 1 and type(mode.get("maximum_seconds")) is int
-            and mode["maximum_seconds"] == 1800, "Invalid RTL endurance metadata")
+            and mode["maximum_seconds"] in (1800, 21600), "Invalid RTL endurance metadata")
     requested = mode.get("requested_seconds")
-    require(type(requested) in (float, int) and math.isfinite(requested) and 60 < requested <= 1800,
+    require(type(requested) in (float, int) and math.isfinite(requested)
+            and 60 < requested <= mode["maximum_seconds"],
             "Invalid requested endurance duration")
     require(meta.get("archive_writer", {}).get("mode") == "async_experimental",
             "Endurance test requires asynchronous archive metadata")

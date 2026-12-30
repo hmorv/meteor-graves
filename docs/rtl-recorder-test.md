@@ -190,7 +190,8 @@ true UTC accuracy from the passing audit.
 
 Following the Ursids acquisition boundary, the maintainer reported three
 successful asynchronous finite runs in a separate Pi 4 checkout of
-`fcda75d`, without antenna or added LNA. The exact Blog V4 USB serial
+`fcda75d`, with the Diamond X-30 antenna connected and no added LNA
+(as subsequently confirmed by the maintainer). The exact Blog V4 USB serial
 was `00000002`; another receiver remained separate. The reported driver
 build was v2.0.2 (619ac3186ea0ffc092615e1f59f7397e5e6f668c),
 with resolved ARM64 library SHA-256
@@ -221,7 +222,7 @@ long-term throughput or verified ADC continuity.
 ## Bounded endurance validation (experimental)
 
 An additional explicit `--rtl-endurance-test` permits a duration greater
-than 60 and at most 1800 seconds, only together with `--rtl-test`,
+than 60 and at most 21600 seconds (six hours), only together with `--rtl-test`,
 `--async-writes` and an isolated output root named
 `rtl-endurance-test-data`. Probe, simulation and synchronous write
 profiling are not supported in this mode. The normal 1–60 second guard
@@ -229,10 +230,13 @@ remains unchanged. The version and scientific quarantine remain the
 same; only endurance sessions add source metadata
 `rtl_endurance_test` (schema 1, requested and maximum seconds) and a
 health record `rtl_endurance_duration_reached` containing the
-monotonic elapsed and requested durations. No DSP or RF setting changes.
+monotonic elapsed and requested durations. The audit continues to accept
+previous schema-1 metadata declaring the original 1800-second limit,
+provided the requested duration respects that recorded limit.
+No DSP or RF setting changes.
 
-For the initial 30-minute test, use the same local Pi 4 configuration,
-receiver serial, library fingerprint, no antenna and no added LNA.
+For the six-hour test, use the same local Pi 4 configuration,
+receiver serial, library fingerprint, Diamond X-30 and no added LNA.
 Verify exclusive access to that receiver, stopped scientific acquisition,
 NTP synchronization, throttling status and sufficient free disk space.
 Keep the separate receiver's workload unchanged and do not install a
@@ -243,10 +247,10 @@ cd ~/meteor-graves-rtl-validation
 RUN="$HOME/meteor-graves-validation/pi4-rtl-endurance-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$RUN"
 set -o pipefail
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 timeout -s INT -k 15s 1860s \
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 timeout -s INT -k 15s 21720s \
     /usr/bin/python3 -B detector.py \
     --config "$HOME/meteor-graves-validation/config.pi4-rtl-test.json" \
-    --rtl-test --rtl-endurance-test --seconds 1800 --async-writes \
+    --rtl-test --rtl-endurance-test --seconds 21600 --async-writes \
     --out "$RUN/rtl-endurance-test-data" 2>&1 | tee "$RUN/console.log"
 ```
 
@@ -265,10 +269,48 @@ Review sustained queue behavior, writer accounting, thermal and power
 state and throughput margin; a clean audit is not sufficient by itself
 to qualify field acquisition.
 
+## Reported 30-minute Pi 4 endurance test (30 December 2026)
+
+The maintainer confirmed the Diamond X-30 was connected for all Pi 4
+tests that night, including the 30-minute run. No added LNA was used.
+Record this as reported installation evidence; do not rewrite original
+session metadata. The 30-minute session
+`20261230T010249Z_387a17_RTL_TEST` exited with code 0 and its read-only
+audit reported `rtl_test_integrity_ok`.
+
+| Measure | Reported value |
+| --- | ---: |
+| Monotonic duration limit elapsed (s) | 1800.034590 |
+| Native IQ pairs conditioned | 2,073,624,576 |
+| Conditioned complex samples | 345,604,078 |
+| Native nominal duration (s) | 1800.021333 |
+| Difference from requested native duration (s) | +0.021333 |
+| Conditioned nominal duration (s) | 1800.021240 |
+| Complete / initialized FFT frames | 84,372 / 83,997 |
+| Nominal initialized hop-seconds | 1791.936 |
+| Spectral archives / candidate records | 360 / 3 |
+| Peak raw queue occupancy | 1/16 |
+| Archive-sampled queue depth, first / maximum / last | 0 / 0 / 0 |
+| Peak writer occupancy | 1/8 |
+| Maximum write duration (s) | 0.585509 |
+| Conditioning / detector / combined wall-time ratio | 0.187578 / 0.109370 / 0.296947 |
+| Maximum host clock offset change (s) | 0.000030279 |
+| Maximum callback-grid residual (s) | 0.004516 |
+| Minimum reported free space after archive (GiB) | 72.21 |
+| Final temperature (C) / throttle flags | 38.4 / 0x0 |
+
+The reported archive and native accounting checks passed. The low
+queue occupancy and combined ratio support proceeding to a six-hour
+engineering trial with unchanged RF settings. The three candidates
+were recorded with an antenna connected; they are not a noise-only
+control, confirmed meteor echoes or a sensitivity measurement.
+The controller loss count remains unknown, and scientific admission
+is false. The source sessions have not been independently re-read.
+
 ## Remaining work
 
-Complete and review the bounded Pi 4 endurance trial before considering
-a longer qualification or RF-connected engineering run. Retain the
+Complete and review the six-hour Pi 4 endurance trial before considering
+field qualification. Retain the
 60-second ordinary guard and explicit test-only admission policy.
 A growing queue or combined processing ratio at or above one does not
 demonstrate sustainable operation even if a finite audit passes.

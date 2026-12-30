@@ -17,7 +17,7 @@ from station_log import log, utc
 
 VERSION = "1.1.1"
 RTL_TEST_VERSION = "1.3.0-rtl-dev"
-RTL_ENDURANCE_MAX_SECONDS = 1800
+RTL_ENDURANCE_MAX_SECONDS = 21600
 RADAR = 143050000
 DEFAULTS = dict(center_hz=143040000, half_band_hz=2500, correction_hz=0,
                 threshold_db=13, min_hits=2, release_s=0.25, warmup_s=8,
@@ -739,7 +739,7 @@ def main():
             if a.rtl_endurance_test:
                 if (a.probe or not a.async_writes or not 60 < a.seconds <= RTL_ENDURANCE_MAX_SECONDS
                         or Path(a.out).resolve().name != "rtl-endurance-test-data"):
-                    raise ValueError("RTL endurance test requires --async-writes, --seconds >60..1800, "
+                    raise ValueError(f"RTL endurance test requires --async-writes, --seconds >60..{RTL_ENDURANCE_MAX_SECONDS}, "
                                      "no --probe, and a separate --out directory named rtl-endurance-test-data.")
             elif not a.probe and (not 1 <= a.seconds <= 60 or
                                   Path(a.out).resolve().name != "rtl-test-data"):

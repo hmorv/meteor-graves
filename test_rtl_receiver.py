@@ -74,9 +74,9 @@ class ConfigTests(unittest.TestCase):
 
     def test_endurance_cli_guards_before_hardware(self):
         base = ["--rtl-test", "--rtl-endurance-test", "--async-writes",
-                "--seconds", "1800", "--out", "rtl-endurance-test-data"]
+                "--seconds", "21600", "--out", "rtl-endurance-test-data"]
         invalid = [
-            base[:4] + [n] + base[5:] for n in ("0", "60", "1801", "nan", "inf")
+            base[:4] + [n] + base[5:] for n in ("0", "60", "21601", "nan", "inf")
         ] + [
             [flag for flag in base if flag != f]
             for f in ("--rtl-test", "--async-writes", "--rtl-endurance-test")
@@ -102,7 +102,7 @@ class ConfigTests(unittest.TestCase):
         airspy.assert_not_called()
 
     def test_endurance_valid_bounds_reach_receiver(self):
-        for seconds in ("61", "1800"):
+        for seconds in ("61", "1800", "1801", "21600"):
             argv = ["detector.py", "--rtl-test", "--rtl-endurance-test", "--async-writes",
                     "--seconds", seconds, "--out", "rtl-endurance-test-data"]
             with self.subTest(seconds=seconds), patch("detector.load_config", return_value=configuration()), \
@@ -128,6 +128,26 @@ class EnduranceAuditTests(unittest.TestCase):
         self.assertEqual(result["nominal_duration_tolerance_seconds"], 1.8)
         self.assertEqual(result["duration_limit_elapsed_seconds"], 1800.06)
         self.assertIsNone(endurance_duration({"source": {}}, [], self.n))
+
+    def test_six_hour_duration_and_backward_compatible_metadata(self):
+        for requested in (61, 1800, 1801, 21600):
+            mode = dict(self.mode, maximum_seconds=21600, requested_seconds=requested)
+            meta = dict(self.meta, source={"rtl_endurance_test": mode})
+            marker = dict(self.marker, requested_seconds=requested,
+                          elapsed_seconds=requested + .06)
+            result = endurance_duration(meta, [marker], requested * INPUT_RATE)
+            self.assertEqual(result["nominal_native_seconds"], requested)
+            self.assertEqual(result["nominal_duration_tolerance_seconds"],
+                             max(.5, requested * .001))
+        mode = dict(self.mode, maximum_seconds=21600, requested_seconds=21600)
+        meta = dict(self.meta, source={"rtl_endurance_test": mode})
+        marker = dict(self.marker, requested_seconds=21600, elapsed_seconds=21600.06)
+        with self.assertRaisesRegex(ValueError, "nominal native duration"):
+            endurance_duration(meta, [marker], (21600-22)*INPUT_RATE)
+        with self.assertRaisesRegex(ValueError, "Invalid requested endurance duration"):
+            endurance_duration(dict(meta, source={"rtl_endurance_test":
+                               dict(mode, maximum_seconds=1800)}),
+                               [marker], 21600*INPUT_RATE)
 
     def test_invalid_duration_evidence(self):
         for records, n in (
@@ -318,7 +338,7 @@ class MainTests(unittest.TestCase):
             self.assertTrue(meta["experimental_test"])
             self.assertFalse(meta["scientific_admission"])
             self.assertEqual(meta["source"]["rtl_endurance_test"],
-                             dict(schema_version=1, requested_seconds=61.0, maximum_seconds=1800))
+                             dict(schema_version=1, requested_seconds=61.0, maximum_seconds=21600))
             records = health(path)
             markers = [r for r in records if r["type"] == "rtl_endurance_duration_reached"]
             self.assertEqual(len(markers), 1)
