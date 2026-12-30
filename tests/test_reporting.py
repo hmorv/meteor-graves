@@ -432,7 +432,7 @@ class ReportingTests(unittest.TestCase):
     def test_cli_json_and_empty_day(self):
         result = subprocess.run(
             [sys.executable, "status.py", "--data-dir", str(self.data), "--json"],
-            cwd=Path(__file__).parent, capture_output=True, text=True, check=True,
+            cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, check=True,
         )
         self.assertIsNone(json.loads(result.stdout)["latest_session"])
         report = build_report(self.data, DAY)
@@ -461,7 +461,7 @@ class ReportingTests(unittest.TestCase):
         subprocess.run(
             [sys.executable, "daily_report.py", "--data-dir", str(self.data),
              "--output-dir", str(output), "--date", "2026-12-21"],
-            cwd=Path(__file__).parent, capture_output=True, text=True, check=True,
+            cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, check=True,
         )
         report_dir = output / "2026-12-21"
         self.assertEqual(json.loads((report_dir / "summary.json").read_text(

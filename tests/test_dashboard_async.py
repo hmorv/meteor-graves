@@ -8,7 +8,7 @@ from unittest.mock import patch
 import campaign_report as cr
 from daily_report import build_report, parse_date, write_report
 from status import status
-import test_campaign_report as fixtures
+from tests import test_campaign_report as fixtures
 
 
 class DashboardAsyncTests(unittest.TestCase):

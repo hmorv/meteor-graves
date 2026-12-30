@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Reorganize software tests into the `tests/` package, preserving discovery,
+  test cases and the detector 1.0.0 regression fixtures. Update focused
+  unittest commands and test-local imports and paths. No runtime, scientific
+  algorithm, output schema, configuration or field deployment changes.
+
 - Add a separate, explicitly opted-in asynchronous RTL endurance test
   of up to six hours (initially 30 minutes), preserving the ordinary 60-second limit and
   scientific exclusion. Record monotonic duration-limit evidence and

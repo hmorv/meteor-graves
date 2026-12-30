@@ -16,7 +16,7 @@ import classify_v2 as v2
 import classify_v3 as v3
 from daily_report import build_report, parse_date, write_report
 from report_suggestions import load_suggestions
-from test_classify_v2 import fixture
+from tests.test_classify_v2 import fixture
 
 
 class V3ReportTests(unittest.TestCase):

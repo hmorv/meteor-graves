@@ -32,6 +32,12 @@ python -m pip install -r requirements-dev.txt
 python -m unittest discover -v
 ```
 
+The test modules live in `tests/`. Run full discovery from the repository root
+(as shown above), or select a module with, for example,
+`python -m unittest tests.test_detector -v`. Keep the regression fixtures in
+`tests/fixtures/` unchanged unless a separately justified validation change
+requires it.
+
 On Windows use PowerShell activation via `.venv\Scripts\Activate.ps1`.
 Desktop test results do not replace Raspberry Pi and receiver validation.
 

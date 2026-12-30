@@ -17,7 +17,7 @@ from acquisition import AcquisitionError
 from rtl_receiver import RTLReceiver
 from rtl_conditioning import DECIMATION, INPUT_RATE, OUTPUT_RATE, FILTER_LENGTH
 from rtlsdr_backend import RawBlock
-from test_rtlsdr_backend import FakeAsync
+from tests.test_rtlsdr_backend import FakeAsync
 from experimental_session import is_experimental_test
 import daily_report
 import status

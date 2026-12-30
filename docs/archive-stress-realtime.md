@@ -15,7 +15,7 @@ takes approximately 2–3 minutes at wall-clock speed, plus compression and
 cleanup. Do not run competing heavy tasks during this qualification.
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest test_stress_archive_realtime -v
+.\.venv\Scripts\python.exe -m unittest tests.test_stress_archive_realtime -v
 .\.venv\Scripts\python.exe stress_archive_realtime.py `
     --output-dir C:\meteor-graves-validation\archive-realtime-run02 `
     --seconds 1 10 --profiles quiet `

@@ -4,14 +4,14 @@ from pathlib import Path
 
 import numpy as np
 import classify_context
-import test_classify_v2
+from tests import test_classify_v2
 import unittest
 
 import classify
 import classify_v2 as v2
 import diagnose_spectrum as diagnostic
 import classify_v3 as v3
-import test_diagnose_spectrum as td
+from tests import test_diagnose_spectrum as td
 
 
 class RuleTests(unittest.TestCase):

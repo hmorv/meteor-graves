@@ -91,7 +91,7 @@ $rows | Select-Object kind,target,status,
 
 ## Verification
 
-`python -m unittest test_archive_timing -v` checks profile-on versus
+`python -m unittest tests.test_archive_timing -v` checks profile-on versus
 profile-off science arrays and event CSV byte equality on the fixed
 portable 30 s reference IQ, stage boundaries and nested call timing,
 fsync/rename exceptions, diagnostic output failure and actual queue

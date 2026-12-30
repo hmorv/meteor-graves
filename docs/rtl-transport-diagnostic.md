@@ -85,7 +85,7 @@ permissions or run the diagnostic as root.
 
 ```sh
 cd ~/meteor-graves-validation
-/usr/bin/python3 -B -m unittest -v test_rtlsdr_backend test_rtl_conditioning
+/usr/bin/python3 -B -m unittest -v tests.test_rtlsdr_backend tests.test_rtl_conditioning
 
 vcgencmd get_throttled
 timeout -s INT -k 10s 35s /usr/bin/python3 -B diagnose_rtlsdr.py \

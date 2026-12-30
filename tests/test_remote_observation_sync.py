@@ -10,7 +10,7 @@ from unittest.mock import patch
 import observation_checkpoint as oc
 import observation_sync as sync
 import remote_observation_sync as remote
-import test_observation_sync as fixtures
+from tests import test_observation_sync as fixtures
 
 
 # The subprocess uses the same server protocol and capture/recheck implementation.

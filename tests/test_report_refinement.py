@@ -11,7 +11,7 @@ import classify_combined
 import classify_v2
 from daily_report import build_report, parse_date, write_report
 from report_suggestions import load_suggestions
-import test_classify_v2 as fixtures
+from tests import test_classify_v2 as fixtures
 
 
 class ComparisonTests(unittest.TestCase):
