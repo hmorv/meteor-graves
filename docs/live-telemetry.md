@@ -7,6 +7,11 @@ a PID. It is not a continuous stream of IQ samples or scientific event rates.
 
 ## Sample and publish
 
+The sampler implementation is in `meteor_graves/monitoring/live_telemetry.py`;
+the monitor HTML is in `meteor_graves/reporting/live_status.html`. Use the
+complete checkout. The root sampler command, service example and HTTP
+endpoints are unchanged; the sampler still needs only the standard library.
+
 Provision a separate, local runtime directory writable by the sampler and
 readable by the web service. Prefer a verified tmpfs such as Linux /run to
 avoid repeated SD-card writes and loss of old telemetry across reboots. Run
