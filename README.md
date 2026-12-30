@@ -704,6 +704,11 @@ meteor-graves/
 │   │   ├── __init__.py
 │   │   ├── status.py
 │   │   └── live_telemetry.py
+│   ├── synchronization/
+│   │   ├── __init__.py
+│   │   ├── observation_checkpoint.py
+│   │   ├── observation_sync.py
+│   │   └── remote_observation_sync.py
 │   └── storage/
 │       ├── __init__.py
 │       ├── archive_writer.py
@@ -778,6 +783,16 @@ work. New commands can also use module execution, for example
 `python -m meteor_graves.reporting.daily_report --help` or
 `python -m meteor_graves.monitoring.status --help`. No reporting service
 is enabled or deployed by this layout change.
+
+The verified acknowledgement-prefix checkpoint, incremental store and
+read-only SSH stdio transfer implementations are in
+`meteor_graves/synchronization/`. Root-level CLI entry points and imports
+remain supported, as do module execution and direct execution by absolute
+implementation path in a complete checkout. Only the direct-execution
+import bootstrap changed in the moved implementations. The helper remains
+standard-library-only; store/checkpoint schemas, transport protocol, exit
+codes and SSH options are unchanged. This does not deploy the helper or
+authorize synchronization against an active campaign receiver.
 
 Engineering diagnostic and validation implementations are in `tools/`.
 Run them from the repository root using `python -m tools.<module>`
