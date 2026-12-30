@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Move verified observation checkpoints, the incremental desktop store and
+  the read-only SSH stdio helper/client into `meteor_graves/synchronization/`.
+  Preserve legacy imports and CLI exit codes, standard-library-only execution
+  and direct absolute-path invocation of the complete checkout. Only the
+  direct-execution import bootstrap changes in the implementations.
+  No checkpoint/store schema, payload verification, SSH protocol, acquisition,
+  scientific admission or field deployment changes.
+
 - Move reports, review, snapshot publication, read-only report serving and
   the test-session admission helper into `meteor_graves/reporting/`; move
   observation status and bounded station telemetry into

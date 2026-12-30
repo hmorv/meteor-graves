@@ -2,6 +2,10 @@
 
 ## Purpose and limits
 
+The implementation is in `meteor_graves/synchronization/observation_checkpoint.py`.
+Existing root commands and imports remain supported in a complete checkout;
+the formats, validation and scientific limitations below are unchanged.
+
 Create a separate, verified copy of one **open** experimental detector
 `1.2.0-dev` session (asynchronous writer schema 1) on a development
 computer. This is a logical acknowledgement prefix, not an atomic

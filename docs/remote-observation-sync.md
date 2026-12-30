@@ -10,13 +10,13 @@ stdio protocol instead of SFTP: the existing prefix contract requires
 precise source stat identities, a fixed inventory and a final source
 recheck, which ordinary file transfer alone does not establish.
 
-The helper needs the same development versions of
-`remote_observation_sync.py`, `observation_sync.py`,
-`observation_checkpoint.py` and `observation.py`, together with the
-`meteor_graves/` package containing the observation implementation, in an
-isolated directory on the source host. Use a complete checkout of the matching
-revision rather than copying only the root compatibility modules. This helper
-path uses the standard library only. There is
+The helper requires a complete matching checkout in an isolated directory
+on the source host, including the root compatibility modules, the
+`meteor_graves/synchronization/` implementations and the observation
+helper in `meteor_graves/analysis/`. The existing absolute root helper
+path and command remain valid. Do not copy just an individual launcher
+or implementation file. This helper path uses the standard library only.
+There is
 no acquisition, receiver control, report generation, temporary NPZ creation
 or data mutation on the source host. Python is invoked with `-B` to avoid
 bytecode writes. On Linux the SSH command requests nice 15 and idle I/O

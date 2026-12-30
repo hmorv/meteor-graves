@@ -2,6 +2,10 @@
 
 ## Scope and scientific status
 
+The implementation is in `meteor_graves/synchronization/observation_sync.py`.
+Existing root commands and imports remain supported in a complete checkout;
+the formats, validation and scientific limitations below are unchanged.
+
 This desktop-only prototype extends the
 [open acknowledgement-prefix checkpoint](observation-checkpoints.md) protocol.
 A dedicated local store follows exactly one original open detector
