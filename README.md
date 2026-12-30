@@ -664,13 +664,18 @@ meteor-graves/
 ├── serve_reports.py
 ├── meteor_graves/
 │   ├── __init__.py
-│   └── acquisition/
+│   ├── acquisition/
+│   │   ├── __init__.py
+│   │   ├── contracts.py
+│   │   ├── airspy_backend.py
+│   │   ├── rtl_receiver.py
+│   │   ├── rtlsdr_backend.py
+│   │   └── rtl_conditioning.py
+│   └── storage/
 │       ├── __init__.py
-│       ├── contracts.py
-│       ├── airspy_backend.py
-│       ├── rtl_receiver.py
-│       ├── rtlsdr_backend.py
-│       └── rtl_conditioning.py
+│       ├── archive_writer.py
+│       ├── async_archive.py
+│       └── archive_timing.py
 ├── tools/
 │   ├── __init__.py
 │   ├── audit_rtl_test.py
@@ -714,6 +719,11 @@ use the package paths directly. No package installation is required;
 the checkout remains runnable through the existing root entry points.
 Deploy complete revisions, not individual adapter or launcher files.
 
+The bounded archive writer, asynchronous acknowledgement coordinator and
+archive timing instrumentation are in `meteor_graves/storage/`. Their
+three legacy root imports alias the same module objects. Publication,
+queue limits, error handling and archive formats are unchanged.
+
 Engineering diagnostic and validation implementations are in `tools/`.
 Run them from the repository root using `python -m tools.<module>`
 (for example, `python -m tools.audit_rtl_test --help`).
@@ -721,9 +731,9 @@ The six legacy root-level scripts and imports remain compatibility entry
 points during the migration. They dispatch to the same module implementations
 without changing command-line arguments, return codes, or output schemas.
 The stress harness source-digest manifests retain their existing basename
-keys; the stress-tool digests now identify the actual implementations under
-`tools/`, not the root-level compatibility launchers. Historical recorded
-digests remain associated with their original commits.
+keys; digests identify the actual implementations under `tools/` and
+`meteor_graves/storage/`, not the root-level compatibility modules.
+Historical recorded digests remain associated with their original commits.
 
 The distributed example configuration is generic. Keep each station's `config.json` local and preserve a copy alongside its observation session for reproducibility.
 

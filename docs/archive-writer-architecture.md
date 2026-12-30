@@ -5,6 +5,14 @@ See [standalone archive writer](archive-writer.md) and
 [experimental asynchronous detector](async-detector.md) for the implemented
 contract and limitations. The synchronous path remains the default.
 
+## Current source layout
+
+The writer, acknowledgement coordinator and profiler now reside in
+`meteor_graves/storage/` (`archive_writer.py`, `async_archive.py` and
+`archive_timing.py`). Root-level module names remain compatibility aliases.
+This is a layout-only change; the publication and acknowledgement contracts,
+diagnostic schemas and historical validation scope are unchanged.
+
 ## Motivation
 
 The documented 1.1.0 Pi observations reported 60 of 64 acquisition queue

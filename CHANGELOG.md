@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Move the bounded archive writer, asynchronous archive coordinator and
+  archive timing implementation into `meteor_graves/storage/`. Preserve
+  the three legacy import names as aliases of the same module objects,
+  including writer exceptions and diagnostic mock targets. Keep the
+  existing stress-manifest keys and hash the actual implementations.
+  No detector, queue semantics, archive publication, scientific schema,
+  configuration or station deployment changes.
+
 - Move receiver contracts, the Airspy and RTL-SDR adapters, and RTL IQ
   conditioning into `meteor_graves/acquisition/`. Keep the five legacy
   module names as compatibility aliases of the same implementations.
