@@ -16,7 +16,7 @@ cleanup. Do not run competing heavy tasks during this qualification.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest tests.test_stress_archive_realtime -v
-.\.venv\Scripts\python.exe stress_archive_realtime.py `
+.\.venv\Scripts\python.exe -m tools.stress_archive_realtime `
     --output-dir C:\meteor-graves-validation\archive-realtime-run02 `
     --seconds 1 10 --profiles quiet `
     --writer-max-jobs 8 --writer-max-mib 32

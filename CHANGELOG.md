@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Move six engineering diagnostics and validation implementations into
+  `tools/`. Preserve the legacy root scripts and import paths as temporary
+  compatibility entry points and use module execution in current examples.
+  Keep stress harness provenance keys stable and hash the moved
+  implementations rather than the entry points. No detector, classifier,
+  scientific admission, data schema or station deployment changes.
+
 - Reorganize software tests into the `tests/` package, preserving discovery,
   test cases and the detector 1.0.0 regression fixtures. Update focused
   unittest commands and test-local imports and paths. No runtime, scientific

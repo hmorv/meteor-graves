@@ -59,7 +59,7 @@ known or unknown acquisition discontinuities.
 
 ```sh
 python -m unittest -v tests.test_rtl_conditioning
-python validate_rtl_iq.py path/to/capture.iq --expected-sha256 HASH
+python -m tools.validate_rtl_iq path/to/capture.iq --expected-sha256 HASH
 ```
 
 The replay utility reads and hashes the original file, reports source bytes,
