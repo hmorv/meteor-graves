@@ -307,16 +307,76 @@ control, confirmed meteor echoes or a sensitivity measurement.
 The controller loss count remains unknown, and scientific admission
 is false. The source sessions have not been independently re-read.
 
+## Reported six-hour Pi 4 endurance test (30 December 2026)
+
+The maintainer reported a completed six-hour test on commit
+`ac516ebf09f785c1cd74ed17e44ce0f3d1969ec8`, continuing the same
+antenna-connected Pi 4 configuration (Blog V4 serial `00000002`,
+Diamond X-30, no added LNA). The local configuration SHA-256 was
+`6089d3333ae01d5b73f53feb67ea22efabb7343dc6ef64c8d7566cab29781d4c`.
+The isolated launcher checked the configuration and library fingerprint
+before acquisition. Session `20261230T014246Z_183d26_RTL_TEST` reached the
+requested duration, the audit returned `rtl_test_integrity_ok`, and the
+launcher exited with code 0.
+
+| Measure | Reported value |
+| --- | ---: |
+| Monotonic duration limit elapsed (s) | 21600.039183 |
+| Native IQ pairs conditioned | 24,883,232,768 |
+| Conditioned complex samples | 4,147,205,444 |
+| Native nominal duration (s) | 21600.028444 |
+| Difference from requested native duration (s) | +0.028444 |
+| Conditioned nominal duration (s) | 21600.028354 |
+| Complete / initialized FFT frames | 1,012,498 / 1,012,123 |
+| Nominal initialized hop-seconds | 21591.957333 |
+| Spectral archives / candidate records | 4,309 / 201 |
+| Peak raw queue occupancy | 1/16 |
+| Archive-sampled queue depth, first / maximum / last | 0 / 0 / 0 |
+| Peak writer occupancy | 2/8 |
+| Maximum write duration (s) | 1.138410 |
+| Conditioning / detector / combined wall-time ratio | 0.185183 / 0.108391 / 0.293575 |
+| Maximum host clock offset change (s) | 0.000048399 |
+| Maximum callback-grid residual (s) | 0.005251 |
+| Minimum reported free space after archive (GiB) | 71.60 |
+
+Host telemetry was collected from 01:42:45 UTC before acquisition
+through 07:44:21 UTC after acquisition, audit and cleanup.
+The maintainer reported 361 periodic host observations: all with
+`throttled=0x0` and `NTPSynchronized=yes`. Sampled temperature ranged
+from 36.5 to 39.4 C (37.0 C before, 39.4 C after). Minimum sampled
+available memory was 3163 MiB (3248 before, 3249 after); swap usage was
+zero at both endpoints. These are sampled diagnostics, not continuous
+measurements of power, temperature or clock quality.
+
+The configured five-second archive period rounds up to 235 FFT frames
+at the nominal hop of 4096/192000 seconds; 1,012,498 complete frames
+therefore require 4,309 archives, including the final partial archive.
+The reported combined processing ratio is comparable to the prior
+30-minute test (0.296947), with low queue occupancy and no observed
+capacity exhaustion. This supports a bounded six-hour engineering
+endurance pass on this configuration. No longer run is required at
+this stage unless subsequent changes or evidence warrant one.
+
+The 201 records remain unclassified candidates. Controller-reported
+loss is null, scientific admission is false, and nominal sample-grid
+agreement does not certify RF calibration, USB sample continuity or
+absolute UTC accuracy. The audit and telemetry are reported console
+evidence; the original session files have not been independently
+re-examined here. Retain the session, audit, run logs and local
+configuration fingerprint as validation evidence, outside campaign
+data roots.
+
 ## Remaining work
 
-Complete and review the six-hour Pi 4 endurance trial before considering
-field qualification. Retain the
-60-second ordinary guard and explicit test-only admission policy.
+The reported six-hour Pi 4 endurance trial and sampled host telemetry
+have passed the engineering review. Retain the 60-second ordinary
+guard and explicit test-only admission policy. Scientific admission and
+field qualification remain pending.
 A growing queue or combined processing ratio at or above one does not
 demonstrate sustainable operation even if a finite audit passes.
 
-Subsequent longer testing, calibration against a known frequency
-reference, RF response/gain characterization, documented unknown-loss
+Calibration against a known frequency reference, RF response/gain
+characterization, documented unknown-loss
 and exposure policy, admission to reporting and separately authorized
 deployment are distinct gates. Do not remove the finite test guard or
 merge the RTL and Airspy campaign strata merely because these functional

@@ -9,7 +9,9 @@
   No DSP, RF settings, classifier or field service changes. Record the
   reported Pi 4 short tests and successful antenna-connected 30-minute
   endurance audit. Preserve compatibility with the earlier 1800-second
-  limit in saved metadata; six-hour hardware results pending.
+  limit in saved metadata. Record successful reported six-hour Pi 4
+  endurance audit and sampled host telemetry; RF calibration, continuity
+  and scientific admission remain pending.
 
 - Add independent offline multicomponent support-region measurements
   (version 0.1.0, schema 1), with full-band contiguous runs, bounded
