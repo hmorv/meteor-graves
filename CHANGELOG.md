@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Complete the repository layout with shared station log formatting in
+  `meteor_graves/`, a compact architecture map and optional local wheel
+  packaging. Preserve all legacy CLI/import paths, the unchanged recorder
+  entry point, standalone clock guard, frozen classifier sources and
+  scientific regression fixtures. Include the reporting HTML asset but no
+  station-local configuration or observation data in the wheel. No detector
+  version, scientific settings, data format, service or field deployment
+  changes; no release or publication.
+
 - Move verified observation checkpoints, the incremental desktop store and
   the read-only SSH stdio helper/client into `meteor_graves/synchronization/`.
   Preserve legacy imports and CLI exit codes, standard-library-only execution

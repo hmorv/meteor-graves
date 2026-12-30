@@ -19,3 +19,6 @@ playwright-deps/
 /analysis/
 config.rtl-test.json
 rtl-test-data/
+/build/
+/dist/
+/*.egg-info/

@@ -648,106 +648,36 @@ The simulator generates relatively strong echoes. These tests do not establish r
 
 ```text
 meteor-graves/
-├── README.md
-├── LICENSE
-├── CITATION.cff
-├── .gitignore
-├── config.example.json
-├── detector.py
-├── review.py
-├── observation.py
-├── status.py
-├── daily_report.py
-├── report_html.py
-├── report_assets.py
-├── report_index.py
-├── serve_reports.py
 ├── meteor_graves/
-│   ├── __init__.py
-│   ├── acquisition/
-│   │   ├── __init__.py
-│   │   ├── contracts.py
-│   │   ├── airspy_backend.py
-│   │   ├── rtl_receiver.py
-│   │   ├── rtlsdr_backend.py
-│   │   └── rtl_conditioning.py
-│   ├── analysis/
-│   │   ├── __init__.py
-│   │   ├── observation.py
-│   │   ├── classify.py
-│   │   ├── classify_context.py
-│   │   ├── classify_combined.py
-│   │   ├── classify_v2.py
-│   │   ├── classify_v3.py
-│   │   ├── diagnose_spectrum.py
-│   │   ├── morphology_features.py
-│   │   ├── morphology_ridge.py
-│   │   ├── morphology_components.py
-│   │   └── prepare_independent_v03_review.py
-│   ├── reporting/
-│   │   ├── __init__.py
-│   │   ├── campaign_report.py
-│   │   ├── daily_report.py
-│   │   ├── experimental_session.py
-│   │   ├── report_assets.py
-│   │   ├── report_html.py
-│   │   ├── report_index.py
-│   │   ├── report_refinement.py
-│   │   ├── report_suggestions.py
-│   │   ├── report_v3.py
-│   │   ├── report_writer_health.py
-│   │   ├── review.py
-│   │   ├── serve_reports.py
-│   │   ├── update_reports.py
-│   │   └── live_status.html
-│   ├── monitoring/
-│   │   ├── __init__.py
-│   │   ├── status.py
-│   │   └── live_telemetry.py
-│   ├── synchronization/
-│   │   ├── __init__.py
-│   │   ├── observation_checkpoint.py
-│   │   ├── observation_sync.py
-│   │   └── remote_observation_sync.py
-│   └── storage/
-│       ├── __init__.py
-│       ├── archive_writer.py
-│       ├── async_archive.py
-│       └── archive_timing.py
-├── tools/
-│   ├── __init__.py
-│   ├── audit_rtl_test.py
-│   ├── diagnose_acquisition.py
-│   ├── diagnose_rtlsdr.py
-│   ├── stress_archive.py
-│   ├── stress_archive_realtime.py
-│   └── validate_rtl_iq.py
-├── tests/
-│   ├── __init__.py
-│   ├── test_detector.py
-│   ├── test_operations.py
-│   ├── test_review.py
-│   ├── test_reporting.py
-│   ├── test_report_html.py
-│   ├── test_report_features.py
-│   ├── ... (other software tests)
-│   └── fixtures/
-│       ├── detector_v1_0_reference.json
-│       └── detector_v1_0_reference.npz
-├── requirements-dev.txt
-├── CHANGELOG.md
-├── ROADMAP.md
-├── install.sh
+│   ├── acquisition/       # Receiver contracts, Airspy, RTL-SDR and conditioning
+│   ├── storage/           # Archive writer, async coordination and timing
+│   ├── analysis/          # Offline classification, morphology and observation helpers
+│   ├── reporting/         # Reports, review, serving and live HTML
+│   ├── monitoring/        # Status and bounded station telemetry
+│   ├── synchronization/   # Checkpoints, incremental store and SSH transfer
+│   └── station_log.py     # Shared UTC log formatting
+├── tools/                 # Engineering diagnostics, stress and validation commands
+├── tests/                 # Automated tests and scientific regression fixtures
+├── docs/                  # Architecture, methodology, evidence and campaign records
+├── examples/              # Example outputs and systemd configuration
+├── detector.py            # Stable recorder entry point and orchestration
+├── wait_for_clock_sync.py # Standalone systemd pre-start helper
+├── *.py                   # Legacy compatibility imports / entry points
+├── config*.example.json   # Example station configuration
+├── install.sh             # Existing Debian/Raspberry Pi installation
 ├── meteor-graves.service.example
-├── .github/
-│   └── workflows/
-│       └── tests.yml
-├── docs/
-│   └── multi-sdr-architecture.md
-└── examples/
-    ├── simulacion_eco_doppler.png
-    └── simulacion_events.csv
+├── pyproject.toml         # Optional Python distribution metadata
+└── requirements-dev.txt   # Pinned Python 3.11 test dependencies
 ```
+
+Most implementation modules live in the packages above. The root Python
+compatibility files deliberately remain: deployed commands, external scripts,
+and the frozen classifier's absolute imports depend on them. The recorder
+orchestration stays in `detector.py`, and the clock guard stays standalone
+because the documented systemd installation copies that one file outside the
+checkout. Shared UTC logging is in `meteor_graves/station_log.py`; the
+legacy import resolves to the same module. Neither recorder nor clock guard
+source is changed by this layout.
 
 The receiver contracts, Airspy and RTL-SDR adapters, and RTL IQ conditioning
 implementations are in `meteor_graves/acquisition/`. The five former
@@ -825,6 +755,34 @@ On Windows, activate the environment with `.venv\Scripts\Activate.ps1`. Raspberr
 The numerical reference fixture in `tests/fixtures/` was generated with detector 1.0.0 from the initial baseline commit. It checks full spectral and event matrices, dimensions, candidate count, hit counts, and file schemas. Quantized spectral values allow at most one stored unit (0.1 dB); rounded event fields allow only their CSV precision. Exact repeatability is checked separately within each test environment. The `segment` array is required to remain signed integer data, while its width may be `int32` or `int64` across platforms.
 
 For reproducible scientific results, preserve the original source archive or exact Git commit, acquisition configuration, original session metadata, raw spectral archives, health logs, manual classifications and analysis parameters. Record any deviation from the original protocol.
+
+### Optional local package installation
+
+The source checkout remains the supported Raspberry Pi deployment workflow.
+For desktop development, an optional setuptools distribution includes the
+implementation packages, legacy modules, engineering tools and the report
+server's HTML asset. It does not include station configuration, observations,
+test fixtures or systemd installation. The distribution version
+`1.3.0.dev0` is development packaging metadata, not a detector version,
+scientific admission decision, or release announcement.
+
+In a dedicated Python 3.11 virtual environment, install the pinned
+`requirements-dev.txt` dependencies first, then build/install locally:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pip wheel --no-deps . --wheel-dir dist
+python -m pip install --no-deps dist/meteor_graves-1.3.0.dev0-py3-none-any.whl
+python -m meteor_graves.reporting.daily_report --help
+python -m detector --help
+```
+
+When running the installed detector, always supply an explicit external
+`--config` path and an appropriate `--out` path. Native receiver libraries,
+USB permissions and services are still external system dependencies. A package
+installation is not a field deployment or a substitute for receiver-specific
+validation. Keep the complete source checkout for the tests and regression
+fixtures.
 
 ### Planned improvements
 
