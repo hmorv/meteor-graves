@@ -480,11 +480,84 @@ test. Repeat at a suitable reference near the observation band if
 available; retain the raw nominal frequency axes and separate
 receiver strata.
 
+## Segmented 24-hour Pi 4 pilot (30–31 December 2026)
+
+The maintainer ran the antenna-connected external engineering launcher
+`run_rtl_campaign_pilot.py` with `--segments 4 --segment-seconds 21600
+--confirm-antenna`, without deploying a service or changing the validated
+recorder settings. Each six-hour segment closed and passed its audit
+before the next was started. The launcher SHA-256 was
+`dc4c379a0ad4e3a60d2259b935f037ceac94b5f11bedb9e6e0af3a8a0c833c9d`.
+The detector commit was `ac516ebf09f785c1cd74ed17e44ce0f3d1969ec8`;
+local config SHA-256 was
+`6089d3333ae01d5b73f53feb67ea22efabb7343dc6ef64c8d7566cab29781d4c`.
+All four session metadata files agree except for creation UTC, including
+Blog V4 serial 00000002, library fingerprint
+`48466c4aa53e01da591338efec23dca40ba9fe4afd7b3758a76ce1f83d045782`,
+28 dB requested/readback gain, zero driver PPM correction, nominal 1.152 MS/s
+input and 192 kS/s conditioned grid. The session labels remain TEST.
+
+| Segment | Host acquisition start UTC | Candidate records | Combined processing ratio | Host gap before (s) |
+| --- | --- | ---: | ---: | ---: |
+| 1 | 2026-12-30 13:17:34 | 98 | 0.294920 | — |
+| 2 | 2026-12-30 19:18:36 | 167 | 0.291260 | 60.830 |
+| 3 | 2026-12-31 01:19:38 | 154 | 0.293174 | 61.294 |
+| 4 | 2026-12-31 07:20:38 | 161 | 0.290084 | 59.986 |
+
+The launcher completed at 2026-12-31 13:21:37 UTC. The four audits
+report 86,400.113 nominal conditioned seconds, 86,367.829 nominal
+initialized-frame seconds and 182.110 s of inter-session host gaps.
+The latter include shutdown/audit/restart transitions; the initialized
+fraction of the first-start to last-stop host span is 99.750%, not a
+verified scientific exposure fraction. Each segment contains 4,309
+spectral archives and 1,012,498 frames (1,012,123 initialized).
+The exported health counts, event archive IDs, CSV rows and audits agree:
+17,236 spectral archives, 4,049,992 frames and 580 event records.
+All 17,816 writer jobs were completed and indexed, with no reported
+failures, cancellations or capacity rejections. Native accepted/dequeued/
+conditioned input counts agree per segment, with no reported rejected
+native samples, queue residue or detector gaps. Each terminal transport
+record accounts separately for 65,536 post-stop unaccepted samples.
+Controller-reported sample loss remains null, not zero.
+
+All 2,883 host-monitor observations (2,863 periodic acquisition samples
+and 20 phase snapshots) reported `throttled=0x0`, NTP synchronized and
+the scientific service inactive. Sampled temperatures ranged from 37.9
+to 43.3 C; minimum available memory was 3,157.7 MiB and minimum free
+space 69.087 GiB. Maximum native queue peak was 1/16, writer peak 2/8,
+and maximum write time 2.290 s. Maximum observed host-clock offset
+change was 1.600 ms and callback-grid residual 7.423 ms; these are
+host-side diagnostics, not calibrated timing or ADC continuity.
+
+An exploratory split of CSV apparent peak frequencies at -100 to +20 Hz
+(inclusive, based on the earlier central feature) yielded 92, 63, 151
+and 154 records per segment, respectively: 460/580 in the central band.
+Of the 97 event starts during 19:00–20:00 UTC on 30 December, 93 were
+outside that band, including consecutive 120-second limit records
+near +1.5 kHz and subsequent activity near +1.1–1.3 kHz. All 13
+`long_limit`, five `review_long` and one `interrupted` records in
+the pilot were outside the exploratory central band. This concentration
+and event splitting merit spectral-context and local-transmission
+review; they do not establish the RF origin. Do not equate event counts
+or central-band membership with meteors, independent events or shower
+activity. No tuning or filtering change is justified by this split.
+
+Evidence: `rtl-campaign-pilot-20261230T131731Z-evidence.zip` (SHA-256
+`f0b473aba8110ceafc281727ad55363d528f974dd48ff90daeed909bfc93c80d`).
+Its 33 exported files passed ZIP CRC checks; the audit, metadata,
+host-monitor, health and event ledgers were compared offline. Original
+NPZ payloads are not included, so the Pi integrity audits were not
+independently rerun. Preserve the full original pilot outside scientific
+data roots. This passes segmented 24-hour engineering validation for
+the tested configuration, not scientific admission or field deployment.
+
 ## Remaining work
 
-The reported six-hour Pi 4 endurance trial and sampled host telemetry
-have passed the engineering review. Retain the 60-second ordinary
-guard and explicit test-only admission policy. Scientific admission and
+The six-hour and segmented 24-hour Pi 4 trials have passed engineering
+review for the tested configuration. Additional endurance testing is
+not required before campaign planning unless configuration or evidence
+changes. Retain the 60-second ordinary guard, six-hour segment limit
+and explicit test-only admission policy. Scientific admission and
 field qualification remain pending.
 A growing queue or combined processing ratio at or above one does not
 demonstrate sustainable operation even if a finite audit passes.
